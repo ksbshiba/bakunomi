@@ -1,0 +1,1248 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>爆飲みアプリ 公開版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fffaf2;
+        --surface: #ffffff;
+        --surface-2: #fff1de;
+        --ink: #2b2118;
+        --ink-soft: #6f5f4f;
+        --line: #f0ddc4;
+        --accent: #e8590c;
+        --accent-ink: #ffffff;
+        --amber: #f59e0b;
+        --red: #d92b20;
+        --green: #1d9e75;
+        --gold: #b8860b;
+        --chip: #fdeeda;
+        --shadow: 0 2px 10px rgba(120, 72, 20, .10);
+        --tab-bg: rgba(255, 250, 242, .94);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171310;
+          --surface: #241d17;
+          --surface-2: #2e251d;
+          --ink: #f7ead9;
+          --ink-soft: #b8a58e;
+          --line: #40342a;
+          --accent: #ff7a1a;
+          --accent-ink: #1d130a;
+          --amber: #ffb020;
+          --red: #ff6b5e;
+          --green: #3ecf9a;
+          --gold: #ffc93c;
+          --chip: #3a2c1f;
+          --shadow: 0 2px 12px rgba(0, 0, 0, .45);
+          --tab-bg: rgba(23, 19, 16, .94);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", sans-serif;
+        font-weight: 500;
+        line-height: 1.55;
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      button, [role="button"], select, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px 110px; }
+      .hidden { display: none !important; }
+
+      /* ---------- start / join screens ---------- */
+      .start-hero { padding: 34px 4px 8px; text-align: center; }
+      .start-hero .beer { font-size: 52px; line-height: 1; }
+      .start-hero h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; letter-spacing: .02em; }
+      .start-hero p { color: var(--ink-soft); margin: 0 auto; max-width: 30em; font-size: 15px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); padding: 20px; margin-top: 18px;
+      }
+      .card h2 { font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+      .card p.desc { color: var(--ink-soft); font-size: 14px; margin: 0 0 14px; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: none; border-radius: 999px; padding: 10px 22px; font-weight: 800;
+        background: var(--accent); color: var(--accent-ink); font-size: 16px; min-height: 48px;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn.sub { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+      .btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+      .btn.block { width: 100%; }
+      .btn:disabled { opacity: .45; cursor: default; transform: none; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+      .field input[type="text"], .field input[type="url"], .field input[type="number"] {
+        width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px;
+        background: var(--surface); color: var(--ink); font-size: 17px;
+      }
+      .field input:focus { outline: none; border-color: var(--accent); }
+      .code-input { text-transform: uppercase; letter-spacing: .35em; font-weight: 800; text-align: center; font-size: 24px !important; }
+      .seg { display: flex; gap: 8px; }
+      .seg button {
+        flex: 1; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 12px; font-weight: 700; padding: 10px 6px; min-height: 52px;
+      }
+      .seg button.on { border-color: var(--accent); background: var(--chip); color: var(--accent); }
+      .note {
+        background: var(--surface-2); border-radius: 12px; padding: 12px 14px;
+        font-size: 13px; color: var(--ink-soft); margin-top: 14px;
+      }
+      .note b { color: var(--ink); }
+      .err { color: var(--red); font-weight: 700; font-size: 14px; min-height: 1.4em; margin-top: 8px; }
+
+      /* ---------- app header ---------- */
+      .app-head {
+        position: sticky; top: 0; z-index: 30; margin: 0 -16px; padding: 10px 16px 8px;
+        background: var(--tab-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+      }
+      .head-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .room-chip {
+        background: var(--ink); color: var(--bg); font-weight: 800; border-radius: 999px;
+        padding: 4px 14px; letter-spacing: .18em; font-size: 15px;
+      }
+      .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
+      .conn .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex: none; }
+      .conn.ok .dot { background: var(--green); }
+      .conn.bad .dot { background: var(--red); }
+      .head-btns { margin-left: auto; display: flex; gap: 8px; }
+      .mini-btn {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 13.5px; min-height: 38px;
+      }
+      .goal-bar { margin-top: 8px; }
+      .goal-bar .glabel { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+      .goal-bar .glabel .remain { color: var(--accent); }
+      .track { height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin-top: 4px; }
+      .track > div { height: 100%; background: var(--amber); border-radius: 999px; transition: width .5s ease; }
+      .track.done > div { background: var(--green); }
+
+      /* ---------- tabs ---------- */
+      .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: var(--tab-bg); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+        display: flex; padding-bottom: env(safe-area-inset-bottom);
+      }
+      .tabbar button {
+        flex: 1; background: none; border: none; color: var(--ink-soft); font-weight: 700;
+        font-size: 12.5px; padding: 8px 2px 10px; min-height: 58px; display: flex; flex-direction: column;
+        align-items: center; gap: 2px;
+      }
+      .tabbar button .ic { font-size: 21px; line-height: 1; }
+      .tabbar button.on { color: var(--accent); }
+      section.tab { padding-top: 16px; }
+      section.tab h2 { font-size: 19px; font-weight: 800; margin: 4px 0 12px; }
+      section.tab h3 { font-size: 16px; font-weight: 800; margin: 22px 0 10px; }
+
+      /* ---------- drink counter ---------- */
+      .drink-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+      .drink-picker button {
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
+        padding: 7px 14px; font-weight: 700; font-size: 14.5px; min-height: 42px;
+      }
+      .drink-picker button.on { border-color: var(--accent); background: var(--chip); color: var(--accent); }
+      .member-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      @media (min-width: 640px) { .member-grid { grid-template-columns: 1fr 1fr; } }
+      .member {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+        box-shadow: var(--shadow);
+      }
+      .member.me { border-color: var(--accent); border-width: 2px; }
+      .m-top { display: flex; align-items: center; gap: 10px; }
+      .avatar {
+        width: 44px; height: 44px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 19px; color: #fff; position: relative;
+      }
+      .avatar .online { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
+      .avatar .online.off { background: var(--ink-soft); opacity: .5; }
+      .m-name { font-weight: 800; font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .m-sub { font-size: 12.5px; color: var(--ink-soft); }
+      .badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--chip); color: var(--accent); }
+      .badge.nonalc { background: var(--surface-2); color: var(--green); }
+      .m-count { margin-left: auto; text-align: right; flex: none; }
+      .m-count .num { font-size: 30px; font-weight: 800; line-height: 1; color: var(--accent); }
+      .m-count .unit { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+      .m-actions { display: flex; gap: 8px; margin-top: 12px; }
+      .plus-btn {
+        flex: 1; background: var(--accent); color: var(--accent-ink); border: none; border-radius: 12px;
+        font-weight: 800; font-size: 16px; min-height: 50px;
+      }
+      .plus-btn:active { transform: scale(.96); }
+      .undo-btn, .nice-btn {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px;
+        font-weight: 700; min-height: 50px; padding: 0 14px; font-size: 14px;
+      }
+      .nice-btn { color: var(--gold); }
+      .nice-count { font-size: 12.5px; color: var(--gold); font-weight: 800; }
+
+      /* ---------- ranking ---------- */
+      .rank-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed var(--line); }
+      .rank-row:last-child { border-bottom: none; }
+      .rank-pos { width: 30px; font-weight: 800; font-size: 17px; text-align: center; flex: none; }
+      .rank-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rank-bar { flex: 1; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+      .rank-bar > div { height: 100%; background: var(--amber); border-radius: 999px; transition: width .5s ease; }
+      .rank-bar.nice > div { background: var(--gold); }
+      .rank-val { font-weight: 800; flex: none; min-width: 3.2em; text-align: right; }
+
+      /* ---------- games ---------- */
+      .game-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+      .game-card h3 { margin: 0 0 4px; font-size: 17px; }
+      .game-card p.desc { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 12px; }
+      .kanpai-num { font-size: 54px; font-weight: 800; text-align: center; color: var(--accent); line-height: 1.1; }
+      .kanpai-btn { width: 100%; font-size: 19px; min-height: 58px; }
+      .dice-row { display: flex; gap: 10px; justify-content: center; font-size: 56px; line-height: 1.15; min-height: 66px; }
+      .dice-result { text-align: center; font-weight: 800; font-size: 18px; min-height: 1.6em; }
+      .feed { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; color: var(--ink-soft); }
+      .feed li { padding: 6px 0; border-top: 1px dashed var(--line); }
+      .feed li b { color: var(--ink); }
+      .mission-box {
+        background: var(--chip); border-radius: 14px; padding: 16px; text-align: center;
+        font-weight: 800; font-size: 18px; min-height: 64px; display: flex; align-items: center; justify-content: center;
+      }
+
+      /* ---------- history / settings ---------- */
+      .hist-member { border-top: 1px dashed var(--line); padding: 12px 0; }
+      .hist-member:first-of-type { border-top: none; }
+      .hist-member .hname { font-weight: 800; }
+      .hist-drinks { font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
+      .song-row { display: flex; gap: 8px; margin-top: 8px; }
+      .song-row input { flex: 1; border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--surface); color: var(--ink); min-height: 44px; }
+      .song-row button { border: none; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; font-weight: 700; padding: 0 16px; }
+      .song-list { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; }
+      .nice-feed li .tag { color: var(--gold); font-weight: 800; }
+
+      /* ---------- modal / toast ---------- */
+      .modal-bg {
+        position: fixed; inset: 0; background: rgba(20, 12, 4, .55); z-index: 60;
+        display: flex; align-items: center; justify-content: center; padding: 18px;
+      }
+      .modal { background: var(--surface); border-radius: 20px; padding: 22px; max-width: 420px; width: 100%; max-height: 88vh; overflow: auto; box-shadow: var(--shadow); }
+      .modal h2 { margin: 0 0 8px; font-size: 19px; font-weight: 800; }
+      .qr-box { display: flex; justify-content: center; padding: 12px 0; }
+      .qr-box img, .qr-box canvas { border-radius: 8px; background: #fff; padding: 6px; }
+      .big-code { text-align: center; font-size: 38px; font-weight: 800; letter-spacing: .3em; color: var(--accent); margin: 4px 0; }
+      .join-url { word-break: break-all; font-size: 12.5px; color: var(--ink-soft); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+      #toasts { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 80; width: min(92vw, 430px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+      .toast {
+        background: var(--ink); color: var(--bg); border-radius: 14px; padding: 12px 16px; font-weight: 700;
+        font-size: 14.5px; box-shadow: var(--shadow); text-align: center; animation: toast-in .25s ease;
+      }
+      .toast.gold { background: var(--gold); color: #241a02; }
+      @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .track > div, .rank-bar > div { transition: none; } }
+      .celebrate { text-align: center; padding: 26px 10px; }
+      .celebrate .big { font-size: 52px; }
+      .celebrate h2 { font-size: 24px; margin: 8px 0 4px; }
+      .footer-note { text-align: center; color: var(--ink-soft); font-size: 12.5px; margin-top: 26px; }
+      .tag-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+      .tag-picker button { border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 700; min-height: 44px; }
+      .tag-picker button.on { border-color: var(--gold); background: var(--chip); color: var(--gold); }
+      .member-picker { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; }
+      .member-picker button { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-weight: 700; min-height: 48px; }
+    </style>
+  </head>
+  <body>
+    <div id="toasts" aria-live="polite"></div>
+
+    <!-- ============ START ============ -->
+    <main id="screen-start" class="wrap">
+      <div class="start-hero">
+        <div class="beer" aria-hidden="true">🍻</div>
+        <h1>みんなで爆飲みカウント</h1>
+        <p>幹事がルームを作って、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
+      </div>
+
+      <div class="card">
+        <h2>🍺 ルームを作る（幹事）</h2>
+        <p class="desc">ルームコードと参加用QRコードが発行されます。みんなに読み取ってもらうだけ。</p>
+        <button class="btn block" id="btn-create">ルームを作る</button>
+      </div>
+
+      <div class="card">
+        <h2>🙋 ルームに参加する</h2>
+        <p class="desc">幹事から聞いた6文字のルームコードを入力してください。QRコードを読み取った場合は、コードが自動で入ります。</p>
+        <div class="field">
+          <label for="join-code">ルームコード</label>
+          <input type="text" id="join-code" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123" />
+        </div>
+        <button class="btn block" id="btn-join-go">このルームに参加</button>
+        <div class="err" id="start-err"></div>
+      </div>
+
+      <div class="note">
+        <b>参加にあたって：</b>ルームコードを知っている人は誰でも参加できます。本名や住所など、知られると困る個人情報は入力しないでください（名前はニックネーム推奨）。通信が混み合うと反映に少し時間がかかることがあります。
+      </div>
+      <p class="footer-note">声ボイスは公開版では同期されません（端末内だけの機能です）。</p>
+    </main>
+
+    <!-- ============ PROFILE (name entry) ============ -->
+    <main id="screen-profile" class="wrap hidden">
+      <div class="card" style="margin-top:26px">
+        <h2 id="profile-title">プロフィール登録</h2>
+        <p class="desc" id="profile-desc">ルーム <b id="profile-room"></b> に参加します。みんなに表示される名前を入れてください。</p>
+        <div class="field">
+          <label for="my-name">名前（ニックネーム）</label>
+          <input type="text" id="my-name" maxlength="16" placeholder="例：ゆうだい" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>今日のスタイル</label>
+          <div class="seg" id="alc-seg">
+            <button type="button" data-alc="1" class="on">🍺 お酒を飲む</button>
+            <button type="button" data-alc="0">🧃 ノンアルで楽しむ</button>
+          </div>
+        </div>
+        <button class="btn block" id="btn-enter">参加する</button>
+        <div class="err" id="profile-err"></div>
+        <div class="note">ルームコードを知っている人は参加できます。個人情報は入力しないでください。</div>
+        <button class="btn sub block" id="btn-back-start" style="margin-top:12px">← もどる</button>
+      </div>
+    </main>
+
+    <!-- ============ APP ============ -->
+    <main id="screen-app" class="wrap hidden">
+      <div class="app-head">
+        <div class="head-row">
+          <span class="room-chip" id="head-room">------</span>
+          <span class="conn" id="conn-status"><span class="dot"></span><span id="conn-text">接続中…</span></span>
+          <span class="conn" id="head-members"></span>
+          <div class="head-btns">
+            <button class="mini-btn hidden" id="btn-menu-open">📖 メニュー</button>
+            <button class="mini-btn" id="btn-share">QR・招待</button>
+            <button class="mini-btn" id="btn-sound" aria-label="音のオン・オフ">🔊</button>
+          </div>
+        </div>
+        <div class="goal-bar hidden" id="goal-bar">
+          <div class="glabel"><span id="goal-label"></span><span class="remain" id="goal-remain"></span></div>
+          <div class="track" id="goal-track"><div id="goal-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- TAB: counter -->
+      <section class="tab" id="tab-drink">
+        <h2>いま何を飲む？</h2>
+        <div class="drink-picker" id="drink-picker"></div>
+        <div class="member-grid" id="member-grid"></div>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
+      </section>
+
+      <!-- TAB: ranking -->
+      <section class="tab hidden" id="tab-rank">
+        <h2>🏆 飲酒ランキング</h2>
+        <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
+        <h3>⭐ ないすぅランキング</h3>
+        <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
+      </section>
+
+      <!-- TAB: games -->
+      <section class="tab hidden" id="tab-game">
+        <h2>🎲 ゲーム</h2>
+        <div class="game-card">
+          <h3>🍻 乾杯カウンター</h3>
+          <p class="desc">全員で乾杯した回数をカウント。誰かが押すと全員の画面で増えます。</p>
+          <div class="kanpai-num"><span id="kanpai-num">0</span><span style="font-size:20px"> 回</span></div>
+          <button class="btn kanpai-btn" id="btn-kanpai">かんぱーい！ 🍻</button>
+        </div>
+        <div class="game-card">
+          <h3>🎲 チンチロ</h3>
+          <p class="desc">サイコロ3つを振って役を競います。結果は全員に流れます。</p>
+          <div class="dice-row" id="dice-row"><span>🎲</span><span>🎲</span><span>🎲</span></div>
+          <div class="dice-result" id="dice-result"></div>
+          <button class="btn block" id="btn-chinchiro">振る！</button>
+          <ul class="feed" id="chinchiro-feed"></ul>
+        </div>
+        <div class="game-card">
+          <h3>🎯 指名ルーレット</h3>
+          <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。全員の画面に結果が出ます。</p>
+          <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
+          <button class="btn block" id="btn-roulette">ルーレットを回す</button>
+          <ul class="feed" id="roulette-feed"></ul>
+        </div>
+        <div class="game-card">
+          <h3>🎴 全員ミッション</h3>
+          <p class="desc">引いたミッションを全員でクリアしよう。ノンアルでも参加できる内容です。</p>
+          <div class="mission-box" id="mission-box">まだ引いていません</div>
+          <button class="btn block" id="btn-mission" style="margin-top:12px">ミッションを引く</button>
+        </div>
+      </section>
+
+      <!-- TAB: record / settings -->
+      <section class="tab hidden" id="tab-record">
+        <h2>📜 きろく</h2>
+        <h3 style="margin-top:4px">⭐ ないすぅフィード</h3>
+        <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
+
+        <h3>👥 メンバーの履歴</h3>
+        <div class="card" style="margin-top:0"><div id="history-list"></div></div>
+
+        <h3>🎯 セッション目標</h3>
+        <div class="card" style="margin-top:0">
+          <div class="field">
+            <label for="goal-type">目標の種類</label>
+            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="total">全員で合計 ○杯</option>
+              <option value="each">各自 ○杯ずつ</option>
+              <option value="manners">全員潰れずに帰る（マナー目標）</option>
+            </select>
+          </div>
+          <div class="field" id="goal-num-field">
+            <label for="goal-num">杯数</label>
+            <input type="number" id="goal-num" min="1" max="999" value="30" />
+          </div>
+          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
+          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
+        </div>
+
+        <h3>📖 お店メニュー</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">お店のQRメニューのURLを登録しておくと、全員がこのアプリからいつでも開き直せます（タブを閉じても迷子になりません）。</p>
+          <div class="field">
+            <label for="menu-name">店名（任意）</label>
+            <input type="text" id="menu-name" maxlength="30" placeholder="例：鳥貴族 ○○店" />
+          </div>
+          <div class="field">
+            <label for="menu-url">メニューのURL</label>
+            <input type="url" id="menu-url" placeholder="https://…" inputmode="url" />
+          </div>
+          <button class="btn block" id="btn-menu-set">メニューを登録（全員に共有）</button>
+          <div class="err" id="menu-err"></div>
+          <div id="menu-current" class="note hidden"></div>
+        </div>
+
+        <h3>🎤 自分の声ボイス（この端末だけ）</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">自分の「乾杯！」などの声を録音しておくと、<b>この端末でだけ</b>、自分が飲んだとき・ないすぅをもらったときに流れます。公開版では声は他の人の端末には同期されません。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sub" id="btn-voice-rec">● 録音する（最大10秒）</button>
+            <button class="btn sub hidden" id="btn-voice-play">▶ 再生</button>
+            <button class="btn sub hidden" id="btn-voice-del">削除</button>
+          </div>
+          <div class="err" id="voice-err"></div>
+        </div>
+
+        <button class="btn ghost block" id="btn-leave" style="margin-top:26px">ルームを退出する</button>
+        <p class="footer-note">このページを閉じると参加状態はリセットされます。再入場は同じルームコードで。</p>
+      </section>
+
+      <nav class="tabbar" id="tabbar">
+        <button data-tab="drink" class="on"><span class="ic">🍺</span>のむ</button>
+        <button data-tab="rank"><span class="ic">🏆</span>ランキング</button>
+        <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
+        <button data-tab="record"><span class="ic">📜</span>きろく</button>
+      </nav>
+    </main>
+
+    <!-- ============ SHARE MODAL ============ -->
+    <div class="modal-bg hidden" id="share-modal">
+      <div class="modal">
+        <h2>みんなを招待</h2>
+        <p style="color:var(--ink-soft);font-size:14px;margin:0">QRコードを読み取るか、ルームコードを伝えてください。</p>
+        <div class="big-code" id="share-code">------</div>
+        <div class="qr-box" id="share-qr"></div>
+        <div class="join-url" id="share-url"></div>
+        <button class="btn block" id="btn-share-close" style="margin-top:16px">閉じる</button>
+      </div>
+    </div>
+
+    <!-- ============ NICE MODAL ============ -->
+    <div class="modal-bg hidden" id="nice-modal">
+      <div class="modal">
+        <h2>⭐ ないすぅを送る</h2>
+        <p style="color:var(--ink-soft);font-size:14px;margin:0">送る相手：<b id="nice-to-name"></b></p>
+        <div class="tag-picker" id="nice-tags"></div>
+        <button class="btn block" id="btn-nice-send">ないすぅ！を送る</button>
+        <button class="btn sub block" id="btn-nice-cancel" style="margin-top:10px">やめる</button>
+      </div>
+    </div>
+
+    <!-- ============ CELEBRATE MODAL ============ -->
+    <div class="modal-bg hidden" id="celebrate-modal">
+      <div class="modal celebrate">
+        <div class="big" aria-hidden="true">🎉</div>
+        <h2>目標達成！</h2>
+        <p id="celebrate-text" style="color:var(--ink-soft)"></p>
+        <button class="btn block" id="btn-celebrate-close">やったー！🍻</button>
+      </div>
+    </div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= constants ================= */
+  var BROKER = 'wss://broker.emqx.io:8084/mqtt';
+  var TOPIC_PREFIX = 'baonmi-pub/v1/';
+  var DRINKS_ALC = ['ビール', 'ハイボール', 'レモンサワー', 'チューハイ', 'ワイン', '日本酒', '焼酎', 'カクテル', 'ウーロンハイ'];
+  var DRINKS_SOFT = ['ノンアルビール', 'ソフトドリンク', 'ウーロン茶', '水'];
+  var NICE_TAGS = ['いい呑みっぷり', 'おもろい発言', 'ナイス乾杯', '盛り上げ上手', '気配り上手'];
+  var MISSIONS = [
+    '全員で同時に乾杯する（ノンアルもOK）',
+    '右隣の人のいいところを1つ言う',
+    '全員で拍手しながら1人を褒めちぎる',
+    '次の1杯は全員おそろいのドリンクにする',
+    '最近あった小さな幸せを1人ずつ発表',
+    '店員さんに「ごちそうさま」の気持ちを込めて注文する',
+    '全員でエア乾杯（グラスを触らずに）',
+    '今日イチ笑ったエピソードを1人指名して話してもらう',
+    '全員で次の曲（カラオケ）を1曲決める',
+    '水・お茶を1杯はさむ（休憩ミッション）',
+    '初対面トーク禁止：全員が誰かの近況を質問する',
+    '全員で「ないすぅ！」を誰か1人に送る'
+  ];
+  var AVATAR_COLORS = ['#e8590c', '#d92b20', '#1d9e75', '#1971c2', '#b8860b', '#a61e4d', '#5f3dc4', '#0b7285', '#e67700', '#2f9e44'];
+
+  /* ================= helpers ================= */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  function genCode() {
+    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+    for (var i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function toast(msg, gold) {
+    var t = document.createElement('div');
+    t.className = 'toast' + (gold ? ' gold' : '');
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; }, 3400);
+    setTimeout(function () { t.remove(); }, 3900);
+  }
+
+  /* ================= sound (tiny synth) ================= */
+  var audioCtx = null, soundOn = true;
+  function beep(freq, dur, delay, type) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) { /* no audio */ }
+  }
+  function sndKanpai() { beep(880, 0.15, 0); beep(1318, 0.25, 0.09); }
+  function sndNice() { beep(1046, 0.12, 0); beep(1568, 0.22, 0.08); }
+  function sndDrink() { beep(659, 0.1, 0); }
+
+  /* ================= state ================= */
+  function freshState() {
+    return {
+      members: {},      // id -> {id,name,alc,joinedAt,lastSeen}
+      drinks: {},       // id -> [{d, ts}]
+      nice: [],         // {from,to,tag,ts}
+      goal: null,       // {type:'total'|'each'|'manners', target, done}
+      menu: null,       // {url,name}
+      kanpai: 0,
+      karaoke: {},      // id -> [song]
+      seq: 0
+    };
+  }
+  var state = freshState();
+  var me = null;            // {id,name,alc}
+  var room = null;
+  var isHost = false;
+  var myDrink = 'ビール';
+  var seenEvents = {};
+  var evCounter = 0;
+  var goalCelebrated = false;
+  var chinchiroFeed = [], rouletteFeed = [];
+
+  function memberName(id) {
+    var m = state.members[id];
+    return m ? m.name : '（退出した人）';
+  }
+  function drinkCount(id) { return (state.drinks[id] || []).length; }
+  function totalDrinks() {
+    var n = 0; for (var k in state.drinks) n += state.drinks[k].length; return n;
+  }
+  function niceCount(id) {
+    return state.nice.filter(function (n) { return n.to === id; }).length;
+  }
+  function isOnline(m) { return m && (Date.now() - (m.lastSeen || 0) < 50000); }
+
+  /* ================= MQTT ================= */
+  var client = null, connected = false, everConnected = false, soloMode = false;
+  function topic() { return TOPIC_PREFIX + room + '/events'; }
+
+  function setConn(status, text) {
+    var el = $('conn-status');
+    el.className = 'conn' + (status === 'ok' ? ' ok' : status === 'bad' ? ' bad' : '');
+    $('conn-text').textContent = text;
+  }
+
+  function connectMqtt() {
+    if (typeof mqtt === 'undefined') {
+      setConn('bad', '通信ライブラリ読込失敗');
+      toast('通信ライブラリを読み込めませんでした。電波の良い場所で開き直してください');
+      return;
+    }
+    setConn('', '接続中…');
+    client = mqtt.connect(BROKER, {
+      clientId: 'baonmi-' + uid(),
+      reconnectPeriod: 3000,
+      connectTimeout: 10000,
+      clean: true
+    });
+    client.on('connect', function () {
+      connected = true;
+      setConn('ok', soloMode ? '' : 'みんなと接続中');
+      client.subscribe(topic(), { qos: 0 }, function () {
+        publish({ t: 'join', member: me });
+        publish({ t: 'sync-req', from: me.id, reqId: uid() });
+        everConnected = true;
+      });
+    });
+    client.on('reconnect', function () { setConn('', '再接続中…'); });
+    client.on('offline', function () { connected = false; setConn('bad', 'オフライン（自動再接続中）'); });
+    client.on('error', function () { setConn('bad', '接続エラー（再試行中）'); });
+    client.on('message', function (tp, payload) {
+      var ev;
+      try { ev = JSON.parse(payload.toString()); } catch (e) { return; }
+      if (!ev || !ev.t) return;
+      if (ev.eid && seenEvents[ev.eid]) return;
+      if (ev.eid) { seenEvents[ev.eid] = 1; }
+      handleEvent(ev, true);
+    });
+  }
+
+  function publish(ev) {
+    ev.eid = me.id + '-' + (++evCounter) + '-' + Date.now();
+    if (ev.t !== 'snap' && ev.t !== 'sync-req') seenEvents[ev.eid] = 1;
+    if (client && connected && !soloMode) {
+      try { client.publish(topic(), JSON.stringify(ev)); } catch (e) { /* ignore */ }
+    }
+    if (ev.t !== 'snap' && ev.t !== 'sync-req') handleEvent(ev, false);
+  }
+
+  /* snapshot request handling: answer with delay; cancel if someone else answered first */
+  var pendingSnapTimer = null, pendingReqId = null;
+  function scheduleSnapshot(reqId) {
+    if (state.seq === 0 && !isHost) return; // nothing worth sharing
+    pendingReqId = reqId;
+    var delay = isHost ? 150 : 500 + Math.random() * 900;
+    clearTimeout(pendingSnapTimer);
+    pendingSnapTimer = setTimeout(function () {
+      if (pendingReqId !== reqId) return;
+      pendingReqId = null;
+      var snap = { t: 'snap', reqId: reqId, from: me.id, state: state, seq: state.seq, eid: me.id + '-snap-' + Date.now() };
+      if (client && connected) { try { client.publish(topic(), JSON.stringify(snap)); } catch (e) {} }
+    }, delay);
+  }
+
+  function handleEvent(ev, remote) {
+    switch (ev.t) {
+      case 'join': {
+        var m = ev.member;
+        if (!m || !m.id) return;
+        var isNew = !state.members[m.id];
+        state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, joinedAt: m.joinedAt || Date.now(), lastSeen: Date.now() };
+        if (!state.drinks[m.id]) state.drinks[m.id] = [];
+        if (remote && isNew && m.id !== me.id) toast('👋 ' + state.members[m.id].name + ' さんが参加しました');
+        state.seq++;
+        break;
+      }
+      case 'ping': {
+        var pm = state.members[ev.from];
+        if (pm) pm.lastSeen = Date.now();
+        return; // no re-render needed most of the time
+      }
+      case 'leave': {
+        var lm = state.members[ev.from];
+        if (lm) { lm.lastSeen = 0; if (remote) toast('👋 ' + lm.name + ' さんが退出しました'); }
+        state.seq++;
+        break;
+      }
+      case 'drink': {
+        if (!state.drinks[ev.m]) state.drinks[ev.m] = [];
+        state.drinks[ev.m].push({ d: String(ev.d || '').slice(0, 20), ts: ev.ts || Date.now() });
+        state.seq++;
+        if (remote) {
+          if (ev.m === me.id) { playMyVoice(); }
+          sndDrink();
+        }
+        checkGoal();
+        break;
+      }
+      case 'undo': {
+        var arr = state.drinks[ev.m];
+        if (arr && arr.length) arr.pop();
+        state.seq++;
+        break;
+      }
+      case 'nice': {
+        state.nice.push({ from: ev.from, to: ev.to, tag: String(ev.tag || '').slice(0, 20), ts: ev.ts || Date.now() });
+        if (state.nice.length > 300) state.nice = state.nice.slice(-300);
+        state.seq++;
+        if (remote && ev.to === me.id) {
+          toast('⭐ ' + memberName(ev.from) + ' さんから「ないすぅ！（' + ev.tag + '）」', true);
+          sndNice(); playMyVoice();
+        } else if (remote) {
+          toast('⭐ ' + memberName(ev.to) + ' さんに ないすぅ！（' + ev.tag + '）');
+        }
+        break;
+      }
+      case 'goal': {
+        state.goal = ev.goal || null;
+        goalCelebrated = !!(state.goal && state.goal.done);
+        state.seq++;
+        if (remote) toast(state.goal ? '🎯 目標が設定されました' : '🎯 目標が消去されました');
+        checkGoal(true);
+        break;
+      }
+      case 'menu': {
+        state.menu = ev.menu || null;
+        state.seq++;
+        if (remote && state.menu) toast('📖 お店メニューが登録されました');
+        break;
+      }
+      case 'kanpai': {
+        state.kanpai++;
+        state.seq++;
+        if (remote) sndKanpai();
+        break;
+      }
+      case 'chinchiro': {
+        chinchiroFeed.unshift({ who: ev.who, dice: ev.dice, result: ev.result, ts: ev.ts || Date.now() });
+        chinchiroFeed = chinchiroFeed.slice(0, 8);
+        if (remote) {
+          $('dice-row').innerHTML = ev.dice.map(diceFace).join('');
+          $('dice-result').textContent = memberName(ev.who) + '：' + ev.result;
+        }
+        state.seq++;
+        break;
+      }
+      case 'roulette': {
+        rouletteFeed.unshift({ who: ev.by, picked: ev.picked, ts: ev.ts || Date.now() });
+        rouletteFeed = rouletteFeed.slice(0, 8);
+        $('roulette-result').textContent = '🎯 ' + memberName(ev.picked) + ' さん！';
+        if (remote) sndNice();
+        state.seq++;
+        break;
+      }
+      case 'mission': {
+        $('mission-box').textContent = ev.text;
+        if (remote) toast('🎴 ミッションが出ました');
+        state.seq++;
+        break;
+      }
+      case 'karaoke': {
+        if (!state.karaoke[ev.m]) state.karaoke[ev.m] = [];
+        state.karaoke[ev.m].push(String(ev.song || '').slice(0, 60));
+        state.seq++;
+        break;
+      }
+      case 'sync-req': {
+        if (ev.from !== me.id) scheduleSnapshot(ev.reqId);
+        return;
+      }
+      case 'snap': {
+        if (pendingReqId && ev.reqId === pendingReqId) { pendingReqId = null; clearTimeout(pendingSnapTimer); }
+        if (ev.from === me.id) return;
+        if (ev.state && typeof ev.seq === 'number' && ev.seq > state.seq) {
+          state = ev.state;
+          goalCelebrated = !!(state.goal && state.goal.done);
+          renderAll();
+          toast('🔄 最新の状態に同期しました');
+        }
+        return;
+      }
+      default: return;
+    }
+    /* drink/undo/kanpai are high-frequency: skip the history re-render so a
+       half-typed karaoke song title is not wiped by someone else's drink. */
+    if (ev.t === 'drink' || ev.t === 'undo' || ev.t === 'kanpai') {
+      renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderGames();
+    } else {
+      renderAll();
+    }
+  }
+
+  /* presence heartbeat */
+  setInterval(function () {
+    if (client && connected && me && room && !soloMode) {
+      try { client.publish(topic(), JSON.stringify({ t: 'ping', from: me.id })); } catch (e) {}
+    }
+    if (me && room) renderMembersHead();
+  }, 20000);
+
+  /* ================= goal ================= */
+  function goalProgress() {
+    if (!state.goal) return null;
+    var g = state.goal;
+    if (g.type === 'total') {
+      var tot = totalDrinks();
+      return { label: '🎯 全員で ' + g.target + ' 杯', now: tot, target: g.target, remain: Math.max(0, g.target - tot) };
+    }
+    if (g.type === 'each') {
+      var ids = Object.keys(state.members);
+      var doneCount = ids.filter(function (id) { return drinkCount(id) >= g.target; }).length;
+      return { label: '🎯 各自 ' + g.target + ' 杯（達成 ' + doneCount + '/' + ids.length + ' 人）', now: doneCount, target: Math.max(1, ids.length), remain: ids.length - doneCount, each: true };
+    }
+    return { label: '🎯 全員潰れずに帰る', now: g.done ? 1 : 0, target: 1, remain: g.done ? 0 : 1, manners: true };
+  }
+  function checkGoal(silent) {
+    var p = goalProgress();
+    if (!p || !state.goal) return;
+    var achieved = state.goal.type === 'manners' ? !!state.goal.done : (p.remain === 0 && p.target > 0);
+    if (achieved && !goalCelebrated) {
+      goalCelebrated = true;
+      if (state.goal && !state.goal.done && state.goal.type !== 'manners') { /* display only */ }
+      $('celebrate-text').textContent = state.goal.type === 'manners'
+        ? '全員潰れずに帰れました！えらい！'
+        : '目標の ' + (state.goal.type === 'total' ? '合計' + state.goal.target + '杯' : '各自' + state.goal.target + '杯') + ' を達成しました！';
+      $('celebrate-modal').classList.remove('hidden');
+      sndKanpai();
+    }
+    if (!achieved) goalCelebrated = state.goal.type === 'manners' ? goalCelebrated : false;
+    if (!silent) renderGoal();
+  }
+
+  /* ================= rendering ================= */
+  function avatarColor(id) {
+    var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function memberIdsSorted() {
+    return Object.keys(state.members).sort(function (a, b) {
+      return (state.members[a].joinedAt || 0) - (state.members[b].joinedAt || 0);
+    });
+  }
+
+  function renderAll() {
+    renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
+  }
+  function renderMembersHead() {
+    if (!me) return;
+    var n = memberIdsSorted().filter(function (id) { return isOnline(state.members[id]); }).length;
+    $('head-members').textContent = '👥 ' + Object.keys(state.members).length + '人（接続中 ' + n + '人）';
+  }
+  function renderGoal() {
+    var bar = $('goal-bar'), p = goalProgress();
+    if (!p) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    $('goal-label').textContent = p.label;
+    $('goal-remain').textContent = p.manners
+      ? (state.goal.done ? '達成！🎉' : 'みんな無事に帰ろう')
+      : (p.remain > 0 ? 'あと ' + p.remain + (p.each ? ' 人' : ' 杯') : '達成！🎉');
+    $('goal-fill').style.width = Math.min(100, p.target ? (p.now / p.target) * 100 : 0) + '%';
+    $('goal-track').className = 'track' + (p.remain === 0 ? ' done' : '');
+    $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
+    $('btn-goal-clear').classList.toggle('hidden', !state.goal);
+  }
+  function renderMemberGrid() {
+    var grid = $('member-grid');
+    var ids = memberIdsSorted();
+    if (!ids.length) { grid.innerHTML = '<p style="color:var(--ink-soft)">メンバーがまだいません。</p>'; return; }
+    grid.innerHTML = ids.map(function (id) {
+      var m = state.members[id];
+      var drinks = state.drinks[id] || [];
+      var last = drinks.length ? drinks[drinks.length - 1].d : '—';
+      var nc = niceCount(id);
+      return '<div class="member' + (id === me.id ? ' me' : '') + '">' +
+        '<div class="m-top">' +
+          '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
+            '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>' +
+          '<div style="min-width:0"><div class="m-name">' + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
+          '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span> ' +
+          '<span class="nice-count">⭐ ' + nc + '</span></div></div>' +
+          '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
+        '</div>' +
+        '<div class="m-actions">' +
+          '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）</button>' +
+          '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
+          (id !== me.id ? '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' : '') +
+        '</div></div>';
+    }).join('');
+    grid.querySelectorAll('[data-drink-for]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-drink-for');
+        publish({ t: 'drink', m: id, d: myDrink, ts: Date.now() });
+        if (id === me.id) { sndDrink(); playMyVoice(); }
+      });
+    });
+    grid.querySelectorAll('[data-undo-for]').forEach(function (b) {
+      b.addEventListener('click', function () { publish({ t: 'undo', m: b.getAttribute('data-undo-for') }); });
+    });
+    grid.querySelectorAll('[data-nice-for]').forEach(function (b) {
+      b.addEventListener('click', function () { openNice(b.getAttribute('data-nice-for')); });
+    });
+  }
+  function rankRows(ids, valFn, unit, maxVal, niceBar) {
+    if (!ids.length) return '<p style="color:var(--ink-soft);margin:4px 0">まだ記録がありません。</p>';
+    return ids.map(function (id, i) {
+      var v = valFn(id);
+      var pct = maxVal > 0 ? Math.round(v / maxVal * 100) : 0;
+      var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+      return '<div class="rank-row"><span class="rank-pos">' + medal + '</span>' +
+        '<span class="rank-name">' + esc(memberName(id)) + '</span>' +
+        '<span class="rank-bar' + (niceBar ? ' nice' : '') + '"><div style="width:' + pct + '%"></div></span>' +
+        '<span class="rank-val">' + v + unit + '</span></div>';
+    }).join('');
+  }
+  function renderRankings() {
+    var ids = memberIdsSorted();
+    var byDrink = ids.slice().sort(function (a, b) { return drinkCount(b) - drinkCount(a); });
+    var byNice = ids.slice().sort(function (a, b) { return niceCount(b) - niceCount(a); });
+    var maxD = byDrink.length ? drinkCount(byDrink[0]) : 0;
+    var maxN = byNice.length ? niceCount(byNice[0]) : 0;
+    $('rank-drinks').innerHTML = rankRows(byDrink, drinkCount, ' 杯', maxD, false);
+    $('rank-nice').innerHTML = rankRows(byNice, niceCount, ' 件', maxN, true);
+  }
+  function renderHistory() {
+    /* nice feed */
+    var feed = state.nice.slice(-30).reverse();
+    $('nice-feed').innerHTML = feed.length ? feed.map(function (n) {
+      return '<li><b>' + esc(memberName(n.to)) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(memberName(n.from)) + ' さんから</li>';
+    }).join('') : '<li>まだ「ないすぅ」はありません。誰かのいい呑みっぷりに送ってみよう。</li>';
+    /* per-member history */
+    var ids = memberIdsSorted();
+    $('history-list').innerHTML = ids.length ? ids.map(function (id) {
+      var drinks = state.drinks[id] || [];
+      var counts = {};
+      drinks.forEach(function (d) { counts[d.d] = (counts[d.d] || 0) + 1; });
+      var summary = Object.keys(counts).map(function (k) { return k + '×' + counts[k]; }).join('、') || 'まだ何も飲んでいません';
+      var songs = state.karaoke[id] || [];
+      return '<div class="hist-member"><span class="hname">' + esc(memberName(id)) + '</span>' +
+        ' <span class="hist-drinks">合計 ' + drinks.length + ' 杯 ／ ⭐ ' + niceCount(id) + ' 件</span>' +
+        '<div class="hist-drinks">🍺 ' + esc(summary) + '</div>' +
+        (songs.length ? '<div class="song-list">🎤 カラオケ：' + songs.map(esc).join(' ／ ') + '</div>' : '') +
+        '<div class="song-row"><input type="text" maxlength="60" placeholder="歌った曲をメモ（例：○○／△△）" data-song-input="' + id + '">' +
+        '<button data-song-add="' + id + '">追加</button></div></div>';
+    }).join('') : '<p style="color:var(--ink-soft)">メンバーがいません。</p>';
+    $('history-list').querySelectorAll('[data-song-add]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-song-add');
+        var input = $('history-list').querySelector('[data-song-input="' + id + '"]');
+        var v = (input.value || '').trim();
+        if (!v) return;
+        publish({ t: 'karaoke', m: id, song: v });
+      });
+    });
+  }
+  function renderMenu() {
+    var has = !!state.menu;
+    $('btn-menu-open').classList.toggle('hidden', !has);
+    var cur = $('menu-current');
+    if (has) {
+      cur.classList.remove('hidden');
+      cur.innerHTML = '現在の登録：<b>' + esc(state.menu.name || 'お店メニュー') + '</b><br>' + esc(state.menu.url);
+    } else {
+      cur.classList.add('hidden');
+    }
+  }
+  function renderGames() {
+    $('kanpai-num').textContent = state.kanpai;
+    $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
+      return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
+    }).join('');
+    $('roulette-feed').innerHTML = rouletteFeed.map(function (f) {
+      return '<li><b>' + esc(memberName(f.picked)) + '</b> さんが指名されました</li>';
+    }).join('');
+  }
+  var DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  function diceFace(n) { return DICE_FACES[(n || 1) - 1] || '🎲'; }
+
+  /* ================= chinchiro ================= */
+  function chinchiroResult(dice) {
+    var d = dice.slice().sort(function (a, b) { return a - b; });
+    if (d[0] === d[1] && d[1] === d[2]) return d[0] === 1 ? 'ピンゾロ！（最強）' : 'ゾロ目 ' + d[0] + '！';
+    if (d.join(',') === '4,5,6') return 'シゴロ！';
+    if (d.join(',') === '1,2,3') return 'ヒフミ…（最弱）';
+    if (d[0] === d[1]) return d[2] + ' の目';
+    if (d[1] === d[2]) return d[0] + ' の目';
+    return '役なし';
+  }
+
+  /* ================= nice modal ================= */
+  var niceTarget = null, niceTag = NICE_TAGS[0];
+  function openNice(id) {
+    niceTarget = id; niceTag = NICE_TAGS[0];
+    $('nice-to-name').textContent = memberName(id);
+    $('nice-tags').innerHTML = NICE_TAGS.map(function (t, i) {
+      return '<button data-tag="' + esc(t) + '"' + (i === 0 ? ' class="on"' : '') + '>' + esc(t) + '</button>';
+    }).join('');
+    $('nice-tags').querySelectorAll('[data-tag]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        niceTag = b.getAttribute('data-tag');
+        $('nice-tags').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    $('nice-modal').classList.remove('hidden');
+  }
+  $('btn-nice-send').addEventListener('click', function () {
+    if (!niceTarget) return;
+    publish({ t: 'nice', from: me.id, to: niceTarget, tag: niceTag, ts: Date.now() });
+    $('nice-modal').classList.add('hidden');
+    toast('⭐ ' + memberName(niceTarget) + ' さんに「ないすぅ！」を送りました', true);
+    niceTarget = null;
+  });
+  $('btn-nice-cancel').addEventListener('click', function () { $('nice-modal').classList.add('hidden'); });
+
+  /* ================= local voice (this device only) ================= */
+  var voiceUrl = null, mediaRecorder = null, voiceChunks = [], recording = false;
+  function playMyVoice() {
+    if (!voiceUrl || !soundOn) return;
+    try { var a = new Audio(voiceUrl); a.play().catch(function () {}); } catch (e) {}
+  }
+  $('btn-voice-rec').addEventListener('click', function () {
+    var errEl = $('voice-err');
+    if (recording) { if (mediaRecorder) mediaRecorder.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      errEl.textContent = 'このブラウザは録音に対応していません。';
+      return;
+    }
+    errEl.textContent = '';
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      voiceChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = function (e) { if (e.data.size) voiceChunks.push(e.data); };
+      mediaRecorder.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        recording = false;
+        $('btn-voice-rec').textContent = '● 録音する（最大10秒）';
+        if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+        voiceUrl = URL.createObjectURL(new Blob(voiceChunks, { type: 'audio/webm' }));
+        $('btn-voice-play').classList.remove('hidden');
+        $('btn-voice-del').classList.remove('hidden');
+        toast('🎤 声を登録しました（この端末だけ）');
+      };
+      mediaRecorder.start();
+      recording = true;
+      $('btn-voice-rec').textContent = '■ 録音中…タップで停止';
+      setTimeout(function () { if (recording && mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }, 10000);
+    }).catch(function () {
+      errEl.textContent = 'マイクの許可が必要です。ブラウザの設定でマイクを許可してください。';
+    });
+  });
+  $('btn-voice-play').addEventListener('click', function () { if (voiceUrl) { try { new Audio(voiceUrl).play(); } catch (e) {} } });
+  $('btn-voice-del').addEventListener('click', function () {
+    if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+    voiceUrl = null;
+    $('btn-voice-play').classList.add('hidden');
+    $('btn-voice-del').classList.add('hidden');
+  });
+
+  /* ================= screens / flow ================= */
+  function show(id) {
+    ['screen-start', 'screen-profile', 'screen-app'].forEach(function (s) {
+      $(s).classList.toggle('hidden', s !== id);
+    });
+  }
+  var pendingRoom = null;
+  function goProfile(code, host) {
+    pendingRoom = code; isHost = !!host;
+    $('profile-room').textContent = code;
+    $('profile-title').textContent = host ? 'ルームを作りました！' : 'プロフィール登録';
+    $('profile-desc').innerHTML = host
+      ? 'ルームコードは <b>' + esc(code) + '</b> です。まず幹事（あなた）の名前を登録してください。参加用QRは入室後に表示できます。'
+      : 'ルーム <b>' + esc(code) + '</b> に参加します。みんなに表示される名前を入れてください。';
+    show('screen-profile');
+  }
+  $('btn-create').addEventListener('click', function () { goProfile(genCode(), true); });
+  $('btn-join-go').addEventListener('click', function () {
+    var code = ($('join-code').value || '').trim().toUpperCase();
+    if (code.length !== 6) { $('start-err').textContent = 'ルームコードは6文字で入力してください。'; return; }
+    $('start-err').textContent = '';
+    goProfile(code, false);
+  });
+  $('join-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btn-join-go').click(); });
+  $('btn-back-start').addEventListener('click', function () { show('screen-start'); });
+  $('alc-seg').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('alc-seg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+
+  $('btn-enter').addEventListener('click', function () {
+    var name = ($('my-name').value || '').trim();
+    if (!name) { $('profile-err').textContent = '名前を入力してください（ニックネームでOK）。'; return; }
+    $('profile-err').textContent = '';
+    var alcBtn = $('alc-seg').querySelector('button.on');
+    me = { id: uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', joinedAt: Date.now() };
+    room = pendingRoom;
+    state = freshState();
+    /* register myself locally right away: my card must appear even before
+       (or without) a broker connection; the join event still goes out on connect */
+    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, joinedAt: me.joinedAt, lastSeen: Date.now() };
+    state.drinks[me.id] = [];
+    state.seq = 1;
+    goalCelebrated = false; chinchiroFeed = []; rouletteFeed = [];
+    $('head-room').textContent = room;
+    $('share-code').textContent = room;
+    buildDrinkPicker();
+    show('screen-app');
+    renderAll();
+    connectMqtt();
+    if (isHost) setTimeout(openShare, 600);
+    /* connection watchdog: if broker unreachable after 12s, offer solo mode */
+    setTimeout(function () {
+      if (!everConnected && !soloMode) {
+        toast('接続に時間がかかっています。このまま1人（この端末だけ）でも遊べます');
+        setConn('bad', '未接続（再試行中）');
+      }
+    }, 12000);
+  });
+
+  $('btn-leave').addEventListener('click', function () {
+    if (client && connected) { try { client.publish(topic(), JSON.stringify({ t: 'leave', from: me.id })); } catch (e) {} }
+    if (client) { try { client.end(true); } catch (e) {} client = null; }
+    connected = false; everConnected = false; soloMode = false;
+    me = null; room = null; state = freshState();
+    show('screen-start');
+  });
+
+  /* ================= drink picker ================= */
+  function buildDrinkPicker() {
+    var all = DRINKS_ALC.concat(DRINKS_SOFT);
+    if (all.indexOf(myDrink) < 0) myDrink = all[0];
+    $('drink-picker').innerHTML = all.map(function (d) {
+      return '<button data-drink="' + esc(d) + '"' + (d === myDrink ? ' class="on"' : '') + '>' + esc(d) + '</button>';
+    }).join('');
+    $('drink-picker').querySelectorAll('[data-drink]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        myDrink = b.getAttribute('data-drink');
+        buildDrinkPicker(); renderMemberGrid();
+      });
+    });
+  }
+
+  /* ================= tabs ================= */
+  $('tabbar').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tab = b.getAttribute('data-tab');
+      $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      ['drink', 'rank', 'game', 'record'].forEach(function (t) {
+        $('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      window.scrollTo(0, 0);
+    });
+  });
+
+  /* ================= header actions ================= */
+  function joinUrl() {
+    var base = location.href.split('?')[0].split('#')[0];
+    return base + '?room=' + room;
+  }
+  function openShare() {
+    $('share-code').textContent = room;
+    var url = joinUrl();
+    $('share-url').textContent = url;
+    var box = $('share-qr');
+    box.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      try { new QRCode(box, { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); }
+      catch (e) { box.innerHTML = '<p style="color:var(--ink-soft)">QRコードを生成できませんでした。ルームコードを伝えてください。</p>'; }
+    } else {
+      box.innerHTML = '<p style="color:var(--ink-soft)">QRコードを生成できませんでした。ルームコードを伝えてください。</p>';
+    }
+    $('share-modal').classList.remove('hidden');
+  }
+  $('btn-share').addEventListener('click', openShare);
+  $('btn-share-close').addEventListener('click', function () { $('share-modal').classList.add('hidden'); });
+  $('btn-sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    $('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) sndKanpai();
+  });
+  $('btn-menu-open').addEventListener('click', function () {
+    if (state.menu && state.menu.url) window.open(state.menu.url, '_blank', 'noopener');
+  });
+  $('btn-celebrate-close').addEventListener('click', function () { $('celebrate-modal').classList.add('hidden'); });
+
+  /* ================= games ================= */
+  $('btn-kanpai').addEventListener('click', function () {
+    publish({ t: 'kanpai' });
+    sndKanpai();
+    toast('🍻 かんぱーい！（' + state.kanpai + '回目）');
+  });
+  $('btn-chinchiro').addEventListener('click', function () {
+    var dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+    var result = chinchiroResult(dice);
+    $('dice-row').innerHTML = dice.map(diceFace).join('');
+    $('dice-result').textContent = 'あなた：' + result;
+    publish({ t: 'chinchiro', who: me.id, dice: dice, result: result, ts: Date.now() });
+  });
+  $('btn-roulette').addEventListener('click', function () {
+    var ids = memberIdsSorted();
+    if (!ids.length) return;
+    var picked = ids[Math.floor(Math.random() * ids.length)];
+    $('roulette-result').textContent = '🎯 ' + memberName(picked) + ' さん！';
+    publish({ t: 'roulette', by: me.id, picked: picked, ts: Date.now() });
+    sndNice();
+  });
+  $('btn-mission').addEventListener('click', function () {
+    var text = MISSIONS[Math.floor(Math.random() * MISSIONS.length)];
+    $('mission-box').textContent = text;
+    publish({ t: 'mission', text: text, ts: Date.now() });
+  });
+
+  /* ================= goal / menu settings ================= */
+  $('goal-type').addEventListener('change', function () {
+    $('goal-num-field').style.display = $('goal-type').value === 'manners' ? 'none' : '';
+  });
+  $('btn-goal-set').addEventListener('click', function () {
+    var type = $('goal-type').value;
+    var target = parseInt($('goal-num').value, 10) || 0;
+    if (type !== 'manners' && (target < 1 || target > 999)) { toast('杯数は1〜999で入れてください'); return; }
+    publish({ t: 'goal', goal: { type: type, target: type === 'manners' ? 0 : target, done: false } });
+    toast('🎯 目標を設定しました');
+  });
+  $('btn-goal-done').addEventListener('click', function () {
+    if (!state.goal) return;
+    publish({ t: 'goal', goal: { type: state.goal.type, target: state.goal.target, done: true } });
+  });
+  $('btn-goal-clear').addEventListener('click', function () { publish({ t: 'goal', goal: null }); });
+  $('btn-menu-set').addEventListener('click', function () {
+    var url = ($('menu-url').value || '').trim();
+    var name = ($('menu-name').value || '').trim();
+    if (!/^https?:\/\//i.test(url)) { $('menu-err').textContent = 'http:// または https:// で始まるURLを入力してください。'; return; }
+    $('menu-err').textContent = '';
+    publish({ t: 'menu', menu: { url: url, name: name } });
+    toast('📖 メニューを登録しました。全員が開けるようになりました');
+  });
+
+  /* ================= deep link: ?room=CODE ================= */
+  (function () {
+    var m = /[?&]room=([A-Za-z0-9]{6})/.exec(location.search || '');
+    if (m) {
+      $('join-code').value = m[1].toUpperCase();
+      toast('ルームコード ' + m[1].toUpperCase() + ' が入力されています');
+    }
+  })();
+
+  window.addEventListener('beforeunload', function () {
+    if (client && connected && me) {
+      try { client.publish(topic(), JSON.stringify({ t: 'leave', from: me.id })); } catch (e) {}
+    }
+  });
+})();
+</script>
+  </body>
+</html>
