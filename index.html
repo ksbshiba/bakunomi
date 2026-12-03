@@ -361,6 +361,10 @@
       #power-fill.max { animation: power-pulse .3s ease-in-out infinite alternate; }
       @keyframes power-pulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
       .dice-result.big { font-size: 24px; }
+      .btn:disabled { opacity: .45; }
+      .chin-match { margin-top: 12px; }
+      .chin-status { font-weight: 800; margin-bottom: 6px; }
+      .chin-choice { border: 1px solid var(--accent); background: var(--surface-2); border-radius: 12px; padding: 10px; margin: 8px 0; box-shadow: 0 0 14px rgba(255, 46, 136, .25); }
       .dice-row.spinning span:nth-child(2) { animation-delay: .06s; }
       .dice-row.spinning span:nth-child(3) { animation-delay: .12s; }
       @keyframes dice-guruguru { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.18); } 100% { transform: rotate(360deg) scale(1); } }
@@ -1117,6 +1121,21 @@ https://ksbshiba.github.io/bakunomi/
           <div class="dice-result" id="dice-result"></div>
           <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
+          <div class="chin-match">
+            <div class="chin-status" id="chin-status"></div>
+            <div id="chin-scores"></div>
+            <div class="chin-choice hidden" id="chin-choice">
+              <p style="margin:0 0 8px">3回目で決まらなかった…<b>どんどんどんチャンス</b>に挑む？（50%で振りなおし、50%でションベン）</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="btn-chin-chance">🥁 挑む！</button>
+                <button class="btn sub" id="btn-chin-decline">やめとく（負け確定）</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button class="btn sub" id="btn-chin-start">🏁 みんなで対戦スタート</button>
+              <button class="btn sub hidden" id="btn-chin-end">対戦をやめる</button>
+            </div>
+          </div>
           <ul class="feed" id="chinchiro-feed"></ul>
         </div>
         <div class="game-card" data-game="roulette">
@@ -1739,6 +1758,7 @@ https://ksbshiba.github.io/bakunomi/
       kvotes: {},       // id -> ts ("乾杯したい" votes; 75% of members triggers kanpai)
       karaoke: {},      // id -> [song]
       customs: [],      // shared custom drinks [{name, e, alc, by}]
+      chin: null,       // chinchiro match {order, turn, attempt, scores, pending, done}
       seq: 0
     };
   }
@@ -1928,6 +1948,50 @@ https://ksbshiba.github.io/bakunomi/
         chinchiroFeed.unshift({ who: ev.who, dice: cfin.dice, result: cfin.result, ts: ev.ts || Date.now() });
         chinchiroFeed = chinchiroFeed.slice(0, 8);
         playChinchiroFx(ev);
+        chinOnRoll(ev);
+        state.seq++;
+        break;
+      }
+      case 'chinstart': {
+        state.chin = { order: memberIdsSorted(), turn: 0, attempt: 1, scores: {}, pending: null, done: false };
+        if (remote) toast('🏁 チンチロ対戦が始まりました');
+        renderGames();
+        scheduleSave();
+        state.seq++;
+        break;
+      }
+      case 'chinend': {
+        state.chin = null;
+        renderGames();
+        scheduleSave();
+        state.seq++;
+        break;
+      }
+      case 'chinchance': {
+        var M = state.chin;
+        if (M && M.pending && M.pending.who === ev.who) {
+          var pend = M.pending;
+          M.pending = null;
+          fxPlaying = true;
+          playChanceFx({ who: ev.who, chance: ev.ok ? { ok: true, dice: ev.dice, result: ev.result } : { ok: false } }, memberName(ev.who));
+          if (ev.ok) chinRecord(M, ev.who, ev.dice, ev.result);
+          else chinRecord(M, ev.who, pend.dice, 'ションベン！');
+          chinAdvance(M);
+          renderGames();
+          scheduleSave();
+        }
+        state.seq++;
+        break;
+      }
+      case 'chindecline': {
+        var M2 = state.chin;
+        if (M2 && M2.pending && M2.pending.who === ev.who) {
+          chinRecord(M2, ev.who, M2.pending.dice, M2.pending.result);
+          M2.pending = null;
+          chinAdvance(M2);
+          renderGames();
+          scheduleSave();
+        }
         state.seq++;
         break;
       }
@@ -2224,6 +2288,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   function renderGames() {
     renderKanpaiFab();
+    renderChinMatch();
     $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
       return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
     }).join('');
@@ -2333,40 +2398,128 @@ https://ksbshiba.github.io/bakunomi/
     tumbleDice(ev.dice, ev.power || 0, function () {
       showHandFx(ev.dice, ev.result, who, function () {
         if (!ev.chance) { fxPlaying = false; return; }
-        res.classList.add('big');
-        var beats = 0;
-        sndDon();
-        res.textContent = '🥁 どん！';
-        var donTimer = setInterval(function () {
-          beats++;
-          if (beats < 3) {
-            sndDon();
-            res.textContent = '🥁 ' + 'どん！'.repeat(beats + 1);
-            return;
-          }
-          clearInterval(donTimer);
-          if (ev.chance.ok) {
-            res.textContent = '✨ チャンス成功！振りなおし！';
-            sndFanfare();
-            setTimeout(function () {
-              tumbleDice(ev.chance.dice, 40, function () {
-                showHandFx(ev.chance.dice, ev.chance.result, who, function () {
-                  res.classList.remove('big');
-                  fxPlaying = false;
-                });
-              });
-            }, 700);
-          } else {
-            res.textContent = '💥 ションベン！どんぶりから飛び出した…';
-            sndCrack();
-            if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
-            flyOutDice();
-            res.classList.remove('big');
-            fxPlaying = false;
-          }
-        }, 480);
+        playChanceFx(ev, who);
       });
     });
+  }
+  function playChanceFx(ev, who) {
+    var res = $('dice-result');
+    res.classList.add('big');
+    var beats = 0;
+    sndDon();
+    res.textContent = '🥁 どん！';
+    var donTimer = setInterval(function () {
+      beats++;
+      if (beats < 3) {
+        sndDon();
+        res.textContent = '🥁 ' + 'どん！'.repeat(beats + 1);
+        return;
+      }
+      clearInterval(donTimer);
+      if (ev.chance.ok) {
+        res.textContent = '✨ チャンス成功！振りなおし！';
+        sndFanfare();
+        setTimeout(function () {
+          tumbleDice(ev.chance.dice, 40, function () {
+            showHandFx(ev.chance.dice, ev.chance.result, who, function () {
+              res.classList.remove('big');
+              fxPlaying = false;
+            });
+          });
+        }, 700);
+      } else {
+        res.textContent = '💥 ションベン！どんぶりから飛び出した…';
+        sndCrack();
+        if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
+        flyOutDice();
+        res.classList.remove('big');
+        fxPlaying = false;
+      }
+    }, 480);
+  }
+  /* Chinchiro match mode: turn-based, up to 3 rolls per player. A hand
+     ends the turn; 役なし rolls again; on the 3rd roll a loss lets the
+     player choose the don-don-don chance. State lives in state.chin so
+     it syncs and rides snapshots; rolls still use the chinchiro event. */
+  function chinScore(dice, result) {
+    var d = dice.slice().sort(function (a, b) { return a - b; });
+    if (d[0] === d[1] && d[1] === d[2]) return d[0] === 1 ? 2000 : 1000 + d[0];
+    if (result.indexOf('シゴロ') === 0) return 500;
+    if (d[0] === d[1]) return 100 + d[2];
+    if (d[1] === d[2]) return 100 + d[0];
+    return 0;
+  }
+  function chinRecord(M, who, dice, result) {
+    M.scores[who] = { score: chinScore(dice, result), label: result, dice: dice };
+  }
+  function chinAdvance(M) {
+    M.turn++;
+    M.attempt = 1;
+    if (M.turn >= M.order.length) M.done = true;
+  }
+  function chinOnRoll(ev) {
+    var M = state.chin;
+    if (!M || M.done || M.pending) return;
+    if (M.order[M.turn] !== ev.who) return;
+    var res = ev.result;
+    var isHifumi = res.indexOf('ヒフミ') === 0;
+    var isYakunashi = res === '役なし';
+    if (!isHifumi && !isYakunashi) { chinRecord(M, ev.who, ev.dice, res); chinAdvance(M); }
+    else if (isHifumi && M.attempt < 3) { chinRecord(M, ev.who, ev.dice, res); chinAdvance(M); }
+    else if (isYakunashi && M.attempt < 3) { M.attempt++; }
+    else { M.pending = { who: ev.who, dice: ev.dice, result: res }; }
+    renderGames();
+    scheduleSave();
+  }
+  function chinWinner(M) {
+    var best = null, bestScore = 0;
+    M.order.forEach(function (id) {
+      var s = M.scores[id];
+      if (s && s.score > bestScore) { bestScore = s.score; best = id; }
+    });
+    return best;
+  }
+  function renderChinMatch() {
+    var box = $('chin-status'), sc = $('chin-scores'), ch = $('chin-choice');
+    var startBtn = $('btn-chin-start'), endBtn = $('btn-chin-end'), throwBtn = $('btn-chinchiro');
+    if (!box || !throwBtn) return;
+    var M = state.chin;
+    if (!M) {
+      box.textContent = '対戦モード：1人3回まで振って役勝負。3回目で負けたら、どんどんどんチャンスを選べます。';
+      sc.innerHTML = '';
+      ch.classList.add('hidden');
+      startBtn.textContent = '🏁 みんなで対戦スタート';
+      endBtn.classList.add('hidden');
+      throwBtn.disabled = false;
+      if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
+      return;
+    }
+    endBtn.classList.remove('hidden');
+    startBtn.textContent = '🔁 最初から対戦しなおす';
+    sc.innerHTML = '<ul class="feed">' + M.order.map(function (id, i) {
+      var s = M.scores[id];
+      var mark = (!M.done && i === M.turn) ? '👉 ' : '';
+      var txt = s ? esc(s.label) : (i === M.turn ? '振ってます（' + M.attempt + '回目）' : 'まだ');
+      return '<li>' + mark + '<b>' + esc(memberName(id)) + '</b>：' + txt + '</li>';
+    }).join('') + '</ul>';
+    if (M.done) {
+      var win = chinWinner(M);
+      box.innerHTML = win ? '🏆 <b>' + esc(memberName(win)) + '</b> さんの勝ち！' : '😇 全員負け（引き分け）';
+      ch.classList.add('hidden');
+      throwBtn.disabled = false;
+      if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
+    } else if (M.pending) {
+      box.textContent = memberName(M.pending.who) + ' さんが、どんどんどんチャンスに挑むか考え中…';
+      if (M.pending.who === me.id) ch.classList.remove('hidden'); else ch.classList.add('hidden');
+      throwBtn.disabled = true;
+      throwBtn.textContent = 'チャンスを選んでね';
+    } else {
+      box.textContent = '👉 ' + memberName(M.order[M.turn]) + ' さんの番（' + M.attempt + '回目）';
+      ch.classList.add('hidden');
+      var myTurn = M.order[M.turn] === me.id;
+      throwBtn.disabled = !myTurn;
+      if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = myTurn ? '長押しで振る！（' + M.attempt + '回目）' : memberName(M.order[M.turn]) + ' さんの番です';
+    }
   }
 
   /* ================= nice modal ================= */
@@ -6414,6 +6567,8 @@ https://ksbshiba.github.io/bakunomi/
   }
   function startChinchiroSpin() {
     if (chinchiroSpin || fxPlaying) return;
+    var Mm = state.chin;
+    if (Mm && !Mm.done && (Mm.pending || Mm.order[Mm.turn] !== me.id)) return;
     chinchiroSpinStartedAt = Date.now();
     powerValue = 0;
     $('dice-row').classList.add('spinning');
@@ -6442,7 +6597,9 @@ https://ksbshiba.github.io/bakunomi/
     var dice = randomDiceFaces();
     var result = chinchiroResult(dice);
     var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, power: powerValue, ts: Date.now() };
-    if (result === '役なし') {
+    var Mm2 = state.chin;
+    var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
+    if (result === '役なし' && !inMatch) {
       if (Math.random() < 0.5) {
         var dice2 = randomDiceFaces();
         ev.chance = { ok: true, dice: dice2, result: chinchiroResult(dice2) };
@@ -6454,6 +6611,28 @@ https://ksbshiba.github.io/bakunomi/
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
   $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('btn-chin-start').addEventListener('click', function () {
+    publish({ t: 'chinstart', by: me.id, ts: Date.now() });
+    toast('🏁 チンチロ対戦スタート！');
+  });
+  $('btn-chin-end').addEventListener('click', function () {
+    publish({ t: 'chinend', by: me.id, ts: Date.now() });
+  });
+  $('btn-chin-chance').addEventListener('click', function () {
+    var M = state.chin;
+    if (!M || !M.pending || M.pending.who !== me.id) return;
+    if (Math.random() < 0.5) {
+      var d2 = randomDiceFaces();
+      publish({ t: 'chinchance', who: me.id, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() });
+    } else {
+      publish({ t: 'chinchance', who: me.id, ok: false, ts: Date.now() });
+    }
+  });
+  $('btn-chin-decline').addEventListener('click', function () {
+    var M = state.chin;
+    if (!M || !M.pending || M.pending.who !== me.id) return;
+    publish({ t: 'chindecline', who: me.id, ts: Date.now() });
+  });
   window.addEventListener('pointerup', stopChinchiroSpin);
   window.addEventListener('pointercancel', stopChinchiroSpin);
   $('btn-roulette').addEventListener('click', function () {
