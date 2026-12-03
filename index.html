@@ -246,6 +246,15 @@
       .light-pen-label { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
       .pen-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); cursor: pointer; padding: 0; }
       .light-warn { font-size: 11px; color: var(--ink-soft); margin: 4px 0 10px; }
+      .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 10px; }
+      .chat-msg { display: flex; gap: 8px; align-items: flex-start; }
+      .chat-msg .c-av { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .chat-msg .c-body { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 14px; }
+      .chat-msg .c-name { font-size: 11px; color: var(--ink-soft); font-weight: 700; margin-bottom: 2px; }
+      .chat-msg.stamp .c-body { font-size: 17px; font-weight: 800; }
+      .chat-stamps { display: flex; gap: 6px; flex-wrap: wrap; }
+      .chat-stamps button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .chat-empty { color: var(--ink-soft); font-size: 13px; }
       .drink-radial .drink-opt .dc-emoji { font-size: 22px; line-height: 1; }
       .drink-radial .drink-opt.on, .drink-radial .drink-opt.hov { border-color: var(--accent); background: var(--chip); transform: translate(-50%, -50%) scale(1.18); }
       .drink-radial-center {
@@ -1135,6 +1144,16 @@ https://ksbshiba.github.io/bakunomi/
           </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
+        <div class="card" style="margin-top:14px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💬 みんなのチャット（この部屋だけ）</h3>
+          <p class="desc">連絡先を交換してなくても、この部屋のメンバーとだけ話せます。騒がしくて声が届かないときにも。</p>
+          <div class="chat-list" id="chat-list"></div>
+          <div class="chat-stamps" id="chat-stamps"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input type="text" id="chat-input" maxlength="100" placeholder="メッセージを書く" />
+            <button class="btn" id="btn-chat-send" style="flex:none">送信</button>
+          </div>
+        </div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。</p>
       </section>
 
@@ -1156,7 +1175,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ ルール</span><span class="gm-desc">ゼロワン／カウントアップ／クリケットの遊び方</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード ルール</span><span class="gm-desc">ナインボール／エイトボールの遊び方</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">コール曲・映像遊び・採点遊びの3本立て</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">コール曲・映像遊び・採点遊び・ライブライト</span></span><span class="gm-arrow">›</span></button>
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
@@ -1466,10 +1485,12 @@ https://ksbshiba.github.io/bakunomi/
         <div class="card">
           <h3 style="margin-top:4px">🍶 いまの部</h3>
           <p class="desc" id="phase-status">いまは「一次会」です。</p>
-          <p class="desc">一次会のお会計が終わったら「締める」と、その部の記録が履歴に確定保存されて、二次会は杯数ゼロから数え直します。割り勘も部ごとに分けてできます。</p>
-          <button class="btn block" id="btn-phase-next">一次会を締めて、二次会を始める</button>
+          <ul class="feed" id="phase-lines" style="margin-top:0"></ul>
+          <p class="desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
+          <button class="btn block" id="btn-phase-next">一次会を締めて二次会を始める</button>
           <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
           <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
+          <button class="btn sub block" id="btn-night-copy" style="margin-top:10px">📋 今夜のまとめをコピー（案内・お礼に使えます）</button>
         </div>
 
         <h3>📋 締めのワークフロー</h3>
@@ -1484,6 +1505,12 @@ https://ksbshiba.github.io/bakunomi/
           <div class="field">
             <label for="warikan-total">合計金額（円）</label>
             <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
+          </div>
+          <div class="field">
+            <label for="warikan-scope">対象（杯数按分の範囲）</label>
+            <select id="warikan-scope" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="all">今夜の合計</option>
+            </select>
           </div>
           <div class="field">
             <label for="warikan-mode">割り方</label>
@@ -1783,6 +1810,40 @@ https://ksbshiba.github.io/bakunomi/
     return m ? m.name : '（退出した人）';
   }
   function drinkCount(id) { return (state.drinks[id] || []).length; }
+  /* Party phases （一次会・二次会・三次会…): closing a phase only drops
+     a time mark — cup counts keep accumulating for the whole night.
+     Per-phase numbers are derived from drink timestamps vs marks. */
+  function ensurePhaseMarks() {
+    if (!state.phaseMarks || !state.phaseMarks.length) {
+      state.phaseMarks = [{ phase: 1, at: sessionStartedAt || Date.now(), kanpai: 0 }];
+    }
+    return state.phaseMarks;
+  }
+  function phaseOfTs(ts) {
+    var marks = ensurePhaseMarks();
+    var p = 1;
+    for (var i = 0; i < marks.length; i++) { if (ts >= marks[i].at) p = marks[i].phase; }
+    return p;
+  }
+  function drinkCountPhase(id, phase) {
+    return (state.drinks[id] || []).filter(function (d) { return phaseOfTs(d.ts || 0) === phase; }).length;
+  }
+  function phaseTotals() {
+    var marks = ensurePhaseMarks();
+    var cur = state.phase || 1;
+    var out = [];
+    for (var p = 1; p <= cur; p++) {
+      var startK = 0, endK = state.kanpai;
+      for (var i = 0; i < marks.length; i++) {
+        if (marks[i].phase === p) startK = marks[i].kanpai;
+        if (marks[i].phase === p + 1) endK = marks[i].kanpai;
+      }
+      var cups = 0;
+      memberIdsSorted().forEach(function (id) { cups += drinkCountPhase(id, p); });
+      out.push({ phase: p, cups: cups, kanpai: Math.max(0, endK - startK) });
+    }
+    return out;
+  }
   function totalDrinks() {
     var n = 0; for (var k in state.drinks) n += state.drinks[k].length; return n;
   }
@@ -1904,29 +1965,54 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'phase': {
-        var toPhase = ev.to;
-        if (!toPhase || toPhase === (state.phase || 1)) break;
-        saveHistory(true);
-        state.drinks = {};
-        state.karaoke = {};
-        state.kanpai = 0;
-        state.kvotes = {};
-        state.goal = null;
-        state.chin = null;
-        goalCelebrated = false;
-        state.phase = toPhase;
-        currentHistId = 'h-' + uid();
-        sessionStartedAt = Date.now();
+        var toP = ev.to;
+        if (!toP || toP === (state.phase || 1) || state.closed) break;
+        ensurePhaseMarks();
+        state.phaseMarks.push({ phase: toP, at: Date.now(), kanpai: state.kanpai });
+        state.phase = toP;
         saveHistory(false);
-        renderSavedHistory();
-        if (toPhase === 2) { toast('🍶 二次会スタート！杯数はリセットされました'); sndFanfare(); }
-        else if (toPhase === 3) { toast('🌙 お開きにしました。おつかれさま！'); }
-        else { toast('🍺 新しい飲み会をスタート！'); }
+        toast('🍶 ' + phaseName(toP) + 'スタート！（杯数は今夜通算のまま）');
+        sndFanfare();
+        state.seq++;
+        break;
+      }
+      case 'tonight': {
+        if (ev.action === 'close' && !state.closed) {
+          state.closed = true;
+          saveHistory(true);
+          renderSavedHistory();
+          toast('🌙 お開きにしました。おつかれさま！');
+        } else if (ev.action === 'new') {
+          state.drinks = {};
+          state.karaoke = {};
+          state.chat = [];
+          state.kanpai = 0;
+          state.kvotes = {};
+          state.goal = null;
+          state.chin = null;
+          goalCelebrated = false;
+          state.phase = 1;
+          state.closed = false;
+          state.phaseMarks = [{ phase: 1, at: Date.now(), kanpai: 0 }];
+          currentHistId = 'h-' + uid();
+          sessionStartedAt = Date.now();
+          saveHistory(false);
+          renderSavedHistory();
+          toast('🍺 新しい飲み会をスタート！');
+        }
         state.seq++;
         break;
       }
       case 'closememo': {
         state.closeMemo = String(ev.text || '').slice(0, 500);
+        state.seq++;
+        break;
+      }
+      case 'chat': {
+        if (!state.chat) state.chat = [];
+        state.chat.push({ by: ev.by, text: String(ev.text || '').slice(0, 100), stamp: !!ev.stamp, ts: ev.ts || Date.now() });
+        if (state.chat.length > 50) state.chat = state.chat.slice(-50);
+        if (remote) sndNice();
         state.seq++;
         break;
       }
@@ -2151,7 +2237,34 @@ https://ksbshiba.github.io/bakunomi/
 
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
-    renderQrMenu(); renderClose();
+    renderQrMenu(); renderClose(); renderChat();
+  }
+  /* Room-only light chat + stamps. Lives in shared state (latest 50),
+     so late joiners can catch up; cleared when a new night starts. */
+  var CHAT_STAMPS = ['🍻 乾杯！', '👏 ないすぅ！', '😂 笑', '🍺 つぎ注文しよ', '🚻 トイレ行ってくる', '📸 写真撮ろ', '⏰ 終電やばい', '🎤 歌って！'];
+  function renderChat() {
+    var list = $('chat-list');
+    if (!list) return;
+    var msgs = state.chat || [];
+    if (!msgs.length) {
+      list.innerHTML = '<p class="chat-empty">まだメッセージがありません。スタンプだけでも送ってみて。</p>';
+    } else {
+      list.innerHTML = msgs.map(function (m) {
+        return '<div class="chat-msg' + (m.stamp ? ' stamp' : '') + '"><span class="c-av" style="background:' + avatarColor(m.by) + '">' + esc((memberName(m.by) || '?').slice(0, 1)) + '</span>' +
+          '<div class="c-body"><div class="c-name">' + esc(memberName(m.by)) + '</div>' + esc(m.text) + '</div></div>';
+      }).join('');
+      list.scrollTop = list.scrollHeight;
+    }
+    var st = $('chat-stamps');
+    if (st && !st.dataset.built) {
+      st.dataset.built = '1';
+      st.innerHTML = CHAT_STAMPS.map(function (s) { return '<button data-stamp="' + esc(s) + '">' + esc(s) + '</button>'; }).join('');
+      st.querySelectorAll('[data-stamp]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          publish({ t: 'chat', by: me.id, text: b.getAttribute('data-stamp'), stamp: true, ts: Date.now() });
+        });
+      });
+    }
   }
   function renderMembersHead() {
     if (!me) return;
@@ -2594,20 +2707,39 @@ https://ksbshiba.github.io/bakunomi/
      device's history and restarts the cup counts for the next phase,
      so the bill (warikan) can be split per phase. */
   var CLOSE_STEPS = ['割り勘をして集金した', '二次会の店と案内を決めた', '終電・帰り方を確認した', '忘れ物がないか確認した', 'お礼文を送った', '写真・動画を共有した'];
-  function phaseName(p) { return p === 2 ? '二次会' : p === 3 ? 'お開き済み' : '一次会'; }
+  function phaseName(p) { return p === 1 ? '一次会' : p === 2 ? '二次会' : p === 3 ? '三次会' : p + '次会'; }
   function renderClose() {
     var chip = $('phase-chip');
-    if (chip) chip.textContent = phaseName(state.phase || 1);
+    if (chip) chip.textContent = phaseName(state.phase || 1) + (state.closed ? '（お開き）' : '');
     var st = $('phase-status');
     if (!st) return;
     var p = state.phase || 1;
-    st.innerHTML = 'いまは「<b>' + phaseName(p) + '</b>」です。';
-    $('btn-phase-next').classList.toggle('hidden', p !== 1);
-    $('btn-phase-finish').classList.toggle('hidden', p === 3);
-    $('btn-phase-new').classList.toggle('hidden', p !== 3);
+    var totals = phaseTotals();
+    var totalCups = totals.reduce(function (n, t) { return n + t.cups; }, 0);
+    st.innerHTML = 'いまは「<b>' + phaseName(p) + '</b>」です（今夜の合計 ' + totalCups + ' 杯）。' + (state.closed ? '<br>🌙 お開き済みです。' : '');
+    var lines = $('phase-lines');
+    if (lines) lines.innerHTML = totals.map(function (t) {
+      return '<li><b>' + phaseName(t.phase) + '</b>：合計 ' + t.cups + ' 杯・乾杯 ' + t.kanpai + ' 回</li>';
+    }).join('');
+    var nextBtn = $('btn-phase-next');
+    nextBtn.classList.toggle('hidden', !!state.closed);
+    if (!nextBtn.dataset.armed) nextBtn.textContent = phaseName(p) + 'を締めて' + phaseName(p + 1) + 'を始める';
+    $('btn-phase-finish').classList.toggle('hidden', !!state.closed);
+    $('btn-phase-new').classList.toggle('hidden', !state.closed);
     var memo = $('close-memo');
     if (memo && document.activeElement !== memo) memo.value = state.closeMemo || '';
+    renderWarikanScope();
     renderCloseChecks();
+  }
+  function renderWarikanScope() {
+    var sel = $('warikan-scope');
+    if (!sel) return;
+    var cur = sel.value || 'all';
+    var p = state.phase || 1;
+    var html = '<option value="all">今夜の合計</option>';
+    for (var i = 1; i <= p; i++) html += '<option value="' + i + '">' + phaseName(i) + 'だけ</option>';
+    sel.innerHTML = html;
+    sel.value = (cur === 'all' || Number(cur) <= p) ? cur : 'all';
   }
   function renderCloseChecks() {
     var box = $('close-checks');
@@ -2855,7 +2987,7 @@ https://ksbshiba.github.io/bakunomi/
       achieved: goalAchievedOf(state.goal, ids)
     } : null;
     return {
-      id: currentHistId, room: room, phase: state.phase || 1, startedAt: sessionStartedAt, updatedAt: Date.now(),
+      id: currentHistId, room: room, phase: state.phase || 1, marks: (state.phaseMarks || []).slice(-20), startedAt: sessionStartedAt, updatedAt: Date.now(),
       shop: state.menu ? (state.menu.name || '') : '',
       menuUrl: state.menu ? state.menu.url : '',
       kanpai: state.kanpai, goal: goal, members: members,
@@ -3023,12 +3155,24 @@ https://ksbshiba.github.io/bakunomi/
             return '<li><b>' + esc(n.to) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(n.from) + ' さんから</li>';
           }).join('') + '</ul>';
       }
+      if (s.marks && s.marks.length > 1) {
+        var segLines = s.marks.map(function (mk, i) {
+          var until = (i + 1 < s.marks.length) ? s.marks[i + 1].at : Infinity;
+          var c = 0;
+          (s.members || []).forEach(function (m) {
+            (m.drinkLog || []).forEach(function (d) { if ((d.ts || 0) >= mk.at && (d.ts || 0) < until) c++; });
+          });
+          var kEnd = (i + 1 < s.marks.length) ? s.marks[i + 1].kanpai : (s.kanpai || 0);
+          return phaseName(mk.phase) + '：' + c + ' 杯・乾杯 ' + Math.max(0, kEnd - (mk.kanpai || 0)) + ' 回';
+        });
+        body += '<div class="mini-head">🍶 部ごとの記録</div><div class="hist-drinks">' + segLines.map(esc).join('<br>') + '</div>';
+      }
       if (s.menuUrl) body += '<div class="mini-head">📖 お店メニュー</div><div class="hist-drinks">' + esc(s.menuUrl) + '</div>';
       body += '<button class="btn block" data-report="' + esc(s.id) + '" style="margin-top:16px">📸 レポート画像を作る（幹事プラン試作）</button>' +
         '<p class="desc">杯数ランキング・合計・乾杯回数を1枚の画像（PNG）にして、この端末にダウンロードします。画像は端末内で生成され、外部に送信されません。</p>';
       body += '<button class="btn danger-ghost block" data-hist-del="' + esc(s.id) + '" style="margin-top:16px">この飲み会の履歴を削除</button>';
       return '<details class="hist-item" data-hid="' + esc(s.id) + '"><summary>' +
-        '<div class="hist-date">' + fmtDate(s.startedAt) + ' の飲み会' + (s.phase === 2 ? '・二次会' : s.phase === 1 ? '・一次会' : '') + '</div>' +
+        '<div class="hist-date">' + fmtDate(s.startedAt) + ' の飲み会' + (s.phase && s.phase >= 2 ? '・' + phaseName(s.phase) + 'まで' : '') + '</div>' +
         '<div class="hist-meta">' + title + '</div>' +
         '<div class="hist-meta">' + meta + '</div>' +
         '<div class="hist-meta">タップで詳細 ▾</div></summary>' +
@@ -3286,7 +3430,9 @@ https://ksbshiba.github.io/bakunomi/
       if (!ids.length) { errEl.textContent = 'メンバーがいません。'; return; }
       var rows = ids.map(function (id) {
         var m = state.members[id];
-        return { name: m.name, alc: !!m.alc, gender: m.gender || '', cups: drinkCount(id), amount: 0, raw: 0 };
+        var scopeSel = $('warikan-scope');
+        var scope = scopeSel ? scopeSel.value : 'all';
+        return { name: m.name, alc: !!m.alc, gender: m.gender || '', cups: scope === 'all' ? drinkCount(id) : drinkCountPhase(id, Number(scope)), amount: 0, raw: 0 };
       });
       var sumCups = rows.reduce(function (n, r) { return n + r.cups; }, 0);
       if (mode === 'cups' && sumCups <= 0) { errEl.textContent = 'まだ杯数が記録されていないので、杯数按分はできません。'; resEl.innerHTML = ''; copyBtn.classList.add('hidden'); return; }
@@ -3335,7 +3481,8 @@ https://ksbshiba.github.io/bakunomi/
       if (adjApplied) html += '<p class="note">※女性の負担を' + (gAdj === 'free' ? '¥0' : '半額') + 'に調整しています（差額は他のメンバーで按分）。</p>';
       if (adjFailed) html += '<p class="note">※全員が女性のため、負担の調整はできませんでした。</p>';
       resEl.innerHTML = html;
-      var lines = ['【割り勘】合計 ' + yen(total) + '（' + rows.length + '名・' + (mode === 'cups' ? '杯数按分' : '均等割り') + (adjApplied ? '・女性' + (gAdj === 'free' ? '¥0' : '半額') : '') + '）'];
+      var scopeNow = $('warikan-scope') ? $('warikan-scope').value : 'all';
+      var lines = ['【割り勘】合計 ' + yen(total) + '（' + rows.length + '名・' + (mode === 'cups' ? '杯数按分（' + (scopeNow === 'all' ? '今夜の合計' : phaseName(Number(scopeNow)) + 'だけ') + '）' : '均等割り') + (adjApplied ? '・女性' + (gAdj === 'free' ? '¥0' : '半額') : '') + '）'];
       shown.forEach(function (r) { lines.push('・' + r.name + '：' + yen(r.amount)); });
       lines.push('集金合計 ' + yen(collected) + (over > 0 ? '（余り ' + yen(over) + '）' : '（ぴったり）'));
       lastText = lines.join('\n');
@@ -6933,17 +7080,35 @@ https://ksbshiba.github.io/bakunomi/
     }, 4000);
   }
   $('btn-phase-next').addEventListener('click', function () {
-    armConfirm(this, '本当に締めて二次会へ？（もう一度タップ）', function () {
-      publish({ t: 'phase', by: me.id, to: 2, ts: Date.now() });
+    var to = (state.phase || 1) + 1;
+    armConfirm(this, '本当に締めて' + phaseName(to) + 'へ？（もう一度タップ）', function () {
+      publish({ t: 'phase', by: me.id, to: to, ts: Date.now() });
     });
   });
   $('btn-phase-finish').addEventListener('click', function () {
     armConfirm(this, '本当にお開きにしますか？（もう一度タップ）', function () {
-      publish({ t: 'phase', by: me.id, to: 3, ts: Date.now() });
+      publish({ t: 'tonight', by: me.id, action: 'close', ts: Date.now() });
     });
   });
   $('btn-phase-new').addEventListener('click', function () {
-    publish({ t: 'phase', by: me.id, to: 1, ts: Date.now() });
+    publish({ t: 'tonight', by: me.id, action: 'new', ts: Date.now() });
+  });
+  $('btn-night-copy').addEventListener('click', function () {
+    var totals = phaseTotals();
+    var lines = ['🍻 今夜の記録'];
+    totals.forEach(function (t) { lines.push('・' + phaseName(t.phase) + '：合計 ' + t.cups + ' 杯（乾杯 ' + t.kanpai + ' 回）'); });
+    var totalCups = totals.reduce(function (n, t) { return n + t.cups; }, 0);
+    lines.push('今夜の合計：' + totalCups + ' 杯・乾杯 ' + state.kanpai + ' 回');
+    var ids = memberIdsSorted();
+    if (ids.length) {
+      var mvp = ids.slice().sort(function (a, b) { return drinkCount(b) - drinkCount(a); })[0];
+      if (drinkCount(mvp) > 0) lines.push('🏆 一番飲んだのは ' + memberName(mvp) + ' さん（' + drinkCount(mvp) + ' 杯）');
+    }
+    lines.push('みんなおつかれさま！');
+    var text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('今夜のまとめをコピーしました'); }, function () { toast('コピーできませんでした'); });
+    } else toast('このブラウザではコピーできませんでした');
   });
   $('btn-close-memo').addEventListener('click', function () {
     publish({ t: 'closememo', by: me.id, text: $('close-memo').value, ts: Date.now() });
@@ -6971,6 +7136,15 @@ https://ksbshiba.github.io/bakunomi/
       });
     });
   })();
+  function sendChat() {
+    var inp = $('chat-input');
+    var v = inp.value.trim();
+    if (!v) return;
+    publish({ t: 'chat', by: me.id, text: v, ts: Date.now() });
+    inp.value = '';
+  }
+  $('btn-chat-send').addEventListener('click', sendChat);
+  $('chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
   $('btn-kanpe-open').addEventListener('click', function () {
     $('kanpe-overlay').classList.remove('hidden');
     $('kanpe-picker').classList.remove('hidden');
