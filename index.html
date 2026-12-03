@@ -1150,6 +1150,14 @@ https://ksbshiba.github.io/bakunomi/
             </select>
           </div>
           <div class="field">
+            <label for="warikan-gender">女性の負担</label>
+            <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="none">調整なし（全員同じ）</option>
+              <option value="half">女性は半額（差額は他のメンバーで按分）</option>
+              <option value="free">女性は¥0にする（抜く）</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="warikan-unit">端数の単位</label>
             <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
               <option value="1">1円単位（端数なし）</option>
@@ -2457,6 +2465,7 @@ https://ksbshiba.github.io/bakunomi/
   (function () {
     var KEY = 'bakunomi_warikan_v1';
     var totalEl = $('warikan-total'), modeEl = $('warikan-mode'), unitEl = $('warikan-unit'),
+        genderEl = $('warikan-gender'),
         errEl = $('warikan-err'), resEl = $('warikan-result'),
         copyBtn = $('btn-warikan-copy'), statusEl = $('warikan-status');
     if (!totalEl || !modeEl || !unitEl) return;
@@ -2466,6 +2475,7 @@ https://ksbshiba.github.io/bakunomi/
         if (saved.total) totalEl.value = saved.total;
         if (saved.mode) modeEl.value = saved.mode;
         if (saved.unit) unitEl.value = String(saved.unit);
+        if (saved.gender && genderEl) genderEl.value = saved.gender;
       }
     } catch (e) {}
     var lastText = '';
@@ -2479,11 +2489,28 @@ https://ksbshiba.github.io/bakunomi/
       if (!ids.length) { errEl.textContent = 'メンバーがいません。'; return; }
       var rows = ids.map(function (id) {
         var m = state.members[id];
-        return { name: m.name, alc: !!m.alc, cups: drinkCount(id), amount: 0, raw: 0 };
+        return { name: m.name, alc: !!m.alc, gender: m.gender || '', cups: drinkCount(id), amount: 0, raw: 0 };
       });
       var sumCups = rows.reduce(function (n, r) { return n + r.cups; }, 0);
       if (mode === 'cups' && sumCups <= 0) { errEl.textContent = 'まだ杯数が記録されていないので、杯数按分はできません。'; resEl.innerHTML = ''; copyBtn.classList.add('hidden'); return; }
       rows.forEach(function (r) { r.raw = mode === 'cups' ? total * r.cups / sumCups : total / rows.length; });
+      /* Optional gender adjustment: women pay half or nothing, and the
+         difference is redistributed over the other members so the total
+         still matches the bill. Members who did not answer are normal. */
+      var gAdj = genderEl ? genderEl.value : 'none';
+      var adjApplied = false, adjFailed = false;
+      if (gAdj === 'half' || gAdj === 'free') {
+        var factor = gAdj === 'free' ? 0 : 0.5;
+        var womenRaw = 0, othersRaw = 0;
+        rows.forEach(function (r) { if (r.gender === 'f') womenRaw += r.raw; else othersRaw += r.raw; });
+        if (womenRaw > 0 && othersRaw > 0) {
+          var scale = (total - womenRaw * factor) / othersRaw;
+          rows.forEach(function (r) { r.raw = r.gender === 'f' ? r.raw * factor : r.raw * scale; });
+          adjApplied = true;
+        } else if (womenRaw > 0 && othersRaw <= 0) {
+          adjFailed = true;
+        }
+      }
       if (unit <= 1) {
         var base = rows.map(function (r) { return Math.floor(r.raw); });
         var rest = total - base.reduce(function (a, b) { return a + b; }, 0);
@@ -2506,13 +2533,15 @@ https://ksbshiba.github.io/bakunomi/
       html += '</ul>';
       html += '<p class="note">集金合計 ' + yen(collected) + '（お会計 ' + yen(total) + (over > 0 ? ' ／ 余り ' + yen(over) + ' は幹事の懐か次回にプール' : ' ／ ぴったり') + '）</p>';
       if (mode === 'cups') html += '<p class="note">※杯数按分では、記録が0杯の人は¥0です。</p>';
+      if (adjApplied) html += '<p class="note">※女性の負担を' + (gAdj === 'free' ? '¥0' : '半額') + 'に調整しています（差額は他のメンバーで按分）。</p>';
+      if (adjFailed) html += '<p class="note">※全員が女性のため、負担の調整はできませんでした。</p>';
       resEl.innerHTML = html;
-      var lines = ['【割り勘】合計 ' + yen(total) + '（' + rows.length + '名・' + (mode === 'cups' ? '杯数按分' : '均等割り') + '）'];
+      var lines = ['【割り勘】合計 ' + yen(total) + '（' + rows.length + '名・' + (mode === 'cups' ? '杯数按分' : '均等割り') + (adjApplied ? '・女性' + (gAdj === 'free' ? '¥0' : '半額') : '') + '）'];
       shown.forEach(function (r) { lines.push('・' + r.name + '：' + yen(r.amount)); });
       lines.push('集金合計 ' + yen(collected) + (over > 0 ? '（余り ' + yen(over) + '）' : '（ぴったり）'));
       lastText = lines.join('\n');
       copyBtn.classList.remove('hidden');
-      try { localStorage.setItem(KEY, JSON.stringify({ total: total, mode: mode, unit: unit })); } catch (e) {}
+      try { localStorage.setItem(KEY, JSON.stringify({ total: total, mode: mode, unit: unit, gender: gAdj })); } catch (e) {}
     }
     $('btn-warikan-calc').addEventListener('click', calc);
     copyBtn.addEventListener('click', function () {
