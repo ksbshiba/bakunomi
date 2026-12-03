@@ -903,7 +903,38 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: record / settings -->
       <section class="tab hidden" id="tab-record">
         <h2>📜 きろく</h2>
-        <h3 style="margin-top:4px">⭐ ないすぅフィード</h3>
+        <h3 style="margin-top:4px">🧮 割り勘</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">お会計を今のメンバーで割ります。「飲んだ杯数で按分」は、たくさん飲んだ人が多め・飲んでない人は¥0になる割り方です。計算はこの端末の中だけです。</p>
+          <div class="field">
+            <label for="warikan-total">合計金額（円）</label>
+            <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
+          </div>
+          <div class="field">
+            <label for="warikan-mode">割り方</label>
+            <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="equal">均等に割る</option>
+              <option value="cups">飲んだ杯数で按分する</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="warikan-unit">端数の単位</label>
+            <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="1">1円単位（端数なし）</option>
+              <option value="10">10円単位で切り上げ</option>
+              <option value="100" selected>100円単位で切り上げ</option>
+              <option value="500">500円単位で切り上げ</option>
+              <option value="1000">1000円単位で切り上げ</option>
+            </select>
+          </div>
+          <button class="btn block" id="btn-warikan-calc">割り勘を計算する</button>
+          <div class="err" id="warikan-err"></div>
+          <div id="warikan-result" style="margin-top:12px"></div>
+          <button class="btn sub block hidden" id="btn-warikan-copy" style="margin-top:10px">結果をコピー（LINEなどに貼れます）</button>
+          <p class="premium-status" id="warikan-status" aria-live="polite"></p>
+        </div>
+
+        <h3>⭐ ないすぅフィード</h3>
         <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
 
         <h3>👥 メンバーの履歴</h3>
@@ -1968,6 +1999,75 @@ https://ksbshiba.github.io/bakunomi/
       toast('トライアルを終了しました');
     });
     render();
+  })();
+  /* Warikan (bill splitting) for the current room members: equal split
+     or split weighted by recorded cups (0 cups = pays nothing). Amounts
+     are rounded up to the chosen unit; the overage is shown so the
+     organizer can keep it or pool it. Runs on this device only. */
+  (function () {
+    var KEY = 'bakunomi_warikan_v1';
+    var totalEl = $('warikan-total'), modeEl = $('warikan-mode'), unitEl = $('warikan-unit'),
+        errEl = $('warikan-err'), resEl = $('warikan-result'),
+        copyBtn = $('btn-warikan-copy'), statusEl = $('warikan-status');
+    if (!totalEl || !modeEl || !unitEl) return;
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved) {
+        if (saved.total) totalEl.value = saved.total;
+        if (saved.mode) modeEl.value = saved.mode;
+        if (saved.unit) unitEl.value = String(saved.unit);
+      }
+    } catch (e) {}
+    var lastText = '';
+    function yen(n) { return '¥' + n.toLocaleString('ja-JP'); }
+    function calc() {
+      errEl.textContent = ''; statusEl.textContent = '';
+      var total = Math.floor(Number(totalEl.value) || 0);
+      var mode = modeEl.value, unit = Number(unitEl.value) || 1;
+      var ids = memberIdsSorted();
+      if (!total || total <= 0) { errEl.textContent = '合計金額を入力してください。'; resEl.innerHTML = ''; copyBtn.classList.add('hidden'); return; }
+      if (!ids.length) { errEl.textContent = 'メンバーがいません。'; return; }
+      var rows = ids.map(function (id) {
+        var m = state.members[id];
+        return { name: m.name, alc: !!m.alc, cups: drinkCount(id), amount: 0, raw: 0 };
+      });
+      var sumCups = rows.reduce(function (n, r) { return n + r.cups; }, 0);
+      if (mode === 'cups' && sumCups <= 0) { errEl.textContent = 'まだ杯数が記録されていないので、杯数按分はできません。'; resEl.innerHTML = ''; copyBtn.classList.add('hidden'); return; }
+      rows.forEach(function (r) { r.raw = mode === 'cups' ? total * r.cups / sumCups : total / rows.length; });
+      if (unit <= 1) {
+        var base = rows.map(function (r) { return Math.floor(r.raw); });
+        var rest = total - base.reduce(function (a, b) { return a + b; }, 0);
+        var order = rows.map(function (r, i) { return i; }).sort(function (a, b) {
+          return (rows[b].raw - Math.floor(rows[b].raw)) - (rows[a].raw - Math.floor(rows[a].raw));
+        });
+        for (var k = 0; k < rest; k++) base[order[k % order.length]]++;
+        rows.forEach(function (r, i) { r.amount = base[i]; });
+      } else {
+        rows.forEach(function (r) { r.amount = r.raw <= 0 ? 0 : Math.ceil(r.raw / unit) * unit; });
+      }
+      var collected = rows.reduce(function (n, r) { return n + r.amount; }, 0);
+      var over = collected - total;
+      var shown = rows.slice();
+      if (mode === 'cups') shown.sort(function (a, b) { return b.amount - a.amount; });
+      var html = '<ul class="feed" style="margin-top:0">';
+      shown.forEach(function (r) {
+        html += '<li><b>' + esc(r.name) + '</b>' + (mode === 'cups' ? '（' + r.cups + '杯）' : '') + (r.alc ? '' : '・ノンアル') + '：<b>' + yen(r.amount) + '</b></li>';
+      });
+      html += '</ul>';
+      html += '<p class="note">集金合計 ' + yen(collected) + '（お会計 ' + yen(total) + (over > 0 ? ' ／ 余り ' + yen(over) + ' は幹事の懐か次回にプール' : ' ／ ぴったり') + '）</p>';
+      if (mode === 'cups') html += '<p class="note">※杯数按分では、記録が0杯の人は¥0です。</p>';
+      resEl.innerHTML = html;
+      var lines = ['【割り勘】合計 ' + yen(total) + '（' + rows.length + '名・' + (mode === 'cups' ? '杯数按分' : '均等割り') + '）'];
+      shown.forEach(function (r) { lines.push('・' + r.name + '：' + yen(r.amount)); });
+      lines.push('集金合計 ' + yen(collected) + (over > 0 ? '（余り ' + yen(over) + '）' : '（ぴったり）'));
+      lastText = lines.join('\n');
+      copyBtn.classList.remove('hidden');
+      try { localStorage.setItem(KEY, JSON.stringify({ total: total, mode: mode, unit: unit })); } catch (e) {}
+    }
+    $('btn-warikan-calc').addEventListener('click', calc);
+    copyBtn.addEventListener('click', function () {
+      copyText(lastText).then(function () { statusEl.textContent = '割り勘の結果をコピーしました。'; });
+    });
   })();
   /* Delete guard (kanji-plan safety): every "*-clear" button in the
      organizer tools gets a two-tap confirmation (first tap only arms
