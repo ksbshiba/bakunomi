@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <meta name="theme-color" content="#fb8c00" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="爆飲み" />
     <title>爆飲みアプリ 公開版</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -341,6 +348,7 @@
           <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
           <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
           <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
+          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：下の「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
         </ul>
         <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
@@ -400,6 +408,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="btn sub block" data-vote="seating" style="margin-top:8px">💺 席順・テーブル分けメモ（配分計算＋席の案内文）</button>
             <button class="btn sub block" data-vote="photoshare" style="margin-top:8px">📷 写真・動画の共有案内（お願い文＋リマインド文）</button>
             <button class="btn sub block" data-vote="lostitem" style="margin-top:8px">🧺 忘れ物・落とし物の連絡文（参加者確認＋店への問い合わせ）</button>
+            <button class="btn sub block" data-vote="memory" style="margin-top:8px">📸 思い出メーカー（写真＋記録の合体画像）</button>
           </div>
           <p class="premium-status" id="feature-vote-status" aria-live="polite"></p>
         </div>
@@ -765,6 +774,21 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-lost-shop-copy" style="margin-top:12px">お店への問い合わせ文をコピーする</button>
           <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
           <p class="premium-status" id="lost-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📸 思い出メーカー（試作版）</h3>
+          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、1枚の「思い出画像」を作ります。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
+          <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
+          <div class="field"><label for="memory-cups">合計杯数</label><input type="number" id="memory-cups" min="0" max="9999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-kanpai">乾杯回数</label><input type="number" id="memory-kanpai" min="0" max="999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-members">参加人数</label><input type="number" id="memory-members" min="0" max="999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-mvp">MVP（任意）</label><input type="text" id="memory-mvp" maxlength="40" placeholder="例：たろう（12杯）" autocomplete="off" /></div>
+          <div class="field"><label for="memory-photos">写真（最大4枚・任意）</label><input type="file" id="memory-photos" accept="image/*" multiple /></div>
+          <button class="btn sub block" id="btn-memory-build">思い出画像を作る（試作版）</button>
+          <img id="memory-preview" alt="思い出画像のプレビュー" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px" />
+          <a class="btn block" id="btn-memory-download" download="bakunomi-memory.png" style="display:none;margin-top:12px;text-align:center">思い出画像を保存する</a>
+          <p class="premium-status" id="memory-status" aria-live="polite"></p>
         </div>
         <p class="desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。本番決済の開始には、運営側の手続きが別途必要です。</p>
       </div>
@@ -1934,6 +1958,136 @@ https://ksbshiba.github.io/bakunomi/
     });
     render();
   })();
+  /* Memory maker (kanji-plan prototype): combines photos taken at the
+     party with this device's latest saved session record (shop, date,
+     total cups, kanpai count, member count, MVP) into one keepsake PNG
+     drawn locally on a canvas. Photos never leave the device; nothing
+     is sent, synced, or charged. */
+  (function () {
+    var titleEl = $('memory-title'), dateEl = $('memory-date'),
+        cupsEl = $('memory-cups'), kanpaiEl = $('memory-kanpai'),
+        membersEl = $('memory-members'), mvpEl = $('memory-mvp'),
+        fileEl = $('memory-photos'), buildBtn = $('btn-memory-build'),
+        status = $('memory-status'), preview = $('memory-preview'),
+        dlBtn = $('btn-memory-download');
+    if (!buildBtn || !fileEl) return;
+    var photos = [];
+    function latestSession() {
+      try {
+        var arr = JSON.parse(localStorage.getItem('baonmi_pub_sessions_v1') || '[]');
+        if (!Array.isArray(arr) || !arr.length) return null;
+        arr.sort(function (a, b) { return (b.startedAt || 0) - (a.startedAt || 0); });
+        return arr[0];
+      } catch (e) { return null; }
+    }
+    function fmtDate(ts) {
+      if (!ts) return '';
+      var d = new Date(ts);
+      return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+    }
+    var rec = latestSession();
+    if (rec) {
+      var total = 0, mvp = null;
+      (rec.members || []).forEach(function (m) {
+        total += m.cups || 0;
+        if (!mvp || (m.cups || 0) > (mvp.cups || 0)) mvp = m;
+      });
+      if (titleEl && !titleEl.value) titleEl.value = rec.shop || '飲み会の思い出';
+      if (dateEl && !dateEl.value) dateEl.value = fmtDate(rec.startedAt);
+      if (cupsEl && !cupsEl.value) cupsEl.value = total;
+      if (kanpaiEl && !kanpaiEl.value) kanpaiEl.value = rec.kanpai || 0;
+      if (membersEl && !membersEl.value) membersEl.value = (rec.members || []).length;
+      if (mvpEl && !mvpEl.value && mvp) mvpEl.value = mvp.name + '（' + (mvp.cups || 0) + '杯）';
+      if (status) status.textContent = 'この端末の最新の飲み会記録から自動で入れました。写真を選んで「思い出画像を作る」を押してください。';
+    }
+    fileEl.addEventListener('change', function () {
+      photos = [];
+      var files = Array.prototype.slice.call(fileEl.files || []).slice(0, 4);
+      if (!files.length) { if (status) status.textContent = '写真が選ばれていません（写真なしでも作れます）。'; return; }
+      var loaded = 0;
+      files.forEach(function (f) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            photos.push(img); loaded++;
+            if (loaded === files.length && status) status.textContent = '写真を' + photos.length + '枚読み込みました。「思い出画像を作る」を押してください。';
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(f);
+      });
+    });
+    function drawCover(ctx, img, x, y, w, h) {
+      var ir = img.width / img.height, r = w / h, sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ir > r) { sw = img.height * r; sx = (img.width - sw) / 2; }
+      else { sh = img.width / r; sy = (img.height - sh) / 2; }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+    buildBtn.addEventListener('click', function () {
+      var W = 1080, H = 1350;
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff7ea'; ctx.fillRect(0, 0, W, H);
+      var grad = ctx.createLinearGradient(0, 0, 0, 230);
+      grad.addColorStop(0, '#ffa726'); grad.addColorStop(1, '#fb8c00');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 230);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.font = '800 62px "M PLUS Rounded 1c", sans-serif';
+      var title = (titleEl && titleEl.value.trim()) || '飲み会の思い出';
+      ctx.fillText(title, W / 2, 108, W - 80);
+      ctx.font = '700 38px "M PLUS Rounded 1c", sans-serif';
+      ctx.fillText((dateEl && dateEl.value.trim()) || '', W / 2, 178, W - 80);
+      var ax = 48, ay = 262, aw = W - 96, ah = 700;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ax - 8, ay - 8, aw + 16, ah + 16);
+      if (photos.length === 0) {
+        ctx.fillStyle = '#ffe0b2'; ctx.fillRect(ax, ay, aw, ah);
+        ctx.font = '160px sans-serif';
+        ctx.fillText('🍻', W / 2, ay + ah / 2 + 60);
+      } else if (photos.length === 1) {
+        drawCover(ctx, photos[0], ax, ay, aw, ah);
+      } else if (photos.length === 2) {
+        var w2 = (aw - 12) / 2;
+        drawCover(ctx, photos[0], ax, ay, w2, ah);
+        drawCover(ctx, photos[1], ax + w2 + 12, ay, w2, ah);
+      } else if (photos.length === 3) {
+        var hTop = (ah - 12) * 0.55, hBot = ah - 12 - hTop, wB = (aw - 12) / 2;
+        drawCover(ctx, photos[0], ax, ay, aw, hTop);
+        drawCover(ctx, photos[1], ax, ay + hTop + 12, wB, hBot);
+        drawCover(ctx, photos[2], ax + wB + 12, ay + hTop + 12, wB, hBot);
+      } else {
+        var w4 = (aw - 12) / 2, h4 = (ah - 12) / 2;
+        drawCover(ctx, photos[0], ax, ay, w4, h4);
+        drawCover(ctx, photos[1], ax + w4 + 12, ay, w4, h4);
+        drawCover(ctx, photos[2], ax, ay + h4 + 12, w4, h4);
+        drawCover(ctx, photos[3], ax + w4 + 12, ay + h4 + 12, w4, h4);
+      }
+      var sy2 = ay + ah + 60;
+      ctx.fillStyle = '#4e342e'; ctx.textAlign = 'center';
+      ctx.font = '800 46px "M PLUS Rounded 1c", sans-serif';
+      var stats = '合計 ' + ((cupsEl && cupsEl.value) || '0') + '杯　🍻 乾杯 ' + ((kanpaiEl && kanpaiEl.value) || '0') + '回　👥 ' + ((membersEl && membersEl.value) || '0') + '名';
+      ctx.fillText(stats, W / 2, sy2 + 40, W - 80);
+      var mvpTxt = mvpEl && mvpEl.value.trim();
+      if (mvpTxt) {
+        ctx.font = '700 40px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillStyle = '#e65100';
+        ctx.fillText('🏆 MVP：' + mvpTxt, W / 2, sy2 + 110, W - 80);
+      }
+      ctx.fillStyle = '#8d6e63';
+      ctx.font = '500 30px "M PLUS Rounded 1c", sans-serif';
+      ctx.fillText('爆飲みアプリで作成', W / 2, H - 42);
+      cv.toBlob(function (blob) {
+        if (!blob) { if (status) status.textContent = '画像を作れませんでした。'; return; }
+        var url = URL.createObjectURL(blob);
+        if (preview) { preview.src = url; preview.style.display = ''; }
+        if (dlBtn) { dlBtn.href = url; dlBtn.style.display = ''; }
+        if (status) status.textContent = '思い出画像ができました。下のボタンから保存して、みんなに送れます。';
+        try { localStorage.setItem('bakunomi_memory_v1', JSON.stringify({ builtAt: Date.now() })); } catch (e) {}
+        toast('思い出画像を作りました');
+      }, 'image/png');
+    });
+  })();
   /* Feature vote (kanji-plan prototype): local-only, one changeable vote
      for the feature the organizer wants shipped first. Nothing is sent,
      synced, or charged; it only records this device's choice so the
@@ -1964,7 +2118,8 @@ https://ksbshiba.github.io/bakunomi/
       feedback: '📝 参加者アンケート文（依頼文＋集計メモ）',
       seating: '💺 席順・テーブル分けメモ（配分計算＋席の案内文）',
       photoshare: '📷 写真・動画の共有案内（お願い文＋リマインド文）',
-      lostitem: '🧺 忘れ物・落とし物の連絡文（参加者確認＋店への問い合わせ）'
+      lostitem: '🧺 忘れ物・落とし物の連絡文（参加者確認＋店への問い合わせ）',
+      memory: '📸 思い出メーカー（写真＋記録の合体画像）'
     };
     function readVote() {
       try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
@@ -4440,6 +4595,13 @@ https://ksbshiba.github.io/bakunomi/
   /* paint any history saved on this device (start screen / history views) */
   renderSavedHistory();
 })();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 </script>
   </body>
 </html>
