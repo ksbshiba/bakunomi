@@ -859,29 +859,20 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: counter -->
       <section class="tab" id="tab-drink">
         <h2>いま何を飲む？</h2>
-        <div class="drink-picker" id="drink-picker"></div>
         <div class="card" style="margin-bottom:14px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🍽 お店メニュー（全員に共有）</h3>
-          <p class="desc">お店のメニューを登録すると、上のドリンク選択に出て、タップでそのまま記録できます。価格を入れておくと、きろくタブの割り勘で「メニュー価格から概算」も使えます。</p>
-          <div id="shopmenu-list"></div>
-          <div class="field" style="margin-top:12px">
-            <label for="shopmenu-name">メニュー名</label>
-            <input type="text" id="shopmenu-name" maxlength="20" placeholder="例：生ビール" />
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📖 お店のQRメニュー</h3>
+          <p class="desc">お店にあるQRコードを読み取ると、そのメニューのURLをルーム全員で保存できます。タブを閉じても、ここからいつでも開き直せます。</p>
+          <div id="qr-menu-current" class="note hidden"></div>
+          <button class="btn block" id="btn-qr-open" style="display:none;margin-bottom:10px">メニューを開く</button>
+          <button class="btn sub block" id="btn-qr-scan">📷 QRコードを読み取る</button>
+          <div id="qr-scan-box" class="hidden" style="margin-top:12px">
+            <video id="qr-video" playsinline muted style="width:100%;border-radius:12px;background:#000"></video>
+            <p class="desc" style="margin:8px 0 0">QRコードをカメラに映してください…</p>
+            <button class="btn sub block" id="btn-qr-cancel" style="margin-top:10px">やめる</button>
           </div>
-          <div class="field">
-            <label for="shopmenu-price">価格（円・任意）</label>
-            <input type="number" id="shopmenu-price" min="0" max="99999" step="1" placeholder="例：580" />
-          </div>
-          <div class="field">
-            <label for="shopmenu-alc">種類</label>
-            <select id="shopmenu-alc" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="alc">お酒</option>
-              <option value="soft">ノンアル・ソフトドリンク</option>
-            </select>
-          </div>
-          <button class="btn sub block" id="btn-shopmenu-add">メニューを追加する</button>
-          <div class="err" id="shopmenu-err"></div>
+          <div class="err" id="qr-err"></div>
         </div>
+        <div class="drink-picker" id="drink-picker"></div>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
       </section>
@@ -943,7 +934,6 @@ https://ksbshiba.github.io/bakunomi/
             <label for="warikan-total">合計金額（円）</label>
             <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
           </div>
-          <button class="btn sub block" id="btn-warikan-estimate" style="margin-bottom:12px">メニュー価格から概算を入れる</button>
           <div class="field">
             <label for="warikan-mode">割り方</label>
             <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
@@ -1158,7 +1148,6 @@ https://ksbshiba.github.io/bakunomi/
       nice: [],         // {from,to,tag,ts}
       goal: null,       // {type:'total'|'each'|'manners', target, done}
       menu: null,       // {url,name}
-      shopMenu: [],     // [{name, price, alc}] the shop's menu items, shared with the room
       kanpai: 0,
       karaoke: {},      // id -> [song]
       seq: 0
@@ -1322,12 +1311,6 @@ https://ksbshiba.github.io/bakunomi/
         if (remote && state.menu) toast('📖 お店メニューが登録されました');
         break;
       }
-      case 'shopmenu': {
-        state.shopMenu = Array.isArray(ev.items) ? ev.items.slice(0, 30) : [];
-        state.seq++;
-        if (remote) toast('🍽 お店メニューが更新されました');
-        break;
-      }
       case 'kanpai': {
         state.kanpai++;
         state.seq++;
@@ -1445,7 +1428,7 @@ https://ksbshiba.github.io/bakunomi/
 
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
-    buildDrinkPicker(); renderShopMenuList();
+    renderQrMenu();
   }
   function renderMembersHead() {
     if (!me) return;
@@ -2168,22 +2151,6 @@ https://ksbshiba.github.io/bakunomi/
       try { localStorage.setItem(KEY, JSON.stringify({ total: total, mode: mode, unit: unit })); } catch (e) {}
     }
     $('btn-warikan-calc').addEventListener('click', calc);
-    var estBtn = $('btn-warikan-estimate');
-    if (estBtn) estBtn.addEventListener('click', function () {
-      var priceOf = {};
-      (state.shopMenu || []).forEach(function (it) { if (it.price) priceOf[it.name] = it.price; });
-      if (!Object.keys(priceOf).length) { errEl.textContent = '価格つきのお店メニューがまだありません（のむタブで登録できます）。'; return; }
-      var sum = 0, counted = 0, missed = 0;
-      memberIdsSorted().forEach(function (id) {
-        (state.drinks[id] || []).forEach(function (dr) {
-          if (priceOf[dr.d]) { sum += priceOf[dr.d]; counted++; } else missed++;
-        });
-      });
-      if (!counted) { errEl.textContent = 'まだ記録がありません。'; return; }
-      errEl.textContent = '';
-      totalEl.value = sum;
-      statusEl.textContent = 'メニュー価格×記録' + counted + '杯で概算 ¥' + sum.toLocaleString('ja-JP') + ' を入れました' + (missed ? '（価格のない記録 ' + missed + ' 件は含みません）' : '') + '。実際の会計と違う場合は合計金額を直してください。';
-    });
     copyBtn.addEventListener('click', function () {
       copyText(lastText).then(function () { statusEl.textContent = '割り勘の結果をコピーしました。'; });
     });
@@ -5056,15 +5023,10 @@ https://ksbshiba.github.io/bakunomi/
 
   /* ================= drink picker ================= */
   function buildDrinkPicker() {
-    var menuItems = state.shopMenu || [];
-    var priceOf = {};
-    menuItems.forEach(function (it) { if (it.price) priceOf[it.name] = it.price; });
-    var names = menuItems.map(function (it) { return it.name; });
-    var all = names.concat(DRINKS_ALC, DRINKS_SOFT).filter(function (d, i, arr) { return arr.indexOf(d) === i; });
+    var all = DRINKS_ALC.concat(DRINKS_SOFT);
     if (all.indexOf(myDrink) < 0) myDrink = all[0];
     $('drink-picker').innerHTML = all.map(function (d) {
-      var label = d + (priceOf[d] ? ' ¥' + priceOf[d].toLocaleString('ja-JP') : '');
-      return '<button data-drink="' + esc(d) + '"' + (d === myDrink ? ' class="on"' : '') + '>' + esc(label) + '</button>';
+      return '<button data-drink="' + esc(d) + '"' + (d === myDrink ? ' class="on"' : '') + '>' + esc(d) + '</button>';
     }).join('');
     $('drink-picker').querySelectorAll('[data-drink]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -5074,28 +5036,76 @@ https://ksbshiba.github.io/bakunomi/
     });
   }
 
-  /* ================= shop menu (shared with the room) ================= */
-  function renderShopMenuList() {
-    var box = $('shopmenu-list');
-    if (!box) return;
-    var items = state.shopMenu || [];
-    if (!items.length) {
-      box.innerHTML = '<p class="desc" style="margin:0">まだ登録がありません。お店のメニューを入れると、全員のドリンク選択に出ます。</p>';
+  /* ================= QR menu scanner (drink tab) =================
+     Reads the shop's QR code with the device camera (jsQR, loaded
+     lazily from CDN only when scanning starts) and saves the URL as
+     the room menu, shared with everyone via the existing 'menu'
+     event. Camera runs only while the scan box is open. */
+  var qrStream = null, qrTimer = null, qrLibLoading = false;
+  function renderQrMenu() {
+    var cur = $('qr-menu-current'), openBtn = $('btn-qr-open');
+    if (!cur || !openBtn) return;
+    if (state.menu && state.menu.url) {
+      cur.classList.remove('hidden');
+      cur.textContent = '登録済み：' + (state.menu.name || state.menu.url);
+      openBtn.style.display = '';
+    } else {
+      cur.classList.add('hidden');
+      cur.textContent = '';
+      openBtn.style.display = 'none';
+    }
+  }
+  function stopQrScan() {
+    if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+    if (qrStream) { qrStream.getTracks().forEach(function (t) { t.stop(); }); qrStream = null; }
+    var box = $('qr-scan-box');
+    if (box) box.classList.add('hidden');
+  }
+  function startQrScan() {
+    var err = $('qr-err');
+    err.textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      err.textContent = 'このブラウザではカメラが使えません。きろくタブの「お店メニュー」からURLを貼って登録できます。';
       return;
     }
-    box.innerHTML = items.map(function (it, i) {
-      return '<div class="hist-member"><span class="hname">' + esc(it.name) + '</span>' +
-        (it.price ? ' <span class="hist-drinks">¥' + it.price.toLocaleString('ja-JP') + '</span>' : '') +
-        ' <span class="badge' + (it.alc ? '' : ' nonalc') + '">' + (it.alc ? 'お酒' : 'ノンアル') + '</span>' +
-        ' <button class="mini-btn" data-shopmenu-del="' + i + '">✕</button></div>';
-    }).join('');
-    box.querySelectorAll('[data-shopmenu-del]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var next = (state.shopMenu || []).slice();
-        next.splice(Number(b.getAttribute('data-shopmenu-del')), 1);
-        publish({ t: 'shopmenu', items: next });
+    function begin() {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (stream) {
+        qrStream = stream;
+        var video = $('qr-video');
+        $('qr-scan-box').classList.remove('hidden');
+        video.srcObject = stream;
+        video.play();
+        var cv = document.createElement('canvas');
+        var cx = cv.getContext('2d', { willReadFrequently: true });
+        qrTimer = setInterval(function () {
+          if (!video.videoWidth) return;
+          cv.width = video.videoWidth; cv.height = video.videoHeight;
+          cx.drawImage(video, 0, 0, cv.width, cv.height);
+          var imgData = cx.getImageData(0, 0, cv.width, cv.height);
+          var code = window.jsQR && window.jsQR(imgData.data, imgData.width, imgData.height);
+          if (code && code.data) {
+            var url = String(code.data).trim();
+            stopQrScan();
+            if (/^https?:\/\//i.test(url)) {
+              publish({ t: 'menu', menu: { url: url, name: '' } });
+              toast('📖 QRメニューを保存しました。全員が開けるようになりました');
+            } else {
+              err.textContent = 'QRコードは読み取れましたが、URLではありませんでした：' + url.slice(0, 60);
+            }
+          }
+        }, 300);
+      }).catch(function () {
+        err.textContent = 'カメラを起動できませんでした。ブラウザのカメラ許可を確認してください。';
       });
-    });
+    }
+    if (window.jsQR) { begin(); return; }
+    if (qrLibLoading) return;
+    qrLibLoading = true;
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    s.onload = function () { qrLibLoading = false; begin(); };
+    s.onerror = function () { qrLibLoading = false; err.textContent = '読み取り用の部品を読み込めませんでした。電波の良いところで試してください。'; };
+    document.head.appendChild(s);
   }
 
   /* ================= tabs ================= */
@@ -5193,18 +5203,10 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'menu', menu: { url: url, name: name } });
     toast('📖 メニューを登録しました。全員が開けるようになりました');
   });
-  $('btn-shopmenu-add').addEventListener('click', function () {
-    var name = ($('shopmenu-name').value || '').trim().slice(0, 20);
-    var price = parseInt($('shopmenu-price').value, 10);
-    if (!name) { $('shopmenu-err').textContent = 'メニュー名を入力してください。'; return; }
-    var items = (state.shopMenu || []).slice();
-    if (items.length >= 30) { $('shopmenu-err').textContent = 'メニューは30品までです。'; return; }
-    if (items.some(function (it) { return it.name === name; })) { $('shopmenu-err').textContent = '同じ名前のメニューがすでにあります。'; return; }
-    $('shopmenu-err').textContent = '';
-    items.push({ name: name, price: isNaN(price) || price < 0 ? null : price, alc: $('shopmenu-alc').value === 'alc' });
-    publish({ t: 'shopmenu', items: items });
-    $('shopmenu-name').value = ''; $('shopmenu-price').value = '';
-    toast('🍽 メニューを追加しました');
+  $('btn-qr-scan').addEventListener('click', startQrScan);
+  $('btn-qr-cancel').addEventListener('click', stopQrScan);
+  $('btn-qr-open').addEventListener('click', function () {
+    if (state.menu && state.menu.url) window.open(state.menu.url, '_blank', 'noopener');
   });
 
   /* ================= deep link: ?room=CODE ================= */
