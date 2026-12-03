@@ -12,7 +12,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="爆飲み" />
-    <title>爆飲みアプリ 公開版</title>
+    <meta name="description" content="ルームコードで集まってリアルタイムで盛り上がれる飲み会アプリ「爆飲み」。飲む人も飲まない人も一緒に楽しめる設計で、幹事の仕事（日程調整から精算・お礼まで）をまとめて助ける「幹事プラン」も準備中です（月額500円予定・課金はまだ始まっていません）。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="爆飲みアプリ" />
+    <meta property="og:title" content="爆飲みアプリ｜ルームコードで集まる飲み会アプリ＋幹事プラン準備中" />
+    <meta property="og:description" content="ルームコードで集まってリアルタイムで盛り上がれる飲み会アプリ。飲む人も飲まない人も一緒に楽しめます。幹事の仕事をまとめて助ける「幹事プラン」も準備中（月額500円予定・課金はまだ始まっていません）。" />
+    <meta property="og:url" content="https://ksbshiba.github.io/bakunomi/" />
+    <meta property="og:image" content="https://ksbshiba.github.io/bakunomi/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="爆飲みアプリ｜ルームコードで集まる飲み会アプリ＋幹事プラン準備中" />
+    <meta name="twitter:description" content="ルームコードで集まってリアルタイムで盛り上がれる飲み会アプリ。飲む人も飲まない人も一緒に楽しめます。幹事プランも準備中（月額500円予定・課金はまだ始まっていません）。" />
+    <meta name="twitter:image" content="https://ksbshiba.github.io/bakunomi/icon-512.png" />
+    <title>爆飲みアプリ｜ルームコードで集まる飲み会アプリ＋幹事プラン準備中</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -1738,6 +1749,66 @@ https://ksbshiba.github.io/bakunomi/
     return Object.keys(map).map(function (k) { return map[k]; })
       .sort(function (a, b) { return b.last - a.last; });
   }
+  /* Party analytics for this device: aggregates every saved session
+     into headline numbers, a recent-sessions bar chart, the busiest
+     weekday, the biggest party, top drinks and top companions.
+     Computed locally from the saved history only. */
+  function buildAnalysisHtml(sessions) {
+    if (!sessions.length) return '';
+    var totalCups = 0, totalKanpai = 0, totalPeople = 0;
+    var byMonth = {}, byDow = [0, 0, 0, 0, 0, 0, 0], byDrink = {};
+    var biggest = null, biggestCups = -1;
+    function cupsOf(s) { return (s.members || []).reduce(function (n, m) { return n + (m.cups || 0); }, 0); }
+    sessions.forEach(function (s) {
+      var c = cupsOf(s);
+      totalCups += c; totalKanpai += s.kanpai || 0; totalPeople += (s.members || []).length;
+      var d = new Date(s.startedAt || 0);
+      var mk = d.getFullYear() + '/' + (d.getMonth() + 1);
+      byMonth[mk] = (byMonth[mk] || 0) + 1;
+      byDow[d.getDay()]++;
+      if (c > biggestCups) { biggestCups = c; biggest = s; }
+      (s.members || []).forEach(function (m) {
+        var dc = m.drinkCounts || {};
+        Object.keys(dc).forEach(function (k) { byDrink[k] = (byDrink[k] || 0) + dc[k]; });
+      });
+    });
+    var n = sessions.length;
+    var avgCups = Math.round(totalCups / n * 10) / 10;
+    var avgPeople = Math.round(totalPeople / n * 10) / 10;
+    var now = new Date();
+    var thisMonth = byMonth[now.getFullYear() + '/' + (now.getMonth() + 1)] || 0;
+    var DOW = ['日', '月', '火', '水', '木', '金', '土'];
+    var bestDow = 0;
+    byDow.forEach(function (v, i) { if (v > byDow[bestDow]) bestDow = i; });
+    var recent = sessions.slice(0, 8).slice().reverse();
+    var maxC = Math.max.apply(null, recent.map(cupsOf).concat([1]));
+    var bars = recent.map(function (s) {
+      var c = cupsOf(s), d = new Date(s.startedAt || 0);
+      var pct = Math.max(6, Math.round(c / maxC * 100));
+      return '<div style="flex:1;text-align:center;min-width:0">' +
+        '<div style="font-size:10px;color:var(--sub)">' + c + '</div>' +
+        '<div style="height:64px;display:flex;align-items:flex-end"><div style="width:100%;height:' + pct + '%;background:#f59e0b;border-radius:4px 4px 0 0"></div></div>' +
+        '<div style="font-size:10px;color:var(--sub)">' + (d.getMonth() + 1) + '/' + d.getDate() + '</div></div>';
+    }).join('');
+    var topDrinks = Object.keys(byDrink).sort(function (a, b) { return byDrink[b] - byDrink[a]; }).slice(0, 3)
+      .map(function (k) { return esc(k) + '×' + byDrink[k]; }).join('、');
+    var friends = aggregateFriends(sessions).slice()
+      .sort(function (a, b) { return (b.sessions - a.sessions) || (b.cups - a.cups); }).slice(0, 3);
+    var friendsHtml = friends.map(function (f, i) {
+      return (i + 1) + '位 ' + esc(f.name) + '（' + f.sessions + '回・通算' + f.cups + '杯）';
+    }).join(' ／ ');
+    var html = '<h3 style="font-size:17px;font-weight:800;margin:4px 0 10px">📊 飲み会分析（この端末の記録から）</h3>';
+    html += '<div class="card" style="margin-top:0">';
+    html += '<div class="fmeta" style="font-size:14px">🍻 飲み会 <b>' + n + '回</b>（今月 ' + thisMonth + '回）／ 合計 <b>' + totalCups + '杯</b> ／ 1回平均 <b>' + avgCups + '杯</b></div>';
+    html += '<div class="fmeta" style="font-size:14px">👥 平均 ' + avgPeople + '人 ／ 🥂 乾杯 合計 ' + totalKanpai + '回 ／ 📅 一番飲むのは <b>' + DOW[bestDow] + '曜日</b>（' + byDow[bestDow] + '回）</div>';
+    if (biggest) html += '<div class="fmeta" style="font-size:14px">🏆 最大の会：' + esc(biggest.shop || '店名なし') + '（' + fmtDate(biggest.startedAt) + '）合計 ' + biggestCups + '杯</div>';
+    if (topDrinks) html += '<div class="fmeta" style="font-size:14px">🍺 よく飲むドリンク：' + topDrinks + '</div>';
+    if (friendsHtml) html += '<div class="fmeta" style="font-size:14px">👥 相棒ランキング：' + friendsHtml + '</div>';
+    html += '<div style="margin-top:12px"><div style="font-size:12px;color:var(--sub)">直近の飲み会ごとの合計杯数</div>' +
+      '<div style="display:flex;gap:6px;align-items:flex-end;margin-top:4px">' + bars + '</div></div>';
+    html += '</div>';
+    return html;
+  }
   function buildHistoryHtml() {
     var sessions = loadSessions();
     var html = '<div class="note" style="margin:0 0 16px"><b>保存先はこの端末の中だけです。</b>' +
@@ -1746,6 +1817,7 @@ https://ksbshiba.github.io/bakunomi/
       html += '<div class="card" style="margin-top:0"><p class="desc" style="margin:0">まだ履歴がありません。飲み会に参加すると、ここに自動で記録が残ります。</p></div>';
       return html;
     }
+    html += buildAnalysisHtml(sessions);
     html += sessions.map(function (s) {
       var total = (s.members || []).reduce(function (n, m) { return n + (m.cups || 0); }, 0);
       var title = esc(s.shop || '店名なし') + '（ルーム ' + esc(s.room || '') + '）';
