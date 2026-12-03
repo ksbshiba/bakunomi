@@ -221,6 +221,8 @@
       .m-sub { font-size: 12.5px; color: var(--ink-soft); }
       .badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--chip); color: var(--accent); }
       .badge.nonalc { background: var(--surface-2); color: var(--green); }
+      .badge.gm { background: #e3f0ff; color: #1565c0; }
+      .badge.gf { background: #ffe3ec; color: #c2185b; }
       .m-count { margin-left: auto; text-align: right; flex: none; }
       .m-count .num { font-size: 30px; font-weight: 800; line-height: 1; color: var(--accent); }
       .m-count .unit { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -920,6 +922,14 @@ https://ksbshiba.github.io/bakunomi/
             <button type="button" data-alc="0">🧃 ノンアルで楽しむ</button>
           </div>
         </div>
+        <div class="field">
+          <label>性別（任意）</label>
+          <div class="seg" id="gender-seg">
+            <button type="button" data-gender="m">男性</button>
+            <button type="button" data-gender="f">女性</button>
+            <button type="button" data-gender="" class="on">答えない</button>
+          </div>
+        </div>
         <button class="btn block" id="btn-enter">参加する</button>
         <div class="err" id="profile-err"></div>
         <div class="note">ルームコードを知っている人は参加できます。個人情報は入力しないでください。</div>
@@ -1507,7 +1517,7 @@ https://ksbshiba.github.io/bakunomi/
         var m = ev.member;
         if (!m || !m.id) return;
         var isNew = !state.members[m.id];
-        state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, joinedAt: m.joinedAt || Date.now(), lastSeen: Date.now() };
+        state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, gender: (m.gender === 'm' || m.gender === 'f') ? m.gender : '', joinedAt: m.joinedAt || Date.now(), lastSeen: Date.now() };
         if (!state.drinks[m.id]) state.drinks[m.id] = [];
         if (remote && isNew && m.id !== me.id) toast('👋 ' + state.members[m.id].name + ' さんが参加しました');
         state.seq++;
@@ -1729,8 +1739,9 @@ https://ksbshiba.github.io/bakunomi/
           '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
             '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>' +
           '<div style="min-width:0"><div class="m-name">' + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
-          '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span> ' +
-          '<span class="nice-count">⭐ ' + nc + '</span></div></div>' +
+          '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
+          (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
+          ' <span class="nice-count">⭐ ' + nc + '</span></div></div>' +
           '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
         '</div>' +
         '<div class="alc-row"><span class="alc-label">🍶 純アルコール約 ' + grams + 'g ・ ' + stage.label + '</span>' +
@@ -2701,7 +2712,9 @@ https://ksbshiba.github.io/bakunomi/
       { c: '投票', t: '投票：「一番、旅行の計画を立てるのが上手そうな人」は誰？最多票の人が一口', a: '最多票の人は好きな飲み物を一口' },
       { c: 'フィナーレ', t: '次の乾杯が成立したとき、全員で一口', a: '全員、好きな飲み物で乾杯' },
       { c: 'フィナーレ', t: '全員の今日のMVPを1人ずつ言って、最後に全員で乾杯', a: 'ノンアル参加OK。そのまま実行' },
-      { c: '全員', t: '今日いちばん歩いた自信がある人から一口', a: 'その人は歩数自慢をしてOK' }
+      { c: '全員', t: '今日いちばん歩いた自信がある人から一口', a: 'その人は歩数自慢をしてOK' },
+      { c: '全員', t: '男性全員で乾杯して一口', a: '好きな飲み物で乾杯' },
+      { c: '全員', t: '女性全員で乾杯して一口', a: '好きな飲み物で乾杯' }
     ];
     var deck = [], idx = 0;
     function shuffle() {
@@ -5420,19 +5433,26 @@ https://ksbshiba.github.io/bakunomi/
       $('alc-seg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
     });
   });
+  $('gender-seg').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('gender-seg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
 
   $('btn-enter').addEventListener('click', function () {
     var name = ($('my-name').value || '').trim();
     if (!name) { $('profile-err').textContent = '名前を入力してください（ニックネームでOK）。'; return; }
     $('profile-err').textContent = '';
     var alcBtn = $('alc-seg').querySelector('button.on');
-    me = { id: uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', joinedAt: Date.now() };
-    try { localStorage.setItem('bakunomi_profile_v1', JSON.stringify({ name: me.name, alc: me.alc })); } catch (e) {}
+    var gBtn = $('gender-seg').querySelector('button.on');
+    var gender = gBtn ? gBtn.getAttribute('data-gender') : '';
+    me = { id: uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', gender: gender, joinedAt: Date.now() };
+    try { localStorage.setItem('bakunomi_profile_v1', JSON.stringify({ name: me.name, alc: me.alc, gender: me.gender })); } catch (e) {}
     room = pendingRoom;
     state = freshState();
     /* register myself locally right away: my card must appear even before
        (or without) a broker connection; the join event still goes out on connect */
-    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, joinedAt: me.joinedAt, lastSeen: Date.now() };
+    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, lastSeen: Date.now() };
     state.drinks[me.id] = [];
     state.seq = 1;
     goalCelebrated = false; chinchiroFeed = []; rouletteFeed = [];
@@ -5840,6 +5860,11 @@ https://ksbshiba.github.io/bakunomi/
         $('my-name').value = p.name;
         $('alc-seg').querySelectorAll('button').forEach(function (x) {
           x.classList.toggle('on', (x.getAttribute('data-alc') === '1') === !!p.alc);
+        });
+      }
+      if (p && (p.gender === 'm' || p.gender === 'f' || p.gender === '')) {
+        $('gender-seg').querySelectorAll('button').forEach(function (x) {
+          x.classList.toggle('on', x.getAttribute('data-gender') === p.gender);
         });
       }
     } catch (e) {}
