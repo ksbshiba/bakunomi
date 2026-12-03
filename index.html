@@ -289,6 +289,11 @@
       @keyframes kc-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
       @keyframes kc-bounce { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
       .dice-row { display: flex; gap: 10px; justify-content: center; font-size: 56px; line-height: 1.15; min-height: 66px; }
+      .dice-row.spinning span { display: inline-block; animation: dice-guruguru .18s linear infinite; }
+      .dice-row.spinning span:nth-child(2) { animation-delay: .06s; }
+      .dice-row.spinning span:nth-child(3) { animation-delay: .12s; }
+      @keyframes dice-guruguru { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.18); } 100% { transform: rotate(360deg) scale(1); } }
+      #btn-chinchiro { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .dice-result { text-align: center; font-weight: 800; font-size: 18px; min-height: 1.6em; }
       .feed { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; color: var(--ink-soft); }
       .feed li { padding: 6px 0; border-top: 1px dashed var(--line); }
@@ -962,10 +967,10 @@ https://ksbshiba.github.io/bakunomi/
         <h2>🎲 ゲーム</h2>
         <div class="game-card">
           <h3>🎲 チンチロ</h3>
-          <p class="desc">サイコロ3つを振って役を競います。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとサイコロがぐるぐる回ります。離すと止まって役が決まります。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span>🎲</span><span>🎲</span><span>🎲</span></div>
           <div class="dice-result" id="dice-result"></div>
-          <button class="btn block" id="btn-chinchiro">振る！</button>
+          <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
           <ul class="feed" id="chinchiro-feed"></ul>
         </div>
         <div class="game-card">
@@ -5511,13 +5516,39 @@ https://ksbshiba.github.io/bakunomi/
     $('kanpai-video-actions').style.display = 'flex';
     toast('🎥 乾杯動画をセットしました（きろくタブで見られます）');
   });
-  $('btn-chinchiro').addEventListener('click', function () {
-    var dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+  /* chinchiro: hold the button and the dice spin; release to throw.
+     A plain tap still gets a short spin before the result. */
+  var chinchiroSpin = null, chinchiroSpinStartedAt = 0;
+  function randomDiceFaces() {
+    return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+  }
+  function startChinchiroSpin() {
+    if (chinchiroSpin) return;
+    chinchiroSpinStartedAt = Date.now();
+    $('dice-row').classList.add('spinning');
+    $('dice-result').textContent = 'ぐるぐる…離すと止まります';
+    $('btn-chinchiro').textContent = '離してストップ！';
+    chinchiroSpin = setInterval(function () {
+      $('dice-row').innerHTML = randomDiceFaces().map(diceFace).join('');
+    }, 80);
+  }
+  function stopChinchiroSpin() {
+    if (!chinchiroSpin) return;
+    var elapsed = Date.now() - chinchiroSpinStartedAt;
+    if (elapsed < 400) { setTimeout(stopChinchiroSpin, 400 - elapsed); return; }
+    clearInterval(chinchiroSpin); chinchiroSpin = null;
+    $('dice-row').classList.remove('spinning');
+    $('btn-chinchiro').textContent = '長押しで振る！';
+    var dice = randomDiceFaces();
     var result = chinchiroResult(dice);
     $('dice-row').innerHTML = dice.map(diceFace).join('');
     $('dice-result').textContent = 'あなた：' + result;
     publish({ t: 'chinchiro', who: me.id, dice: dice, result: result, ts: Date.now() });
-  });
+  }
+  $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
+  $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('pointerup', stopChinchiroSpin);
+  window.addEventListener('pointercancel', stopChinchiroSpin);
   $('btn-roulette').addEventListener('click', function () {
     var ids = memberIdsSorted();
     if (!ids.length) return;
