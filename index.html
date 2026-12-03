@@ -260,6 +260,30 @@
       .kanpai-fab .kf-sub { font-size: 10px; color: var(--ink-soft); font-weight: 700; }
       .kanpai-fab.voted { background: var(--accent); color: #fff; }
       .kanpai-fab.voted .kf-sub { color: rgba(255,255,255,.85); }
+      .kanpai-stack {
+        position: fixed; right: 24px; bottom: calc(178px + env(safe-area-inset-bottom)); z-index: 45;
+        display: flex; flex-direction: column-reverse; gap: 6px; align-items: center;
+      }
+      .kv-chip {
+        width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 14px;
+        display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+        box-shadow: var(--shadow); animation: kc-pop .3s ease;
+      }
+      .kanpai-celebrate {
+        position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+        background: rgba(20,12,0,.45);
+      }
+      .kanpai-celebrate.hidden { display: none; }
+      .kc-inner { text-align: center; animation: kc-pop .45s ease; padding: 20px; }
+      .kc-emoji { font-size: 92px; line-height: 1.1; animation: kc-bounce .8s ease infinite alternate; }
+      .kc-text { font-size: 40px; font-weight: 900; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.4); letter-spacing: .04em; }
+      .kc-count { color: #ffd54d; font-weight: 800; font-size: 18px; margin-top: 2px; }
+      .kc-btns { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .kc-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+      .kc-particles span { position: absolute; top: -8%; animation-name: kc-fall; animation-timing-function: linear; animation-fill-mode: forwards; }
+      @keyframes kc-fall { to { transform: translateY(115vh) rotate(340deg); } }
+      @keyframes kc-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      @keyframes kc-bounce { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
       .dice-row { display: flex; gap: 10px; justify-content: center; font-size: 56px; line-height: 1.15; min-height: 66px; }
       .dice-result { text-align: center; font-weight: 800; font-size: 18px; min-height: 1.6em; }
       .feed { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; color: var(--ink-soft); }
@@ -1046,6 +1070,17 @@ https://ksbshiba.github.io/bakunomi/
           <div class="err" id="voice-err"></div>
         </div>
 
+        <div class="card" id="kanpai-video-card">
+          <h3>🎥 乾杯動画（この端末だけ）</h3>
+          <p class="desc">乾杯が成立した瞬間に撮ると盛り上がります。ボタンでカメラが開くので、そのまま撮影してください。</p>
+          <button class="btn sub block" id="btn-kanpai-video2">🎥 動画を撮る</button>
+          <video id="kanpai-video" controls playsinline style="display:none;width:100%;border-radius:12px;background:#000;margin-top:10px"></video>
+          <div id="kanpai-video-actions" style="display:none;gap:8px;margin-top:10px">
+            <a class="btn sub" id="kanpai-video-dl" href="#" download>端末に保存</a>
+          </div>
+          <p class="desc">動画はこのページを開いている間だけ保持されます。残したい場合は「端末に保存」を押してください。</p>
+        </div>
+
         <button class="btn ghost block" id="btn-leave" style="margin-top:26px">ルームを退出する</button>
         <p class="footer-note">記録はこの端末に自動保存され、「履歴」タブからいつでも見返せます（サーバーには送られません）。参加状態はページを閉じるとリセットされます。再入場は同じルームコードで。</p>
       </section>
@@ -1056,11 +1091,27 @@ https://ksbshiba.github.io/bakunomi/
         <div class="history-root"></div>
       </section>
 
+      <div class="kanpai-stack" id="kanpai-stack"></div>
+
       <button id="btn-kanpai-fab" class="kanpai-fab" aria-label="乾杯したい">
         <span class="kf-emoji">🍻</span>
         <span class="kf-label" id="kanpai-fab-label">乾杯したい</span>
         <span class="kf-sub" id="kanpai-fab-sub">計0回</span>
       </button>
+
+      <div id="kanpai-celebrate" class="kanpai-celebrate hidden">
+        <div class="kc-particles" id="kanpai-particles"></div>
+        <div class="kc-inner">
+          <div class="kc-emoji">🍻</div>
+          <div class="kc-text">かんぱーい！</div>
+          <div class="kc-count" id="kanpai-celebrate-count">1回目</div>
+          <div class="kc-btns">
+            <button class="btn" id="btn-kanpai-video">🎥 この瞬間を動画で撮る</button>
+            <button class="btn sub" id="btn-kanpai-celebrate-close">閉じる</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="kanpai-video-input" accept="video/*" capture="environment" style="display:none" />
 
       <nav class="tabbar" id="tabbar">
         <button data-tab="drink" class="on"><span class="ic">🍺</span>のむ</button>
@@ -1387,7 +1438,8 @@ https://ksbshiba.github.io/bakunomi/
         state.kanpai++;
         state.kvotes = {};
         state.seq++;
-        if (remote) { sndKanpai(); toast('🍻 かんぱーい！'); }
+        if (remote) sndKanpai();
+        showKanpaiCelebration();
         break;
       }
       case 'chinchiro': {
@@ -1639,6 +1691,40 @@ https://ksbshiba.github.io/bakunomi/
     fab.classList.toggle('voted', voted);
     $('kanpai-fab-label').textContent = voted ? '押した！' : '乾杯したい';
     $('kanpai-fab-sub').textContent = voters.length ? voters.length + '/' + total + '人' : '計' + state.kanpai + '回';
+    var stack = $('kanpai-stack');
+    if (stack) {
+      stack.innerHTML = voters.map(function (id) {
+        var m = state.members[id];
+        return '<div class="kv-chip" style="background:' + avatarColor(id) + '" title="' + esc(m.name) + '">' + esc((m.name || '?').slice(0, 1)) + '</div>';
+      }).join('');
+    }
+  }
+  /* ================= kanpai celebration + video ================= */
+  var celebrateTimer = null, kanpaiVideoUrl = null;
+  function showKanpaiCelebration() {
+    var ov = $('kanpai-celebrate');
+    if (!ov) return;
+    $('kanpai-celebrate-count').textContent = state.kanpai + '回目';
+    ov.classList.remove('hidden');
+    if (navigator.vibrate) { try { navigator.vibrate(180); } catch (e) {} }
+    var box = $('kanpai-particles');
+    box.innerHTML = '';
+    var emojis = ['🍻', '🥂', '✨', '🎉', '🍺'];
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement('span');
+      s.textContent = emojis[i % emojis.length];
+      s.style.left = (Math.random() * 96) + '%';
+      s.style.fontSize = (18 + Math.random() * 22) + 'px';
+      s.style.animationDuration = (1.5 + Math.random() * 1.3) + 's';
+      s.style.animationDelay = (Math.random() * 0.5) + 's';
+      box.appendChild(s);
+    }
+    clearTimeout(celebrateTimer);
+    celebrateTimer = setTimeout(hideKanpaiCelebration, 6000);
+  }
+  function hideKanpaiCelebration() {
+    var ov = $('kanpai-celebrate');
+    if (ov) ov.classList.add('hidden');
   }
   function renderGames() {
     renderKanpaiFab();
@@ -5354,10 +5440,27 @@ https://ksbshiba.github.io/bakunomi/
     if (voters * 4 >= total * 3) {
       publish({ t: 'kanpai' });
       sndKanpai();
-      toast('🍻 かんぱーい！（' + state.kanpai + '回目）');
     } else {
       toast('🍻 乾杯したい！（' + voters + '/' + total + '人・あと' + (Math.ceil(total * 0.75) - voters) + '人で乾杯）');
     }
+  });
+  $('btn-kanpai-celebrate-close').addEventListener('click', hideKanpaiCelebration);
+  $('btn-kanpai-video').addEventListener('click', function () { hideKanpaiCelebration(); $('kanpai-video-input').click(); });
+  $('btn-kanpai-video2').addEventListener('click', function () { $('kanpai-video-input').click(); });
+  $('kanpai-video-input').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    if (kanpaiVideoUrl) URL.revokeObjectURL(kanpaiVideoUrl);
+    kanpaiVideoUrl = URL.createObjectURL(f);
+    var v = $('kanpai-video');
+    v.src = kanpaiVideoUrl;
+    v.style.display = 'block';
+    var dl = $('kanpai-video-dl');
+    dl.href = kanpaiVideoUrl;
+    dl.setAttribute('download', f.name || 'bakunomi-kanpai.mp4');
+    $('kanpai-video-actions').style.display = 'flex';
+    toast('🎥 乾杯動画をセットしました（きろくタブで見られます）');
   });
   $('btn-chinchiro').addEventListener('click', function () {
     var dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
