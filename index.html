@@ -198,6 +198,25 @@
       }
       .drink-radial-center .dc-name { display: block; font-weight: 800; font-size: 16px; }
       .drink-radial-center .dc-alc { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+      .soft-popup {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 90;
+        width: min(320px, 86vw); background: var(--surface); border: 1px solid var(--line);
+        border-radius: 18px; box-shadow: var(--shadow); padding: 16px;
+      }
+      .soft-popup.hidden { display: none; }
+      .soft-title { font-weight: 800; font-size: 16px; margin-bottom: 10px; text-align: center; }
+      .soft-item {
+        width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px;
+        border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
+        font-size: 15px; font-weight: 700; cursor: pointer; text-align: left;
+      }
+      .soft-item .dc-emoji { font-size: 22px; }
+      .drinkset-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .drinkset-chip {
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink-soft);
+        border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+      }
+      .drinkset-chip.on { border-color: var(--accent); background: var(--chip); color: var(--ink); }
       .drink-opt.on, .drink-opt.hov { border-color: var(--accent); background: var(--chip); }
       .alc-row { margin: 10px 0 2px; }
       .alc-label { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -981,6 +1000,17 @@ https://ksbshiba.github.io/bakunomi/
           <div id="drink-popup" class="drink-radial hidden">
             <div class="drink-radial-center"><span class="dc-name" id="drink-radial-name">ビール</span><span class="dc-alc" id="drink-radial-alc">純アルコール約14g</span></div>
           </div>
+          <div id="soft-popup" class="soft-popup hidden">
+            <div class="soft-title">🥤 ノンアルから選ぶ</div>
+            <div id="soft-list"></div>
+            <button class="btn sub block" id="btn-soft-back" style="margin-top:10px">もどる</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">⚙️ 自分のドリンクセット</h3>
+          <p class="desc">円形メニューに出すお酒を選べます（この端末だけに保存）。ノンアルは「🥤 ノンアル」1つにまとまっていて、選ぶときに中身が出ます。</p>
+          <div class="drinkset-chips" id="drinkset-chips"></div>
+          <button class="btn sub block" id="btn-drinkset-reset" style="margin-top:10px">初期状態に戻す</button>
         </div>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
@@ -5528,8 +5558,13 @@ https://ksbshiba.github.io/bakunomi/
      release to select — like a smartphone keyboard's long-press palette. */
   var drinkPopupOpen = false, drinkSlideMode = false, drinkPressTimer = null, drinkHoverEl = null, drinkSwallowUp = false;
   function setRadialCenter(d) {
-    var meta = DRINK_META[d] || { g: 0 };
     var nameEl = $('drink-radial-name'), alcEl = $('drink-radial-alc');
+    if (d === '__nonalc') {
+      if (nameEl) nameEl.textContent = 'ノンアル';
+      if (alcEl) alcEl.textContent = '水・ソフトドリンクなど';
+      return;
+    }
+    var meta = DRINK_META[d] || { g: 0 };
     if (nameEl) nameEl.textContent = d;
     if (alcEl) alcEl.textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
   }
@@ -5560,28 +5595,86 @@ https://ksbshiba.github.io/bakunomi/
     var el = document.elementFromPoint(x, y);
     return el && el.closest ? el.closest('[data-drink-opt]') : null;
   }
+  /* The ring shows the user's own drink set (alcoholic drinks chosen in
+     the settings card) plus one grouped non-alcohol slot. The soft
+     drinks live inside that slot's sub-picker. This device only. */
+  var DRINKSET_KEY = 'bakunomi_drinkset_v1';
+  var drinkSet = null;
+  try { drinkSet = JSON.parse(localStorage.getItem(DRINKSET_KEY) || 'null'); } catch (e) { drinkSet = null; }
+  function ringAlc() {
+    if (!Array.isArray(drinkSet) || !drinkSet.length) return DRINKS_ALC.slice();
+    var sel = DRINKS_ALC.filter(function (d) { return drinkSet.indexOf(d) >= 0; });
+    return sel.length >= 3 ? sel : DRINKS_ALC.slice();
+  }
+  function openSoftPicker() {
+    closeDrinkPopup();
+    var list = $('soft-list');
+    list.innerHTML = DRINKS_SOFT.map(function (d) {
+      var m = DRINK_META[d] || { e: '🥤', g: 0 };
+      return '<button class="soft-item" data-soft="' + esc(d) + '"><span class="dc-emoji">' + m.e + '</span>' + esc(d) + '</button>';
+    }).join('');
+    list.querySelectorAll('[data-soft]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $('soft-popup').classList.add('hidden');
+        selectDrink(b.getAttribute('data-soft'));
+      });
+    });
+    $('soft-popup').classList.remove('hidden');
+  }
+  function buildDrinkSetUI() {
+    var box = $('drinkset-chips');
+    if (!box) return;
+    var sel = ringAlc();
+    box.innerHTML = DRINKS_ALC.map(function (d) {
+      var m = DRINK_META[d] || { e: '🥤', g: 0 };
+      return '<button class="drinkset-chip' + (sel.indexOf(d) >= 0 ? ' on' : '') + '" data-drinkset="' + esc(d) + '">' + m.e + ' ' + esc(d) + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-drinkset]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var d = b.getAttribute('data-drinkset');
+        var cur = ringAlc();
+        if (cur.indexOf(d) >= 0) {
+          if (cur.length <= 3) { toast('最低3つは残してね'); return; }
+          cur = cur.filter(function (x) { return x !== d; });
+        } else {
+          cur.push(d);
+        }
+        drinkSet = cur;
+        try { localStorage.setItem(DRINKSET_KEY, JSON.stringify(drinkSet)); } catch (e) {}
+        buildDrinkSetUI();
+        buildDrinkPicker();
+      });
+    });
+  }
   function buildDrinkPicker() {
-    var all = DRINKS_ALC.concat(DRINKS_SOFT);
-    if (all.indexOf(myDrink) < 0) myDrink = all[0];
+    var validAll = DRINKS_ALC.concat(DRINKS_SOFT);
+    if (validAll.indexOf(myDrink) < 0) myDrink = 'ビール';
     var meta = DRINK_META[myDrink] || { e: '🥤', g: 0 };
     $('drink-current-emoji').textContent = meta.e;
     $('drink-current-name').textContent = myDrink;
     $('drink-current-alc').textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
+    var items = ringAlc().concat(['__nonalc']);
     var pop = $('drink-popup');
-    var itemsHtml = all.map(function (d, i) {
-      var m = DRINK_META[d] || { e: '🥤', g: 0 };
-      var ang = (-90 + i * 360 / all.length) * Math.PI / 180;
+    var itemsHtml = items.map(function (d, i) {
+      var isGroup = d === '__nonalc';
+      var m = isGroup ? { e: '🥤', g: 0 } : (DRINK_META[d] || { e: '🥤', g: 0 });
+      var on = isGroup ? (DRINKS_SOFT.indexOf(myDrink) >= 0) : (d === myDrink);
+      var ang = (-90 + i * 360 / items.length) * Math.PI / 180;
       var x = Math.round(160 + 126 * Math.cos(ang));
       var y = Math.round(160 + 126 * Math.sin(ang));
-      return '<button class="drink-opt' + (d === myDrink ? ' on' : '') + '" data-drink-opt="' + esc(d) + '" style="left:' + x + 'px;top:' + y + 'px" aria-label="' + esc(d) + '">' +
+      return '<button class="drink-opt' + (on ? ' on' : '') + '" data-drink-opt="' + esc(d) + '" style="left:' + x + 'px;top:' + y + 'px" aria-label="' + (isGroup ? 'ノンアル' : esc(d)) + '">' +
         '<span class="dc-emoji">' + m.e + '</span></button>';
     }).join('');
     pop.innerHTML = itemsHtml +
       '<div class="drink-radial-center"><span class="dc-name" id="drink-radial-name">' + esc(myDrink) + '</span>' +
       '<span class="dc-alc" id="drink-radial-alc">' + (meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル') + '</span></div>';
     pop.querySelectorAll('[data-drink-opt]').forEach(function (b) {
-      b.addEventListener('click', function () { selectDrink(b.getAttribute('data-drink-opt')); });
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-drink-opt');
+        if (v === '__nonalc') openSoftPicker(); else selectDrink(v);
+      });
     });
+    buildDrinkSetUI();
   }
   (function wireDrinkPicker() {
     var btn = $('drink-current');
@@ -5607,7 +5700,11 @@ https://ksbshiba.github.io/bakunomi/
       }
       if (drinkSlideMode) {
         var opt = drinkOptAt(e.clientX, e.clientY);
-        if (opt) selectDrink(opt.getAttribute('data-drink-opt')); else closeDrinkPopup();
+        if (opt) {
+          var v = opt.getAttribute('data-drink-opt');
+          if (v === '__nonalc') { closeDrinkPopup(); openSoftPicker(); }
+          else selectDrink(v);
+        } else closeDrinkPopup();
       }
     });
     window.addEventListener('pointerdown', function (e) {
@@ -5616,6 +5713,17 @@ https://ksbshiba.github.io/bakunomi/
     window.addEventListener('pointercancel', function () {
       if (drinkPressTimer) { clearTimeout(drinkPressTimer); drinkPressTimer = null; }
       if (drinkSlideMode) closeDrinkPopup();
+    });
+    $('btn-soft-back').addEventListener('click', function () {
+      $('soft-popup').classList.add('hidden');
+      openDrinkPopup(false);
+    });
+    $('btn-drinkset-reset').addEventListener('click', function () {
+      drinkSet = null;
+      try { localStorage.removeItem(DRINKSET_KEY); } catch (e) {}
+      buildDrinkSetUI();
+      buildDrinkPicker();
+      toast('ドリンクセットを初期状態に戻しました');
     });
   })();
 
