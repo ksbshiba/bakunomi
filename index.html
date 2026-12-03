@@ -169,12 +169,20 @@
       section.tab h3 { font-size: 16px; font-weight: 800; margin: 22px 0 10px; }
 
       /* ---------- drink counter ---------- */
-      .drink-picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-      .drink-picker button {
-        border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
-        padding: 7px 14px; font-weight: 700; font-size: 14.5px; min-height: 42px;
+      .drink-picker { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 2px 12px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .drink-picker::-webkit-scrollbar { display: none; }
+      .drink-card {
+        scroll-snap-align: center; flex: 0 0 34%; min-width: 106px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 14px 6px 12px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
       }
-      .drink-picker button.on { border-color: var(--accent); background: var(--chip); color: var(--accent); }
+      .drink-card .dc-emoji { font-size: 40px; line-height: 1.15; }
+      .drink-card .dc-name { font-weight: 800; font-size: 15px; }
+      .drink-card .dc-alc { font-size: 11px; color: var(--ink-soft); }
+      .drink-card.on { border-color: var(--accent); background: var(--chip); transform: scale(1.05); }
+      .alc-row { margin: 10px 0 2px; }
+      .alc-label { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+      .alc-meter { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 4px; }
+      .alc-meter > div { height: 100%; border-radius: 999px; transition: width .3s ease; }
       .member-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
       @media (min-width: 640px) { .member-grid { grid-template-columns: 1fr 1fr; } }
       .member {
@@ -879,6 +887,7 @@ https://ksbshiba.github.io/bakunomi/
           <div class="err" id="qr-err"></div>
         </div>
         <div class="drink-picker" id="drink-picker"></div>
+        <p class="desc" style="text-align:center;margin:0 0 12px">◀ フリックでドリンクを選べます ▶</p>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
       </section>
@@ -1080,6 +1089,29 @@ https://ksbshiba.github.io/bakunomi/
   var TOPIC_PREFIX = 'baonmi-pub/v1/';
   var DRINKS_ALC = ['ビール', 'ハイボール', 'レモンサワー', 'チューハイ', 'ワイン', '日本酒', '焼酎', 'カクテル', 'ウーロンハイ'];
   var DRINKS_SOFT = ['ノンアルビール', 'ソフトドリンク', 'ウーロン茶', '水'];
+  /* Pure-alcohol grams per typical serving (rough guide values used by
+     Japanese health guidance: e.g. beer 350ml at 5% = about 14g). */
+  var DRINK_META = {
+    'ビール': { e: '🍺', g: 14 }, 'ハイボール': { e: '🥃', g: 12 }, 'レモンサワー': { e: '🍋', g: 12 },
+    'チューハイ': { e: '🍹', g: 12 }, 'ワイン': { e: '🍷', g: 12 }, '日本酒': { e: '🍶', g: 22 },
+    '焼酎': { e: '🧉', g: 20 }, 'カクテル': { e: '🍸', g: 10 }, 'ウーロンハイ': { e: '🍵', g: 12 },
+    'ノンアルビール': { e: '🍻', g: 0 }, 'ソフトドリンク': { e: '🥤', g: 0 }, 'ウーロン茶': { e: '🫖', g: 0 }, '水': { e: '💧', g: 0 }
+  };
+  function alcGramsOf(id) {
+    var sum = 0;
+    (state.drinks[id] || []).forEach(function (d) {
+      var meta = DRINK_META[d.d];
+      sum += meta ? meta.g : 10;
+    });
+    return sum;
+  }
+  function alcStage(g) {
+    if (g <= 0) return { label: 'まだ素面', color: '#9e9e9e' };
+    if (g < 20) return { label: 'ほろ酔い', color: '#66bb6a' };
+    if (g < 40) return { label: 'いい気分', color: '#d9a400' };
+    if (g < 60) return { label: '酔っ払い', color: '#fb8c00' };
+    return { label: 'ベロベロ注意！', color: '#e53935' };
+  }
   var NICE_TAGS = ['いい呑みっぷり', 'おもろい発言', 'ナイス乾杯', '盛り上げ上手', '気配り上手'];
   var MISSIONS = [
     '全員で同時に乾杯する（ノンアルもOK）',
@@ -1457,6 +1489,9 @@ https://ksbshiba.github.io/bakunomi/
       var drinks = state.drinks[id] || [];
       var last = drinks.length ? drinks[drinks.length - 1].d : '—';
       var nc = niceCount(id);
+      var grams = alcGramsOf(id);
+      var stage = alcStage(grams);
+      var pct = Math.min(100, Math.round(grams / 80 * 100));
       return '<div class="member' + (id === me.id ? ' me' : '') + '">' +
         '<div class="m-top">' +
           '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
@@ -1466,6 +1501,8 @@ https://ksbshiba.github.io/bakunomi/
           '<span class="nice-count">⭐ ' + nc + '</span></div></div>' +
           '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
         '</div>' +
+        '<div class="alc-row"><span class="alc-label">🍶 純アルコール約 ' + grams + 'g ・ ' + stage.label + '</span>' +
+        '<div class="alc-meter"><div style="width:' + pct + '%;background:' + stage.color + '"></div></div></div>' +
         '<div class="m-actions">' +
           '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）</button>' +
           '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
@@ -5022,19 +5059,57 @@ https://ksbshiba.github.io/bakunomi/
     show('screen-start');
   });
 
-  /* ================= drink picker ================= */
+  /* ================= drink picker (flick carousel) ================= */
+  var pickerProgrammaticUntil = 0;
+  function centerPicker(box, animate) {
+    var sel = box.querySelector('.drink-card.on');
+    if (!sel) return;
+    pickerProgrammaticUntil = Date.now() + 350;
+    box.scrollTo({ left: sel.offsetLeft - (box.clientWidth - sel.offsetWidth) / 2, behavior: animate ? 'smooth' : 'auto' });
+  }
   function buildDrinkPicker() {
     var all = DRINKS_ALC.concat(DRINKS_SOFT);
     if (all.indexOf(myDrink) < 0) myDrink = all[0];
-    $('drink-picker').innerHTML = all.map(function (d) {
-      return '<button data-drink="' + esc(d) + '"' + (d === myDrink ? ' class="on"' : '') + '>' + esc(d) + '</button>';
+    var box = $('drink-picker');
+    box.innerHTML = all.map(function (d) {
+      var meta = DRINK_META[d] || { e: '🥤', g: 0 };
+      return '<button class="drink-card' + (d === myDrink ? ' on' : '') + '" data-drink="' + esc(d) + '">' +
+        '<span class="dc-emoji">' + meta.e + '</span>' +
+        '<span class="dc-name">' + esc(d) + '</span>' +
+        '<span class="dc-alc">' + (meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル') + '</span></button>';
     }).join('');
-    $('drink-picker').querySelectorAll('[data-drink]').forEach(function (b) {
+    box.querySelectorAll('[data-drink]').forEach(function (b) {
       b.addEventListener('click', function () {
         myDrink = b.getAttribute('data-drink');
-        buildDrinkPicker(); renderMemberGrid();
+        box.querySelectorAll('.drink-card').forEach(function (x) { x.classList.toggle('on', x === b); });
+        centerPicker(box, true);
+        renderMemberGrid();
       });
     });
+    if (!box.dataset.scrollBound) {
+      box.dataset.scrollBound = '1';
+      var scrollTimer = null;
+      box.addEventListener('scroll', function () {
+        if (Date.now() < pickerProgrammaticUntil) return;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+          if (Date.now() < pickerProgrammaticUntil) return;
+          var center = box.scrollLeft + box.clientWidth / 2;
+          var best = null, bestDist = Infinity;
+          box.querySelectorAll('.drink-card').forEach(function (c) {
+            var dist = Math.abs(c.offsetLeft + c.offsetWidth / 2 - center);
+            if (dist < bestDist) { bestDist = dist; best = c; }
+          });
+          if (best && best.getAttribute('data-drink') !== myDrink) {
+            myDrink = best.getAttribute('data-drink');
+            box.querySelectorAll('.drink-card').forEach(function (x) { x.classList.toggle('on', x === best); });
+            renderMemberGrid();
+          }
+        }, 120);
+      });
+    }
+    centerPicker(box, false);
+    setTimeout(function () { centerPicker(box, false); }, 60);
   }
 
   /* ================= QR menu scanner (drink tab) =================
