@@ -211,11 +211,15 @@
       }
       .drink-radial.hidden { display: none; }
       .drink-radial .drink-opt {
-        position: absolute; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%);
-        display: flex; align-items: center; justify-content: center;
-        border: 2px solid var(--line); background: var(--surface); cursor: pointer; padding: 0;
+        position: absolute; width: 62px; height: 62px; border-radius: 50%; transform: translate(-50%, -50%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        border: 2px solid var(--line); background: var(--surface); cursor: pointer; padding: 2px;
+        -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
       }
-      .drink-radial .drink-opt .dc-emoji { font-size: 27px; line-height: 1; }
+      .drink-radial { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+      .drink-radial .drink-opt .dc-label { font-size: 9px; font-weight: 700; color: var(--ink); line-height: 1.1; text-align: center; }
+      .m-hint { font-size: 11px; color: var(--ink-soft); margin-top: 6px; text-align: center; }
+      .drink-radial .drink-opt .dc-emoji { font-size: 22px; line-height: 1; }
       .drink-radial .drink-opt.on, .drink-radial .drink-opt.hov { border-color: var(--accent); background: var(--chip); transform: translate(-50%, -50%) scale(1.18); }
       .drink-radial-center {
         position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 118px;
@@ -1123,7 +1127,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ ルール</span><span class="gm-desc">ゼロワン／カウントアップ／クリケットの遊び方</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード ルール</span><span class="gm-desc">ナインボール／エイトボールの遊び方</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">採点バトル記録と、カラオケの遊び方いろいろ</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">コール曲・映像遊び・採点遊びの3本立て</span></span><span class="gm-arrow">›</span></button>
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
@@ -1244,237 +1248,107 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="karaoke">
           <h3>🎤 カラオケ</h3>
-          <p class="desc">採点の点数を記録してバトルできます（この端末だけに保存）。次の曲を歌う人を決めるのは「指名ルーレット」が便利です。</p>
-          <h4>📣 コール早見表（歌いながら確認用）</h4>
-          <p class="desc">コール系の曲だけを集めた早見表です。歌っている最中にパッと確認できます。詳しい説明は下の飲み曲リストにあります。</p>
-          <div class="song-item">
-            <div class="song-name">イケナイ太陽 <span class="song-artist">／ ORANGE RANGE</span></div>
-            <div class="song-call">⏱ タイミング：イントロの「NaNaNa…」が流れる間に「なーなー何それやばくない？ なーなー何それ超楽しい！」／サビに入ったら「じゃんじゃん飲んで〜 〇〇にグイ！」、またはサビの「ABC」の部分をみんなでA〜Uまで歌って「Youが飲む！」</div>
+          <div id="kview-menu">
+            <p class="desc">遊び方をえらんでね。次の曲を歌う人を決めるのは「指名ルーレット」が便利です。</p>
+            <button class="game-menu-item" data-kview="call"><span class="gm-ic">📣</span><span class="gm-main"><span class="gm-name">飲み会コール曲</span><span class="gm-desc">曲を選ぶとコール全文と入れる場所が見られる</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-kview="video"><span class="gm-ic">🎬</span><span class="gm-main"><span class="gm-name">映像遊び</span><span class="gm-desc">MVや歌詞テロップに反応して飲むルール</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-kview="score"><span class="gm-ic">🏆</span><span class="gm-main"><span class="gm-name">採点遊び</span><span class="gm-desc">採点バトル記録と、カラオケの遊び方・マナー</span></span><span class="gm-arrow">›</span></button>
           </div>
-          <div class="song-item">
-            <div class="song-name">ultra soul <span class="song-artist">／ B'z</span></div>
-            <div class="song-call">⏱ タイミング：サビの最後、「ウルトラソウル！」と叫ぶフレーズの直後に全員で「ハイ！」。特に曲のラストの長いバージョンが一番の入れどころ</div>
+          <div id="kview-call" class="hidden">
+            <button class="btn sub" data-kback style="margin-bottom:10px">← カラオケメニューにもどる</button>
+            <h4>📣 飲み会コール曲</h4>
+            <p class="desc">曲を選ぶと、その曲のコール全文と「どこで入れるか（タイミング）」が見られます。</p>
+            <button class="game-menu-item" data-song="ikenai"><span class="gm-ic">🌞</span><span class="gm-main"><span class="gm-name">イケナイ太陽 ／ ORANGE RANGE</span><span class="gm-desc">イントロとサビにコールを入れる飲みコールの代表曲</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="ultrasoul"><span class="gm-ic">⚡</span><span class="gm-main"><span class="gm-name">ultra soul ／ B'z</span><span class="gm-desc">サビの締めに全員で「ハイ！」</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="gakuen"><span class="gm-ic">🏫</span><span class="gm-main"><span class="gm-name">学園天国 ／ フィンガー5</span><span class="gm-desc">合いの手「ヘイ！ヘイ！」が名物</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="muscle"><span class="gm-ic">💪</span><span class="gm-main"><span class="gm-name">お願いマッスル ／ 紗倉ひびき＆街雄鳴造</span><span class="gm-desc">ほぼ全編がコールどころの掛け合い曲</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="fantastic"><span class="gm-ic">🕺</span><span class="gm-main"><span class="gm-name">FANTASTIC BABY ／ BIGBANG</span><span class="gm-desc">サビと間奏を全員で叫ぶ</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="suirenka"><span class="gm-ic">🌺</span><span class="gm-main"><span class="gm-name">睡蓮花 ／ 湘南乃風</span><span class="gm-desc">サビでタオル回し＋掛け声</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="dokkyun"><span class="gm-ic">💘</span><span class="gm-main"><span class="gm-name">LOVEドッきゅん ／ CLUB PRINCE</span><span class="gm-desc">サビの「ドッきゅん」で全員ハートポーズ</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="megumi"><span class="gm-ic">👉</span><span class="gm-main"><span class="gm-name">め組のひと ／ ラッツ＆スター</span><span class="gm-desc">サビの決めポーズに合わせて「めっ！」</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="ojamajo"><span class="gm-ic">🪄</span><span class="gm-main"><span class="gm-name">おジャ魔女カーニバル!! ／ MAHO堂</span><span class="gm-desc">呪文を全員で唱える参加型</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-song="joyful"><span class="gm-ic">🎵</span><span class="gm-main"><span class="gm-name">じょいふる ／ いきものがかり</span><span class="gm-desc">サビの頭と間奏明けで手拍子・合いの手</span></span><span class="gm-arrow">›</span></button>
+            <h4>🍻 その他の飲み曲</h4>
+            <div class="song-item"><div class="song-name">女々しくて <span class="song-artist">／ ゴールデンボンバー</span></div><div class="song-call">📣 サビはエアギター・エアドラムで参加。間奏明けの決めポーズに合わせて拍手。</div></div>
+            <div class="song-item"><div class="song-name">U.S.A. <span class="song-artist">／ DA PUMP</span></div><div class="song-call">📣 サビの「カーモンベイビーアメリカ」は全員で歌うところ。振り付けも簡単。</div></div>
+            <div class="song-item"><div class="song-name">PERFECT HUMAN <span class="song-artist">／ RADIO FISH</span></div><div class="song-call">📣 「I'm a perfect human」のコールは全員で。サビ前で静かになってから決めると気持ちいい。</div></div>
+            <div class="song-item"><div class="song-name">小さな恋のうた <span class="song-artist">／ MONGOL800</span></div><div class="song-call">📣 掛け声より合唱の曲。サビは全員で歌う。大人数の後半戦に鉄板。</div></div>
+            <div class="song-item"><div class="song-name">さくらんぼ <span class="song-artist">／ 大塚愛</span></div><div class="song-call">📣 サビの繰り返しフレーズを一緒に口ずさむタイプ。手拍子と合いの手で誰でも参加できる。</div></div>
+            <div class="song-item"><div class="song-name">新宝島 <span class="song-artist">／ サカナクション</span></div><div class="song-call">📣 サビの繰り返しが覚えやすく、知らない人でも乗れる。特徴的な振りをマネして参加。</div></div>
+            <div class="song-item"><div class="song-name">ハム太郎とっとこうた <span class="song-artist">／ ハムちゃんず</span></div><div class="song-call">📣 短いフレーズの繰り返しで、周囲もすぐ参加できる。手拍子で一体感。</div></div>
+            <div class="song-item"><div class="song-name">ココロオドル <span class="song-artist">／ nobodyknows+</span></div><div class="song-call">📣 複数人のマイクリレー曲。パートを分けて歌うと楽しく、サビは全員で声を合わせる。</div></div>
+            <div class="song-item"><div class="song-name">気分上々↑↑ <span class="song-artist">／ mihimaru GT</span></div><div class="song-call">📣 男女の掛け合いパートがあり、合いの手を入れやすい。序盤から終盤まで使いやすい定番。</div></div>
+            <div class="song-item"><div class="song-name">LOVEマシーン <span class="song-artist">／ モーニング娘。</span></div><div class="song-call">📣 サビの振り付けが広く知られているので、全員で踊って参加。世代がバラバラの場でも強い。</div></div>
+            <div class="song-item"><div class="song-name">Yeah! めっちゃホリディ <span class="song-artist">／ 松浦亜弥</span></div><div class="song-call">📣 印象的な掛け声と振りで周囲も一緒に声を出せる。場を明るくしたいときに。</div></div>
+            <div class="song-item"><div class="song-name">前前前世 <span class="song-artist">／ RADWIMPS</span></div><div class="song-call">📣 疾走感のあるサビは声を合わせて熱唱するタイプ。後半に向けて高揚感が増す。</div></div>
+            <div class="song-item"><div class="song-name">チキチキバンバン <span class="song-artist">／ QUEENDOM</span></div><div class="song-call">📣 中毒性のある繰り返しフレーズと振り付けをマネして参加。アニメ『パリピ孔明』OP。</div></div>
+            <div class="song-item"><div class="song-name">リンダ リンダ <span class="song-artist">／ THE BLUE HEARTS</span></div><div class="song-call">📣 サビの同じフレーズの繰り返しを全員で熱唱。歌唱力を気にせず勢いでいける。</div></div>
+            <div class="song-item"><div class="song-name">夏祭り <span class="song-artist">／ Whiteberry</span></div><div class="song-call">📣 サビに向かって高まる展開に手拍子で参加。夏の場面と懐かしさで世代を超えて共有できる。</div></div>
+            <div class="song-item"><div class="song-name">勝手にシンドバッド <span class="song-artist">／ サザンオールスターズ</span></div><div class="song-call">📣 掛け声フレーズが多く、曲の始まりから勢いがある。年齢層がバラバラでも知っている人が多い定番。</div></div>
+            <div class="song-item"><div class="song-name">可愛くてごめん <span class="song-artist">／ HoneyWorks</span></div><div class="song-call">📣 明るくキャッチーで、振りをマネして参加しやすい。二次会の空気を軽くしたいときに。</div></div>
+            <div class="song-item"><div class="song-name">夜の踊り子 <span class="song-artist">／ サカナクション</span></div><div class="song-call">📣 静かな立ち上がりからサビで一気に開ける曲。リズムに合わせて手拍子やコールを入れると熱気が上がる。</div></div>
+            <div class="song-item"><div class="song-name">キセキ <span class="song-artist">／ GReeeeN</span></div><div class="song-call">📣 全員合唱の定番。映像遊びの「MVのおじいちゃん」ルールでも使える（映像遊びのページに）。</div></div>
+            <div class="song-item"><div class="song-name">乾杯 <span class="song-artist">／ 長渕剛</span></div><div class="song-call">📣 締めの1曲。掛け声はなしで、グラス片手に全員で合唱して終わるのが粋。</div></div>
+            <h4>📣 掛け声のコツ</h4>
+            <ul class="rules">
+              <li>手拍子は「2拍・4拍」（裏拍）で叩くと一体感が出る。</li>
+              <li>コールの入れどころは、サビの頭・間奏明け・曲の決めフレーズの直後。</li>
+              <li>歌っている人の声を消さない音量で。本人が気持ちよく歌えるのが最優先。</li>
+              <li>掛け声が分からない曲は、手拍子だけでも十分参加になる。</li>
+            </ul>
+            <p class="footer-note">参考：<a href="https://www.ticket.co.jp/entx/music/drinking-song/" target="_blank" rel="noopener">飲み歌おすすめ25選（エンタメクロス）</a>／<a href="https://sideshow.ragnet.co.jp/drinking-songs" target="_blank" rel="noopener">替え歌・コールで盛り上がる邦楽まとめ</a></p>
           </div>
-          <div class="song-item">
-            <div class="song-name">学園天国 <span class="song-artist">／ フィンガー5</span></div>
-            <div class="song-call">⏱ タイミング：歌詞と歌詞の合間の掛け合い部分と、間奏で「ヘイ！ヘイ！」。歌う人を指さしながら</div>
+          <div id="kview-song" class="hidden">
+            <button class="btn sub" data-kback-call style="margin-bottom:10px">← コール曲一覧にもどる</button>
+            <div id="ksong-detail"></div>
           </div>
-          <div class="song-item">
-            <div class="song-name">お願いマッスル <span class="song-artist">／ 紗倉ひびき＆街雄鳴造</span></div>
-            <div class="song-call">⏱ タイミング：掛け合いのセリフが入るたびに合いの手。ほぼ全編がコールどころ</div>
+          <div id="kview-video" class="hidden">
+            <button class="btn sub" data-kback style="margin-bottom:10px">← カラオケメニューにもどる</button>
+            <h4>🎬 映像遊び</h4>
+            <p class="desc">カラオケの映像（MV）や歌詞に反応して飲むタイプのルールです。飲む人は飲める範囲で一口、ノンアル・お茶でもOK。</p>
+            <div class="song-item"><div class="song-name">キセキ <span class="song-artist">／ GReeeeN</span></div><div class="song-call">🎬 MVにおじいちゃんが出てきた瞬間、そのとき歌っていた人が飲む。おばあちゃんが出たら飲む、という派もある。</div></div>
+            <div class="song-item"><div class="song-name">そばにいたいよルール</div><div class="song-call">🎬 「そばにいたいよー」のフレーズのところで、誰かの顔が浮かんだら飲む。浮かばなかったらセーフ。</div></div>
+            <div class="song-item"><div class="song-name">動物が出たら</div><div class="song-call">🎬 映像に動物（犬・猫・鳥など）が出てきたら全員で一口。</div></div>
+            <div class="song-item"><div class="song-name">名前テロップ</div><div class="song-call">🎬 歌詞テロップに自分と同じ名前（同名の単語でも可）が出たら、その名前の人が飲む。</div></div>
+            <div class="song-item"><div class="song-name">海・花火の映像</div><div class="song-call">🎬 映像が海や花火のシーンに切り替わったら全員で一口。夏の曲で多発するので注意。</div></div>
           </div>
-          <div class="song-item">
-            <div class="song-name">FANTASTIC BABY <span class="song-artist">／ BIGBANG</span></div>
-            <div class="song-call">⏱ タイミング：サビで曲名のフレーズが繰り返されるタイミングで、一緒に叫ぶ。勢いで参加OK</div>
+          <div id="kview-score" class="hidden">
+            <button class="btn sub" data-kback style="margin-bottom:10px">← カラオケメニューにもどる</button>
+            <h4>🏆 採点バトル</h4>
+            <p class="desc">採点の点数を記録してバトルできます（この端末だけに保存）。</p>
+            <div class="field">
+              <label for="karaoke-member">歌った人</label>
+              <select id="karaoke-member"></select>
+            </div>
+            <div class="field">
+              <label for="karaoke-song">曲名（任意）</label>
+              <input type="text" id="karaoke-song" placeholder="例：マリーゴールド" />
+            </div>
+            <div class="field">
+              <label for="karaoke-score">点数</label>
+              <input type="number" id="karaoke-score" min="0" max="100" step="0.001" placeholder="例：92.345" />
+            </div>
+            <button class="btn block" id="btn-karaoke-add">点数を記録する</button>
+            <div id="karaoke-list" style="margin-top:12px"></div>
+            <button class="btn sub block" id="karaoke-clear" style="margin-top:10px">採点記録を全部消す</button>
+            <h4>🎵 カラオケの遊び方いろいろ</h4>
+            <ul class="rules">
+              <li><b>採点対決</b>：全員1曲ずつ歌って、最低点の人が一杯（飲まない人は一発芸や次の曲の罰ゲーム）。</li>
+              <li><b>サビ当てクイズ</b>：イントロやサビだけ流して、曲名を当てた人が勝ち。</li>
+              <li><b>縛りプレイ</b>：90年代縛り、アニソン縛り、デュエット縛りなど、テーマを決めて回す。</li>
+              <li><b>デュエット指名</b>：歌う人が次のデュエット相手を指名してつないでいく。</li>
+              <li><b>ラストは全員合唱</b>：締めの1曲は全員で歌える定番曲で終わるとキレイ。</li>
+            </ul>
+            <h4>📜 カラオケのルール＆マナー</h4>
+            <ul class="rules">
+              <li>1人1曲ずつ順番に回す。予約の入れすぎ（自分の曲を何曲も先に入れる）は控える。</li>
+              <li>人の曲は最後まで聞く。大声の私語やスマホいじりはNG。</li>
+              <li>デュエット参加や合いの手は、歌う本人が喜ぶ範囲で。勝手にマイクを奪わない。</li>
+              <li>マイクは独占しない。歌い終わったら次の人へ渡す。</li>
+              <li>採点バトルをする時は、罰ゲーム（最下位は一杯 or 一発芸）を先に決めておく。</li>
+              <li>撮影・録音は本人の許可を取ってから。</li>
+            </ul>
           </div>
-          <div class="song-item">
-            <div class="song-name">睡蓮花 <span class="song-artist">／ 湘南乃風</span></div>
-            <div class="song-call">⏱ タイミング：サビでタオル回し＋掛け声。ラストのサビが一番の山場なので、後半ほどテンションを上げる</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">LOVEドッきゅん <span class="song-artist">／ CLUB PRINCE</span></div>
-            <div class="song-call">⏱ タイミング：サビで曲名のフレーズが来るタイミングで、全員で掛け声を合わせる</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">め組のひと <span class="song-artist">／ 鈴木雅之</span></div>
-            <div class="song-call">⏱ タイミング：サビの決めポーズの瞬間に合わせて声を出す。サビの間は手拍子（2拍・4拍）</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">おジャ魔女カーニバル!! <span class="song-artist">／ MAHO堂</span></div>
-            <div class="song-call">⏱ タイミング：間奏と、サビの繰り返しの合間で合いの手。序盤のエンジン掛けに最適</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">じょいふる <span class="song-artist">／ いきものがかり</span></div>
-            <div class="song-call">⏱ タイミング：サビの頭と間奏明けで手拍子・合いの手を入れる</div>
-          </div>
-          <h4>🎬 映像で飲む系ルール</h4>
-          <p class="desc">カラオケの映像（MV）や歌詞に反応して飲むタイプのルールです。飲む人は飲める範囲で一口、ノンアル・お茶でもOK。</p>
-          <div class="song-item">
-            <div class="song-name">キセキ <span class="song-artist">／ GReeeeN</span></div>
-            <div class="song-call">🎬 MVにおじいちゃんが出てきた瞬間、そのとき歌っていた人が飲む。おばあちゃんが出たら飲む、という派もある。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">そばにいたいよルール</div>
-            <div class="song-call">🎬 「そばにいたいよー」のフレーズのところで、誰かの顔が浮かんだら飲む。浮かばなかったらセーフ。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">動物が出たら</div>
-            <div class="song-call">🎬 映像に動物（犬・猫・鳥など）が出てきたら全員で一口。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">名前テロップ</div>
-            <div class="song-call">🎬 歌詞テロップに自分と同じ名前（同名の単語でも可）が出たら、その名前の人が飲む。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">海・花火の映像</div>
-            <div class="song-call">🎬 映像が海や花火のシーンに切り替わったら全員で一口。夏の曲で多発するので注意。</div>
-          </div>
-          <h4>🏆 採点バトル</h4>
-          <div class="field">
-            <label for="karaoke-member">歌った人</label>
-            <select id="karaoke-member"></select>
-          </div>
-          <div class="field">
-            <label for="karaoke-song">曲名（任意）</label>
-            <input type="text" id="karaoke-song" placeholder="例：マリーゴールド" />
-          </div>
-          <div class="field">
-            <label for="karaoke-score">点数</label>
-            <input type="number" id="karaoke-score" min="0" max="100" step="0.001" placeholder="例：92.345" />
-          </div>
-          <button class="btn block" id="btn-karaoke-add">点数を記録する</button>
-          <div id="karaoke-list" style="margin-top:12px"></div>
-          <button class="btn sub block" id="karaoke-clear" style="margin-top:10px">採点記録を全部消す</button>
-          <h4>🍻 飲み曲リスト（掛け声つき）</h4>
-          <p class="desc">飲み会で鉄板の盛り上がり曲と、掛け声を入れる場所の目安です。</p>
-          <div class="song-item">
-            <div class="song-name">ultra soul <span class="song-artist">／ B'z</span></div>
-            <div class="song-call">📣 サビの「ウルトラソウル！」の直後に全員で「ハイ！」。終盤の伸ばすところは一緒に声を張ると一体感MAX。切り札に温存がおすすめ。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">学園天国 <span class="song-artist">／ フィンガー5</span></div>
-            <div class="song-call">📣 間奏とサビの合いの手「ヘイ！ヘイ！」が名物。歌う人を指さしながら入れると盛り上がる。手拍子は終始OK。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">女々しくて <span class="song-artist">／ ゴールデンボンバー</span></div>
-            <div class="song-call">📣 サビはエアギター・エアドラムで参加する曲。掛け声より振りのマネが正解。間奏明けの決めポーズに合わせて拍手。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">U.S.A. <span class="song-artist">／ DA PUMP</span></div>
-            <div class="song-call">📣 サビの「カーモンベイビーアメリカ」は全員で歌うところ。振り付けも簡単なので、立って踊れる人はぜひ。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">PERFECT HUMAN <span class="song-artist">／ RADIO FISH</span></div>
-            <div class="song-call">📣 「I'm a perfect human」のコールは全員で。サビ前で静かになってから決めると気持ちいい。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">め組のひと <span class="song-artist">／ RATS &amp; STAR</span></div>
-            <div class="song-call">📣 サビは全員で振り付け＆手拍子（2拍・4拍）。タオルがあれば回すとさらに祭り感。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">小さな恋のうた <span class="song-artist">／ MONGOL800</span></div>
-            <div class="song-call">📣 掛け声より合唱の曲。サビは全員で歌う。大人数の後半戦に鉄板。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">乾杯 <span class="song-artist">／ 長渕剛</span></div>
-            <div class="song-call">📣 締めの1曲。掛け声はなしで、グラス片手に全員で合唱して終わるのが粋。</div>
-          </div>
-          <h4>🍻 飲み曲リスト 拡張版</h4>
-          <p class="desc">参考サイト（下にリンク）で紹介されていた飲み歌を、掛け声メモつきで追加しました。</p>
-          <div class="song-item">
-            <div class="song-name">イケナイ太陽 <span class="song-artist">／ ORANGE RANGE</span></div>
-            <div class="song-call">📣 飲みコールの代表曲。実態はフル替え歌ではなく、イントロとサビに全員でコールを入れるスタイル。流派がいくつかあるので、その場で一番声の大きい人に合わせるのがコツ。</div>
-            <div class="song-callbox">🎤 コール例（みんなで歌える）<br>【イントロ：曲が始まってすぐの「NaNaNa…」の間】なーなー何それやばくない？ なーなー何それ超楽しい！（×2回）<br>【サビ・指名タイプ：サビの繰り返し部分で】じゃんじゃん飲んで じゃーんじゃん飲んで 〇〇にグイ！（繰り返し）→ 最後は「きっと君じゃなきゃやだよ～」<br>【サビ・アルファベットタイプ：サビの「ABC」と歌う部分をみんなで】A・B・C…と歌いつないで「U、Youが飲む！Youが飲む！」<br>【別流派の導入】Na Naナトリウム、Ca Caカルシウム…と元素記号でつなぐ派もある<br>※指名された人は飲める範囲で一口。ノンアル・お茶でもOK</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">睡蓮花 <span class="song-artist">／ 湘南乃風</span></div>
-            <div class="song-call">📣 サビでタオルを回すのが名物。後半に向けてどんどんテンションが上がるので、最高潮にしたい場面で。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">さくらんぼ <span class="song-artist">／ 大塚愛</span></div>
-            <div class="song-call">📣 サビの繰り返しフレーズを一緒に口ずさむタイプ。手拍子と合いの手で誰でも参加できる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">新宝島 <span class="song-artist">／ サカナクション</span></div>
-            <div class="song-call">📣 サビの繰り返しが覚えやすく、知らない人でも乗れる。特徴的な振りをマネして参加。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">おジャ魔女カーニバル!! <span class="song-artist">／ MAHO堂</span></div>
-            <div class="song-call">📣 間奏で合いの手を入れやすい。カラオケの最初に歌って場のエンジンを掛ける切り札。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">ハム太郎とっとこうた <span class="song-artist">／ ハムちゃんず</span></div>
-            <div class="song-call">📣 短いフレーズの繰り返しで、周囲もすぐ参加できる。手拍子で一体感。終盤のゆるい時間にも。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">LOVEドッきゅん <span class="song-artist">／ CLUB PRINCE</span></div>
-            <div class="song-call">📣 サビの勢いのある掛け声フレーズを全員で。振り付け交えで参加できる宴会向け。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">ココロオドル <span class="song-artist">／ nobodyknows+</span></div>
-            <div class="song-call">📣 複数人のマイクリレー曲。パートを分けて歌うと楽しく、サビは全員で声を合わせる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">気分上々↑↑ <span class="song-artist">／ mihimaru GT</span></div>
-            <div class="song-call">📣 男女の掛け合いパートがあり、合いの手を入れやすい。序盤から終盤まで使いやすい定番。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">LOVEマシーン <span class="song-artist">／ モーニング娘。</span></div>
-            <div class="song-call">📣 サビの振り付けが広く知られているので、全員で踊って参加。世代がバラバラの場でも強い。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">Yeah! めっちゃホリディ <span class="song-artist">／ 松浦亜弥</span></div>
-            <div class="song-call">📣 印象的な掛け声と振りで周囲も一緒に声を出せる。場を明るくしたいときに。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">FANTASTIC BABY <span class="song-artist">／ BIGBANG</span></div>
-            <div class="song-call">📣 サビの繰り返しフレーズは全員で叫ぶタイプ。言葉を知らなくても勢いで参加できる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">前前前世 <span class="song-artist">／ RADWIMPS</span></div>
-            <div class="song-call">📣 疾走感のあるサビは声を合わせて熱唱するタイプ。後半に向けて高揚感が増す。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">じょいふる <span class="song-artist">／ いきものがかり</span></div>
-            <div class="song-call">📣 テンポのいいサビで手拍子と合いの手。イントロから場を明るくできる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">チキチキバンバン <span class="song-artist">／ QUEENDOM</span></div>
-            <div class="song-call">📣 中毒性のある繰り返しフレーズと振り付けをマネして参加。アニメ『パリピ孔明』OP。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">お願いマッスル <span class="song-artist">／ 紗倉ひびき＆街雄鳴造</span></div>
-            <div class="song-call">📣 男女の掛け合いそのものがコールになる曲。合いの手が次々出てくるので周囲も忙しく楽しい。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">リンダ リンダ <span class="song-artist">／ THE BLUE HEARTS</span></div>
-            <div class="song-call">📣 サビの同じフレーズの繰り返しを全員で熱唱。歌唱力を気にせず勢いでいける。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">夏祭り <span class="song-artist">／ Whiteberry</span></div>
-            <div class="song-call">📣 サビに向かって高まる展開に手拍子で参加。夏の場面と懐かしさで世代を超えて共有できる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">勝手にシンドバッド <span class="song-artist">／ サザンオールスターズ</span></div>
-            <div class="song-call">📣 掛け声フレーズが多く、曲の始まりから勢いがある。年齢層がバラバラでも知っている人が多い宴会の定番。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">可愛くてごめん <span class="song-artist">／ HoneyWorks</span></div>
-            <div class="song-call">📣 明るくキャッチーで、振りをマネして参加しやすい。二次会の空気を軽くしたいときに。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">夜の踊り子 <span class="song-artist">／ サカナクション</span></div>
-            <div class="song-call">📣 静かな立ち上がりからサビで一気に開ける曲。リズムに合わせて手拍子やコールを入れると熱気が上がる。</div>
-          </div>
-          <div class="song-item">
-            <div class="song-name">キセキ <span class="song-artist">／ GReeeeN</span></div>
-            <div class="song-call">📣 全員合唱の定番。映像で飲む系ルール（MVのおじいちゃん）でも使える。詳しくは上の「🎬 映像で飲む系ルール」に。</div>
-          </div>
-          <p class="footer-note">参考：<a href="https://www.ticket.co.jp/entx/music/drinking-song/" target="_blank" rel="noopener">飲み歌おすすめ25選（エンタメクロス）</a>／<a href="https://sideshow.ragnet.co.jp/drinking-songs" target="_blank" rel="noopener">替え歌・コールで盛り上がる邦楽まとめ</a></p>
-          <h4>📣 掛け声のコツ</h4>
-          <ul class="rules">
-            <li>手拍子は「2拍・4拍」（裏拍）で叩くと一体感が出る。</li>
-            <li>コールの入れどころは、サビの頭・間奏明け・曲の決めフレーズの直後。</li>
-            <li>歌っている人の声を消さない音量で。本人が気持ちよく歌えるのが最優先。</li>
-            <li>掛け声が分からない曲は、手拍子だけでも十分参加になる。</li>
-          </ul>
-          <h4>🎵 カラオケの遊び方いろいろ</h4>
-          <ul class="rules">
-            <li><b>採点対決</b>：全員1曲ずつ歌って、最低点の人が一杯（飲まない人は一発芸や次の曲の罰ゲーム）。</li>
-            <li><b>サビ当てクイズ</b>：イントロやサビだけ流して、曲名を当てた人が勝ち。</li>
-            <li><b>縛りプレイ</b>：90年代縛り、アニソン縛り、デュエット縛りなど、テーマを決めて回す。</li>
-            <li><b>デュエット指名</b>：歌う人が次のデュエット相手を指名してつないでいく。</li>
-            <li><b>ラストは全員合唱</b>：締めの1曲は全員で歌える定番曲で終わるとキレイ。</li>
-          </ul>
-          <h4>📜 カラオケのルール＆マナー</h4>
-          <ul class="rules">
-            <li>1人1曲ずつ順番に回す。予約の入れすぎ（自分の曲を何曲も先に入れる）は控える。</li>
-            <li>人の曲は最後まで聞く。大声の私語やスマホいじりはNG。</li>
-            <li>デュエット参加や合いの手は、歌う本人が喜ぶ範囲で。勝手にマイクを奪わない。</li>
-            <li>マイクは独占しない。歌い終わったら次の人へ渡す。</li>
-            <li>採点バトルをする時は、罰ゲーム（最下位は一杯 or 一発芸）を先に決めておく。</li>
-            <li>撮影・録音は本人の許可を取ってから。</li>
-          </ul>
         </div>
       </section>
 
@@ -2160,7 +2034,8 @@ https://ksbshiba.github.io/bakunomi/
           '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）</button>' +
           '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
           (id !== me.id ? '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' : '') +
-        '</div></div>';
+        '</div>' +
+        '<div class="m-hint">「＋1杯」を長押しするとドリンクを選べます</div></div>';
     }).join('');
     grid.querySelectorAll('[data-drink-for]').forEach(function (b) {
       var pressTimer = null, longPressed = false;
@@ -3366,6 +3241,91 @@ https://ksbshiba.github.io/bakunomi/
     render();
     window.refreshKaraoke = render;
   })();
+  /* Karaoke sub-navigation: menu / call songs / song detail / video /
+     score. Song call charts summarise the folk call traditions for
+     each song in our own words (where to call, and what to shout). */
+  var KSONGS = {
+    ikenai: { name: 'イケナイ太陽', artist: 'ORANGE RANGE', points: [
+      { part: 'イントロ', timing: '曲が始まってすぐの「NaNaNa…」が流れる間', call: 'なーなー何それやばくない？ なーなー何それ超楽しい！（×2回）' },
+      { part: 'サビ（指名タイプ）', timing: 'サビの繰り返し部分で、指名したい人の名前を入れて', call: 'じゃんじゃん飲んで じゃーんじゃん飲んで 〇〇にグイ！（繰り返し）→ 最後は「きっと君じゃなきゃやだよ～」' },
+      { part: 'サビ（ABCタイプ）', timing: 'サビで「ABC」と歌う部分を全員で引き継いで', call: 'A・B・C…と歌いつないで「U、Youが飲む！Youが飲む！」' },
+      { part: '別流派', timing: '導入のつなぎで', call: 'Na Naナトリウム、Ca Caカルシウム…と元素記号でつなぐ派もある' }
+    ], note: '指名された人は飲める範囲で一口。ノンアル・お茶でもOK。流派が複数あるので、その場で一番声の大きい人に合わせるのがコツ。' },
+    ultrasoul: { name: 'ultra soul', artist: "B'z", points: [
+      { part: 'サビ', timing: '「ultra soul!」のフレーズは全員でシャウト', call: 'ウルトラソウル！' },
+      { part: 'サビの締め', timing: 'フレーズの直後', call: 'ハイ！' },
+      { part: 'ラスト', timing: '最後の長く伸ばす「ultra souuuul」の直後が最大の入れどころ', call: '全員でジャンプ＋「ハイ！」' }
+    ], note: '切り札の曲。終盤まで温存すると効果大。' },
+    gakuen: { name: '学園天国', artist: 'フィンガー5', points: [
+      { part: '歌詞の合間', timing: 'フレーズとフレーズの合いの手どころで', call: 'ヘイ！ヘイ！' },
+      { part: 'サビ', timing: '「学園天国！」のところを全員で。歌う人を指さしながら', call: '学園天国！（＋指さし）' },
+      { part: '間奏', timing: '間奏の間ずっと', call: 'ヘイ！ヘイ！＋裏拍（2拍・4拍）の手拍子' }
+    ], note: '' },
+    muscle: { name: 'お願いマッスル', artist: '紗倉ひびき＆街雄鳴造', points: [
+      { part: '全編', timing: '掛け合いセリフが入るたびに合いの手。ほぼ全編がコールどころ', call: '合いの手を次々入れる' },
+      { part: 'サビ', timing: '「お願いマッスル」の直後', call: 'マッスル！（力こぶポーズ）' },
+      { part: '決めどころ', timing: '筋肉アピールの決め台詞の後', call: 'ナイスバルク！' }
+    ], note: '' },
+    fantastic: { name: 'FANTASTIC BABY', artist: 'BIGBANG', points: [
+      { part: 'サビ', timing: '「Wow Fantastic Baby」の繰り返しに合わせて', call: 'Wow Fantastic Baby！（全員で）' },
+      { part: '間奏', timing: '「Boom Shakalaka」の部分', call: 'Boom Shakalaka！＋全員ジャンプ' }
+    ], note: '言葉を知らなくても勢いで参加できる曲。' },
+    suirenka: { name: '睡蓮花', artist: '湘南乃風', points: [
+      { part: 'サビ', timing: 'サビに入ったらタオル回し開始（タオルが無ければ手で）', call: '睡蓮花！（シャウト）' },
+      { part: 'ラストサビ', timing: '最後のサビが一番の山場', call: 'タオル回し＋全力の掛け声' }
+    ], note: '後半ほどテンションを上げるのが正解の曲。' },
+    dokkyun: { name: 'LOVEドッきゅん', artist: 'CLUB PRINCE', points: [
+      { part: 'サビ', timing: '「ドッきゅん」のフレーズが来るタイミング', call: 'ドッきゅん！（ハートポーズ＋全員で）' },
+      { part: '全編', timing: '振り付けをマネしながら', call: '掛け声はサビに集中でOK' }
+    ], note: '' },
+    megumi: { name: 'め組のひと', artist: 'ラッツ＆スター', points: [
+      { part: 'サビ', timing: '決めポーズの瞬間に合わせて', call: 'めっ！（ポーズと一緒に）' },
+      { part: 'サビ中', timing: 'サビの間は手拍子', call: '手拍子は2拍・4拍（裏拍）' }
+    ], note: 'タオルがあれば回すと祭り感が増す。' },
+    ojamajo: { name: 'おジャ魔女カーニバル!!', artist: 'MAHO堂', points: [
+      { part: 'サビ前', timing: '呪文の部分を全員で唱える', call: 'ピリカピリララ…（呪文を一緒に）' },
+      { part: 'サビ', timing: 'サビの繰り返しの合間', call: 'おジャ魔女！（シャウト）' },
+      { part: '間奏', timing: '間奏で合いの手', call: '合いの手で場のエンジンを掛ける' }
+    ], note: '序盤に歌って場を温める切り札。' },
+    joyful: { name: 'じょいふる', artist: 'いきものがかり', points: [
+      { part: 'サビ頭', timing: 'サビに入る瞬間', call: '手拍子スタート' },
+      { part: 'サビ', timing: '「じょいふる！」のフレーズを全員で', call: 'じょいふる！' },
+      { part: '間奏明け', timing: '間奏が明けて歌に戻る直前', call: '合いの手＋手拍子' }
+    ], note: '' }
+  };
+  function showKaraokeView(v) {
+    ['menu', 'call', 'song', 'video', 'score'].forEach(function (k) {
+      var el = $('kview-' + k);
+      if (el) el.classList.toggle('hidden', k !== v);
+    });
+    if (v === 'score' && window.refreshKaraoke) window.refreshKaraoke();
+  }
+  function openSongDetail(key) {
+    var s = KSONGS[key];
+    if (!s) return;
+    $('ksong-detail').innerHTML = '<h4>' + esc(s.name) + ' <span class="song-artist">／ ' + esc(s.artist) + '</span></h4>' +
+      s.points.map(function (p) {
+        return '<div class="song-item"><div class="song-name">【' + esc(p.part) + '】</div>' +
+          '<div class="song-call">⏱ ' + esc(p.timing) + '</div>' +
+          '<div class="song-callbox">🎤 ' + esc(p.call) + '</div></div>';
+      }).join('') +
+      (s.note ? '<p class="desc">' + esc(s.note) + '</p>' : '');
+    showKaraokeView('song');
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-kview]').forEach(function (b) {
+    b.addEventListener('click', function () { showKaraokeView(b.getAttribute('data-kview')); window.scrollTo(0, 0); });
+  });
+  document.querySelectorAll('[data-kback]').forEach(function (b) {
+    b.addEventListener('click', function () { showKaraokeView('menu'); });
+  });
+  document.querySelectorAll('[data-kback-call]').forEach(function (b) {
+    b.addEventListener('click', function () { showKaraokeView('call'); });
+  });
+  document.querySelectorAll('[data-song]').forEach(function (b) {
+    b.addEventListener('click', function () { openSongDetail(b.getAttribute('data-song')); });
+  });
+  window.showKaraokeView = showKaraokeView;
   /* Nomikai cards (original deck for this app, modelled on the common
      categories of commercial drinking-party card games: nominate /
      self / everyone / chain / reflex / wordplay / confessional /
@@ -6371,7 +6331,7 @@ https://ksbshiba.github.io/bakunomi/
       var x = Math.round(160 + 126 * Math.cos(ang));
       var y = Math.round(160 + 126 * Math.sin(ang));
       return '<button class="drink-opt' + (on ? ' on' : '') + '" data-drink-opt="' + esc(d) + '" style="left:' + x + 'px;top:' + y + 'px" aria-label="' + (isGroup ? 'ノンアル' : (isInput ? '入力' : esc(d))) + '">' +
-        '<span class="dc-emoji">' + m.e + '</span></button>';
+        '<span class="dc-emoji">' + m.e + '</span><span class="dc-label">' + (isGroup ? 'ノンアル' : (isInput ? '入力' : esc(d))) + '</span></button>';
     }).join('');
     pop.innerHTML = itemsHtml +
       '<div class="drink-radial-center"><span class="dc-name" id="drink-radial-name">' + esc(myDrink) + '</span>' +
@@ -6553,7 +6513,10 @@ https://ksbshiba.github.io/bakunomi/
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) {
       c.classList.toggle('hidden', c.getAttribute('data-game') !== id);
     });
-    if (id === 'karaoke' && window.refreshKaraoke) window.refreshKaraoke();
+    if (id === 'karaoke') {
+      if (window.showKaraokeView) window.showKaraokeView('menu');
+      if (window.refreshKaraoke) window.refreshKaraoke();
+    }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
