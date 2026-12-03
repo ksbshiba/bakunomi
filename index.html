@@ -986,6 +986,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ ルール</span><span class="gm-desc">ゼロワン／カウントアップ／クリケットの遊び方</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード ルール</span><span class="gm-desc">ナインボール／エイトボールの遊び方</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">採点バトル記録と、カラオケの遊び方いろいろ</span></span><span class="gm-arrow">›</span></button>
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
@@ -1068,6 +1069,34 @@ https://ksbshiba.github.io/bakunomi/
           <h4>おまけ：ローテーション</h4>
           <ul class="rules">
             <li>番号順に当てて、落とした球の番号がそのまま点数に。61点を先に取った人の勝ち。</li>
+          </ul>
+        </div>
+        <div class="game-card" data-game="karaoke">
+          <h3>🎤 カラオケ</h3>
+          <p class="desc">採点の点数を記録してバトルできます（この端末だけに保存）。次の曲を歌う人を決めるのは「指名ルーレット」が便利です。</p>
+          <h4>🏆 採点バトル</h4>
+          <div class="field">
+            <label for="karaoke-member">歌った人</label>
+            <select id="karaoke-member"></select>
+          </div>
+          <div class="field">
+            <label for="karaoke-song">曲名（任意）</label>
+            <input type="text" id="karaoke-song" placeholder="例：マリーゴールド" />
+          </div>
+          <div class="field">
+            <label for="karaoke-score">点数</label>
+            <input type="number" id="karaoke-score" min="0" max="100" step="0.001" placeholder="例：92.345" />
+          </div>
+          <button class="btn block" id="btn-karaoke-add">点数を記録する</button>
+          <div id="karaoke-list" style="margin-top:12px"></div>
+          <button class="btn sub block" id="karaoke-clear" style="margin-top:10px">採点記録を全部消す</button>
+          <h4>🎵 カラオケの遊び方いろいろ</h4>
+          <ul class="rules">
+            <li><b>採点対決</b>：全員1曲ずつ歌って、最低点の人が一杯（飲まない人は一発芸や次の曲の罰ゲーム）。</li>
+            <li><b>サビ当てクイズ</b>：イントロやサビだけ流して、曲名を当てた人が勝ち。</li>
+            <li><b>縛りプレイ</b>：90年代縛り、アニソン縛り、デュエット縛りなど、テーマを決めて回す。</li>
+            <li><b>デュエット指名</b>：歌う人が次のデュエット相手を指名してつないでいく。</li>
+            <li><b>ラストは全員合唱</b>：締めの1曲は全員で歌える定番曲で終わるとキレイ。</li>
           </ul>
         </div>
       </section>
@@ -2519,6 +2548,48 @@ https://ksbshiba.github.io/bakunomi/
       } catch (e) {}
     });
     renderTrash();
+  })();
+  /* Karaoke score board: record scoring-battle results for the room
+     members on this device only. Nothing is sent, synced, or charged. */
+  (function () {
+    var KEY = 'bakunomi_karaoke_v1';
+    var sel = $('karaoke-member'), songEl = $('karaoke-song'), scoreEl = $('karaoke-score'),
+        addBtn = $('btn-karaoke-add'), listEl = $('karaoke-list'), clearBtn = $('karaoke-clear');
+    if (!sel || !addBtn || !listEl) return;
+    var scores = [];
+    try { scores = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(scores)) scores = []; } catch (e) { scores = []; }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(scores)); } catch (e) {} }
+    function render() {
+      var ids = (typeof memberIdsSorted === 'function') ? memberIdsSorted() : [];
+      var cur = sel.value;
+      sel.innerHTML = ids.map(function (id) { return '<option value="' + esc(state.members[id].name) + '">' + esc(state.members[id].name) + '</option>'; }).join('');
+      if (cur) sel.value = cur;
+      if (!scores.length) { listEl.innerHTML = '<p class="footer-note">まだ記録がありません。歌ったら点数を入れてみて。</p>'; return; }
+      var sorted = scores.slice().sort(function (a, b) { return b.score - a.score; });
+      listEl.innerHTML = sorted.map(function (e, i) {
+        var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '位';
+        var song = e.song ? '（' + esc(e.song) + '）' : '';
+        return '<div class="voice-row"><span>' + medal + ' ' + esc(e.name) + song + '</span><b>' + e.score + '点</b><button class="btn sub sm" data-karaoke-del="' + e.id + '">削除</button></div>';
+      }).join('');
+      listEl.querySelectorAll('[data-karaoke-del]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          scores = scores.filter(function (e) { return String(e.id) !== b.getAttribute('data-karaoke-del'); });
+          save(); render();
+        });
+      });
+    }
+    addBtn.addEventListener('click', function () {
+      var name = (sel.value || 'ゲスト').trim();
+      var score = parseFloat(scoreEl.value);
+      if (isNaN(score)) { toast('点数を入れてね'); return; }
+      scores.push({ id: Date.now(), name: name, song: songEl.value.trim(), score: score });
+      save(); render();
+      songEl.value = ''; scoreEl.value = '';
+      toast('採点を記録しました');
+    });
+    if (clearBtn) clearBtn.addEventListener('click', function () { scores = []; save(); render(); });
+    render();
+    window.refreshKaraoke = render;
   })();
   /* Nomikai cards (original deck for this app, modelled on the common
      categories of commercial drinking-party card games: nominate /
@@ -5522,6 +5593,7 @@ https://ksbshiba.github.io/bakunomi/
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) {
       c.classList.toggle('hidden', c.getAttribute('data-game') !== id);
     });
+    if (id === 'karaoke' && window.refreshKaraoke) window.refreshKaraoke();
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
