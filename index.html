@@ -7,7 +7,7 @@
     <link rel="icon" href="icon-192.png" />
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icon-180.png" />
-    <meta name="theme-color" content="#fb8c00" />
+    <meta name="theme-color" content="#0c0c1d" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -31,47 +31,56 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
       :root {
-        color-scheme: light dark;
-        --bg: #fffaf2;
-        --surface: #ffffff;
-        --surface-2: #fff1de;
-        --ink: #2b2118;
-        --ink-soft: #6f5f4f;
-        --line: #f0ddc4;
-        --accent: #e8590c;
+        color-scheme: dark;
+        --bg: #0c0c1d;
+        --surface: #16162e;
+        --surface-2: #1f1f3d;
+        --ink: #f4f2ff;
+        --ink-soft: #a9a6cf;
+        --line: #34345e;
+        --accent: #ff2e88;
         --accent-ink: #ffffff;
-        --amber: #f59e0b;
-        --red: #d92b20;
-        --green: #1d9e75;
-        --gold: #b8860b;
-        --chip: #fdeeda;
-        --shadow: 0 2px 10px rgba(120, 72, 20, .10);
-        --tab-bg: rgba(255, 250, 242, .94);
+        --accent-soft: rgba(255, 46, 136, .14);
+        --amber: #ffd60a;
+        --red: #ff4d5e;
+        --green: #2ee6a8;
+        --gold: #ffd60a;
+        --chip: #23234a;
+        --neon-cyan: #22d3ee;
+        --shadow: 0 6px 24px rgba(0, 0, 0, .5);
+        --tab-bg: rgba(12, 12, 29, .92);
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #171310;
-          --surface: #241d17;
-          --surface-2: #2e251d;
-          --ink: #f7ead9;
-          --ink-soft: #b8a58e;
-          --line: #40342a;
-          --accent: #ff7a1a;
-          --accent-ink: #1d130a;
-          --amber: #ffb020;
-          --red: #ff6b5e;
-          --green: #3ecf9a;
-          --gold: #ffc93c;
-          --chip: #3a2c1f;
-          --shadow: 0 2px 12px rgba(0, 0, 0, .45);
-          --tab-bg: rgba(23, 19, 16, .94);
+          --bg: #0c0c1d;
+          --surface: #16162e;
+          --surface-2: #1f1f3d;
+          --ink: #f4f2ff;
+          --ink-soft: #a9a6cf;
+          --line: #34345e;
+          --accent: #ff2e88;
+          --accent-ink: #ffffff;
+          --accent-soft: rgba(255, 46, 136, .14);
+          --amber: #ffd60a;
+          --red: #ff4d5e;
+          --green: #2ee6a8;
+          --gold: #ffd60a;
+          --chip: #23234a;
+          --neon-cyan: #22d3ee;
+          --shadow: 0 6px 24px rgba(0, 0, 0, .5);
+          --tab-bg: rgba(12, 12, 29, .92);
         }
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
       body {
         margin: 0;
-        background: var(--bg);
+        background:
+          radial-gradient(620px 320px at 12% -60px, rgba(255, 46, 136, .22), transparent 70%),
+          radial-gradient(720px 360px at 92% -40px, rgba(34, 211, 238, .18), transparent 70%),
+          radial-gradient(500px 300px at 50% 108%, rgba(57, 255, 136, .07), transparent 70%),
+          var(--bg);
+        background-attachment: fixed;
         color: var(--ink);
         font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", sans-serif;
         font-weight: 500;
@@ -86,19 +95,20 @@
       /* ---------- start / join screens ---------- */
       .start-hero { padding: 34px 4px 8px; text-align: center; position: relative; overflow: hidden; }
       .start-hero .beer { font-size: 52px; line-height: 1; filter: drop-shadow(0 0 14px rgba(255, 205, 80, .8)); }
-      .star { position: absolute; color: #f5b921; pointer-events: none; text-shadow: 0 0 6px rgba(245, 185, 33, .85); animation: twinkle 1.6s ease-in-out infinite alternate; }
-      .start-hero h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; letter-spacing: .02em; }
+      .star { position: absolute; color: #ffd60a; pointer-events: none; text-shadow: 0 0 8px rgba(255, 214, 10, .95), 0 0 16px rgba(255, 214, 10, .5); animation: twinkle 1.6s ease-in-out infinite alternate; }
+      .start-hero h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; letter-spacing: .02em; color: #fff; text-shadow: 0 0 6px rgba(34, 211, 238, .95), 0 0 18px rgba(34, 211, 238, .55), 0 0 36px rgba(255, 46, 136, .5); }
       .start-hero p { color: var(--ink-soft); margin: 0 auto; max-width: 30em; font-size: 15px; }
       .card {
         background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
-        box-shadow: var(--shadow); padding: 20px; margin-top: 18px;
+        box-shadow: 0 0 18px rgba(88, 80, 236, .13), var(--shadow); padding: 20px; margin-top: 18px;
       }
-      .card h2 { font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+      .card h2 { font-size: 19px; font-weight: 800; margin: 0 0 6px; text-shadow: 0 0 12px rgba(34, 211, 238, .35); }
       .card p.desc { color: var(--ink-soft); font-size: 14px; margin: 0 0 14px; }
       .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         border: none; border-radius: 999px; padding: 10px 22px; font-weight: 800;
-        background: var(--accent); color: var(--accent-ink); font-size: 16px; min-height: 48px;
+        background: linear-gradient(90deg, #ff2e88, #ff7a1a); color: var(--accent-ink); font-size: 16px; min-height: 48px;
+        box-shadow: 0 0 16px rgba(255, 46, 136, .45);
       }
       .btn:active { transform: scale(.97); }
       .btn.sub { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
@@ -241,8 +251,8 @@
       .m-sub { font-size: 12.5px; color: var(--ink-soft); }
       .badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--chip); color: var(--accent); }
       .badge.nonalc { background: var(--surface-2); color: var(--green); }
-      .badge.gm { background: #e3f0ff; color: #1565c0; }
-      .badge.gf { background: #ffe3ec; color: #c2185b; }
+      .badge.gm { background: rgba(34, 211, 238, .16); color: #67e8f9; }
+      .badge.gf { background: rgba(255, 46, 136, .16); color: #fda4af; }
       .m-count { margin-left: auto; text-align: right; flex: none; }
       .m-count .num { font-size: 30px; font-weight: 800; line-height: 1; color: var(--accent); }
       .m-count .unit { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -292,7 +302,7 @@
       .kanpai-fab {
         position: fixed; right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 45;
         width: 80px; height: 80px; border-radius: 50%; border: 2.5px solid var(--accent);
-        background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+        background: var(--surface); color: var(--ink); box-shadow: 0 0 18px rgba(255, 46, 136, .5);
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; cursor: pointer; padding: 4px;
       }
       .kanpai-fab .kf-emoji { font-size: 26px; line-height: 1.1; }
@@ -338,12 +348,12 @@
         background: var(--chip); border-radius: 14px; padding: 16px; text-align: center;
         font-weight: 800; font-size: 18px; min-height: 64px; display: flex; align-items: center; justify-content: center;
       }
-      .card-face { background: linear-gradient(160deg, #fff8ec, #ffe9c9); border: 2px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; }
+      .card-face { background: linear-gradient(160deg, #1d1d3f, #2a1042); border: 2px solid var(--accent); border-radius: 18px; padding: 16px; text-align: center; box-shadow: 0 0 18px rgba(255, 46, 136, .3); }
       .card-art { min-height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
       .card-art img { border-radius: 16px; }
       #nomikai-mascot { height: 120px; width: 120px; object-fit: cover; }
       #nomikai-photo { max-height: 170px; max-width: 100%; border: 3px solid #fff; box-shadow: var(--shadow); }
-      .card-badge { display: inline-block; background: #e65100; color: #fff; font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 3px 14px; margin-bottom: 8px; }
+      .card-badge { display: inline-block; background: var(--accent); color: #fff; font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 3px 14px; margin-bottom: 8px; box-shadow: 0 0 10px rgba(255, 46, 136, .55); }
       .card-main { font-size: 19px; font-weight: 800; line-height: 1.55; }
       .card-alt { margin-top: 10px; font-size: 13.5px; color: var(--ink-soft); border-top: 1px dashed var(--line); padding-top: 8px; line-height: 1.6; }
       .song-item { border-top: 1px dashed var(--line); padding: 10px 0; }
