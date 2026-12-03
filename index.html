@@ -255,6 +255,9 @@
       .chat-stamps { display: flex; gap: 6px; flex-wrap: wrap; }
       .chat-stamps button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
       .chat-empty { color: var(--ink-soft); font-size: 13px; }
+      .chat-photo { width: 100%; max-width: 260px; border-radius: 10px; display: block; margin: 4px 0 6px; }
+      .photo-award { color: var(--gold); font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+      .good-btn.on { border-color: var(--gold); color: var(--gold); }
       .drink-radial .drink-opt .dc-emoji { font-size: 22px; line-height: 1; }
       .drink-radial .drink-opt.on, .drink-radial .drink-opt.hov { border-color: var(--accent); background: var(--chip); transform: translate(-50%, -50%) scale(1.18); }
       .drink-radial-center {
@@ -1150,9 +1153,12 @@ https://ksbshiba.github.io/bakunomi/
           <div class="chat-list" id="chat-list"></div>
           <div class="chat-stamps" id="chat-stamps"></div>
           <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn sub" id="btn-chat-photo" style="flex:none">📷 写真</button>
             <input type="text" id="chat-input" maxlength="100" placeholder="メッセージを書く" />
             <button class="btn" id="btn-chat-send" style="flex:none">送信</button>
           </div>
+          <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
+          <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。</p>
       </section>
@@ -1986,6 +1992,7 @@ https://ksbshiba.github.io/bakunomi/
           state.drinks = {};
           state.karaoke = {};
           state.chat = [];
+          state.photos = [];
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
@@ -2013,6 +2020,25 @@ https://ksbshiba.github.io/bakunomi/
         state.chat.push({ by: ev.by, text: String(ev.text || '').slice(0, 100), stamp: !!ev.stamp, ts: ev.ts || Date.now() });
         if (state.chat.length > 50) state.chat = state.chat.slice(-50);
         if (remote) sndNice();
+        state.seq++;
+        break;
+      }
+      case 'photo': {
+        if (!ev.id || !ev.data) break;
+        if (!state.photos) state.photos = [];
+        if (state.photos.some(function (p) { return p.id === ev.id; })) break;
+        state.photos.push({ id: ev.id, by: ev.by, data: ev.data, ts: ev.ts || Date.now(), goods: {} });
+        if (state.photos.length > 10) state.photos = state.photos.slice(-10);
+        if (remote) sndNice();
+        state.seq++;
+        break;
+      }
+      case 'photogood': {
+        var ph = (state.photos || []).filter(function (p) { return p.id === ev.photo; })[0];
+        if (ph) {
+          if (!ph.goods) ph.goods = {};
+          if (ph.goods[ev.by]) delete ph.goods[ev.by]; else ph.goods[ev.by] = 1;
+        }
         state.seq++;
         break;
       }
@@ -2242,18 +2268,40 @@ https://ksbshiba.github.io/bakunomi/
   /* Room-only light chat + stamps. Lives in shared state (latest 50),
      so late joiners can catch up; cleared when a new night starts. */
   var CHAT_STAMPS = ['🍻 乾杯！', '👏 ないすぅ！', '😂 笑', '🍺 つぎ注文しよ', '🚻 トイレ行ってくる', '📸 写真撮ろ', '⏰ 終電やばい', '🎤 歌って！'];
+  function bestPhotoId() {
+    var ps = state.photos || [];
+    var best = null, bestN = 0;
+    ps.forEach(function (p) { var n = p.goods ? Object.keys(p.goods).length : 0; if (n > bestN) { bestN = n; best = p.id; } });
+    return bestN > 0 ? best : null;
+  }
   function renderChat() {
     var list = $('chat-list');
     if (!list) return;
     var msgs = state.chat || [];
-    if (!msgs.length) {
-      list.innerHTML = '<p class="chat-empty">まだメッセージがありません。スタンプだけでも送ってみて。</p>';
+    var photos = state.photos || [];
+    if (!msgs.length && !photos.length) {
+      list.innerHTML = '<p class="chat-empty">まだメッセージがありません。スタンプや写真を送ってみて。</p>';
     } else {
-      list.innerHTML = msgs.map(function (m) {
-        return '<div class="chat-msg' + (m.stamp ? ' stamp' : '') + '"><span class="c-av" style="background:' + avatarColor(m.by) + '">' + esc((memberName(m.by) || '?').slice(0, 1)) + '</span>' +
-          '<div class="c-body"><div class="c-name">' + esc(memberName(m.by)) + '</div>' + esc(m.text) + '</div></div>';
-      }).join('');
+      var best = bestPhotoId();
+      var items = msgs.map(function (m) {
+        return { ts: m.ts || 0, html: '<div class="chat-msg' + (m.stamp ? ' stamp' : '') + '"><span class="c-av" style="background:' + avatarColor(m.by) + '">' + esc((memberName(m.by) || '?').slice(0, 1)) + '</span>' +
+          '<div class="c-body"><div class="c-name">' + esc(memberName(m.by)) + '</div>' + esc(m.text) + '</div></div>' };
+      }).concat(photos.map(function (p) {
+        var n = p.goods ? Object.keys(p.goods).length : 0;
+        var mine = p.goods && p.goods[me.id];
+        return { ts: p.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(p.by) + '">' + esc((memberName(p.by) || '?').slice(0, 1)) + '</span>' +
+          '<div class="c-body">' + (best === p.id ? '<div class="photo-award">👑 今夜のベストショット賞</div>' : '') +
+          '<div class="c-name">' + esc(memberName(p.by)) + '</div>' +
+          '<img class="chat-photo" src="' + p.data + '" alt="投稿写真">' +
+          '<button class="mini-btn good-btn' + (mine ? ' on' : '') + '" data-good="' + p.id + '">👍 グッド ' + n + '</button></div></div>' };
+      })).sort(function (a, b) { return a.ts - b.ts; });
+      list.innerHTML = items.map(function (i) { return i.html; }).join('');
       list.scrollTop = list.scrollHeight;
+      list.querySelectorAll('[data-good]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          publish({ t: 'photogood', photo: b.getAttribute('data-good'), by: me.id, ts: Date.now() });
+        });
+      });
     }
     var st = $('chat-stamps');
     if (st && !st.dataset.built) {
@@ -7104,6 +7152,8 @@ https://ksbshiba.github.io/bakunomi/
       var mvp = ids.slice().sort(function (a, b) { return drinkCount(b) - drinkCount(a); })[0];
       if (drinkCount(mvp) > 0) lines.push('🏆 一番飲んだのは ' + memberName(mvp) + ' さん（' + drinkCount(mvp) + ' 杯）');
     }
+    var bp = (state.photos || []).filter(function (p) { return p.id === bestPhotoId(); })[0];
+    if (bp) lines.push('📸 ベストショット賞：' + memberName(bp.by) + ' さん（👍 ' + (bp.goods ? Object.keys(bp.goods).length : 0) + '）');
     lines.push('みんなおつかれさま！');
     var text = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -7145,6 +7195,28 @@ https://ksbshiba.github.io/bakunomi/
   }
   $('btn-chat-send').addEventListener('click', sendChat);
   $('chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
+  $('btn-chat-photo').addEventListener('click', function () { $('chat-photo-input').click(); });
+  $('chat-photo-input').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    this.value = '';
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var max = 512;
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * scale);
+      cv.height = Math.round(img.height * scale);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var data = cv.toDataURL('image/jpeg', 0.68);
+      publish({ t: 'photo', by: me.id, id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999), data: data, ts: Date.now() });
+      toast('📷 写真を投稿しました');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('写真を読み込めませんでした'); };
+    img.src = url;
+  });
   $('btn-kanpe-open').addEventListener('click', function () {
     $('kanpe-overlay').classList.remove('hidden');
     $('kanpe-picker').classList.remove('hidden');
