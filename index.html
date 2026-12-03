@@ -1149,7 +1149,7 @@ https://ksbshiba.github.io/bakunomi/
               <option value="cups">飲んだ杯数で按分する</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field" id="warikan-gender-field">
             <label for="warikan-gender">女性の負担</label>
             <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
               <option value="none">調整なし（全員同じ）</option>
@@ -2496,8 +2496,10 @@ https://ksbshiba.github.io/bakunomi/
       rows.forEach(function (r) { r.raw = mode === 'cups' ? total * r.cups / sumCups : total / rows.length; });
       /* Optional gender adjustment: women pay half or nothing, and the
          difference is redistributed over the other members so the total
-         still matches the bill. Members who did not answer are normal. */
-      var gAdj = genderEl ? genderEl.value : 'none';
+         still matches the bill. Members who did not answer are normal.
+         The option itself is only offered on the men's side: it is
+         hidden (and ignored) unless the current user registered as male. */
+      var gAdj = (typeof me !== 'undefined' && me && me.gender === 'm' && genderEl) ? genderEl.value : 'none';
       var adjApplied = false, adjFailed = false;
       if (gAdj === 'half' || gAdj === 'free') {
         var factor = gAdj === 'free' ? 0 : 0.5;
@@ -2547,6 +2549,14 @@ https://ksbshiba.github.io/bakunomi/
     copyBtn.addEventListener('click', function () {
       copyText(lastText).then(function () { statusEl.textContent = '割り勘の結果をコピーしました。'; });
     });
+    function refreshGenderVisibility() {
+      var field = $('warikan-gender-field');
+      if (!field) return;
+      var isMale = (typeof me !== 'undefined' && me && me.gender === 'm');
+      field.style.display = isMale ? '' : 'none';
+    }
+    refreshGenderVisibility();
+    window.refreshWarikanGender = refreshGenderVisibility;
   })();
   /* Delete guard (kanji-plan safety): every "*-clear" button in the
      organizer tools gets a two-tap confirmation (first tap only arms
@@ -5691,6 +5701,7 @@ https://ksbshiba.github.io/bakunomi/
       });
       if (tab === 'history') renderSavedHistory();
       if (tab === 'game') showGameMenu();
+      if (tab === 'record' && window.refreshWarikanGender) window.refreshWarikanGender();
       window.scrollTo(0, 0);
     });
   });
