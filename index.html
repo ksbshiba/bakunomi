@@ -887,6 +887,13 @@ https://ksbshiba.github.io/bakunomi/
           <div class="mission-box" id="mission-box">まだ引いていません</div>
           <button class="btn block" id="btn-mission" style="margin-top:12px">ミッションを引く</button>
         </div>
+        <div class="game-card">
+          <h3>🃏 飲み会カード（試作版）</h3>
+          <p class="desc">市販の飲み会カードゲームの「型」を参考にした、このアプリのオリジナルカードです。引いて読み上げて、その通りに遊びます。全カードに「飲まない人ver」があるので、ノンアルでも一緒に遊べます。この端末の中だけで動きます。</p>
+          <div class="mission-box" id="nomikai-card-box">まだ引いていません</div>
+          <button class="btn block" id="btn-nomikai-card" style="margin-top:12px">カードを引く</button>
+          <p class="footer-note" id="nomikai-card-count"></p>
+        </div>
       </section>
 
       <!-- TAB: record / settings -->
@@ -1957,6 +1964,82 @@ https://ksbshiba.github.io/bakunomi/
       toast('トライアルを終了しました');
     });
     render();
+  })();
+  /* Nomikai cards (original deck for this app, modelled on the common
+     categories of commercial drinking-party card games: nominate /
+     self / everyone / chain / reflex / wordplay / confessional /
+     either-or / action / house-rule / vote / finale. Every card has a
+     non-alcohol alternative so non-drinkers play the same game.
+     Local to this device only; nothing is sent, synced, or charged. */
+  (function () {
+    var box = $('nomikai-card-box'), btn = $('btn-nomikai-card'), count = $('nomikai-card-count');
+    if (!box || !btn) return;
+    var CARDS = [
+      { c: '指名', t: '右隣の人と乾杯して、その人が一口', a: '好きな飲み物を一口' },
+      { c: '指名', t: '一番最近笑った人を指名。その人が一口', a: 'その人は笑った話を披露すればセーフ' },
+      { c: '指名', t: '次にスマホを触った人が一口', a: 'その人は次の曲を決める係になる' },
+      { c: '指名', t: '「次のおつまみを決める人」を指名。指名された人はメニューを読み上げてから一口', a: '読み上げるだけでOK' },
+      { c: '自分', t: '引いた人が一口。シンプルに乾杯！', a: '好きな飲み物を一口' },
+      { c: '自分', t: '引いた人は「今日の自分的ニュース」を言ってから一口', a: '言えたらセーフ。言えなかったら好きな飲み物を一口' },
+      { c: '全員', t: 'メガネをかけている人、全員一口', a: '好きな飲み物を一口' },
+      { c: '全員', t: '誕生日が今日に一番近い人を祝って、全員で乾杯', a: 'ノンアルでも乾杯に参加' },
+      { c: '全員', t: '全員で乾杯。ただしグラスは左手で持つ。右手で持った人が一口', a: '好きな飲み物でOK' },
+      { c: '連鎖', t: '引いた人が一口飲んだら、左隣も一口。連鎖は3人まで', a: '飲み物はなんでもOK' },
+      { c: '連鎖', t: '全員で「せーの」で指を1〜5本立てる。引いた人と同じ本数の人も一口', a: '外れた人は拍手' },
+      { c: '反射', t: 'お題は「国の名前」で山手線ゲーム。詰まった人が一口', a: '詰まった人は好きな飲み物を一口' },
+      { c: '反射', t: '引いた人が動物の名前を言う。両隣はその鳴き声を即マネ。遅れた人が一口', a: '遅れた人は好きな飲み物を一口' },
+      { c: '反射', t: '全員で拍手2回。3回目だけ引いた人の両隣が叩く。間違えた人が一口', a: '間違えた人は一発ギャグ' },
+      { c: '言葉遊び', t: '「〜と言えば」の連想ゲームを時計回りに。3秒詰まった人が一口', a: '詰まった人は好きな飲み物を一口' },
+      { c: '言葉遊び', t: '引いた人から時計回りに早口言葉に挑戦。噛んだ人が一口', a: '噛んだ人は好きな飲み物を一口' },
+      { c: '暴露・質問', t: '引いた人は「最近の小さな失敗」を1つ暴露。言いたくない場合は一口', a: '暴露するか、好きな飲み物を一口' },
+      { c: '暴露・質問', t: '全員に質問「学生時代の部活は？」。答えたくない人だけ一口', a: 'パスは好きな飲み物一口でOK' },
+      { c: '暴露・質問', t: '全員で「今年買ってよかったもの」を1つずつ言う。言えない人が一口', a: 'パスは好きな飲み物一口でOK' },
+      { c: '二択', t: '二択：「カラオケで1曲歌う」か「一口飲む」', a: '歌うか、好きな飲み物を一口' },
+      { c: '二択', t: '二択：「右隣の人のいいところを言う」か「一口飲む」', a: '言うか、好きな飲み物を一口' },
+      { c: 'アクション', t: '引いた人は次の乾杯の音頭を取る', a: 'ノンアルでも音頭はそのまま実行' },
+      { c: 'アクション', t: '全員で30秒だけ無言チャレンジ。最初に喋った人が一口', a: '喋った人は好きな飲み物を一口' },
+      { c: 'ルール追加', t: 'ルール追加：次のカードが出るまで「乾杯」の言葉は禁止。言った人が一口', a: '言った人は好きな飲み物を一口' },
+      { c: 'ルール追加', t: 'ルール追加：次のカードまで、名前を呼ぶときは「さん」付け必須。忘れた人が一口', a: '忘れた人は好きな飲み物を一口' },
+      { c: '投票', t: '投票：「この中で一番、明日の朝に強そうな人」は誰？最多票の人が一口', a: '最多票の人は好きな飲み物を一口' },
+      { c: '投票', t: '投票：「一番、旅行の計画を立てるのが上手そうな人」は誰？最多票の人が一口', a: '最多票の人は好きな飲み物を一口' },
+      { c: 'フィナーレ', t: '次の「乾杯カウンター」を押したとき、全員で一口', a: '全員、好きな飲み物で乾杯' },
+      { c: 'フィナーレ', t: '全員の今日のMVPを1人ずつ言って、最後に全員で乾杯', a: 'ノンアル参加OK。そのまま実行' },
+      { c: '全員', t: '今日いちばん歩いた自信がある人から一口', a: 'その人は歩数自慢をしてOK' }
+    ];
+    var deck = [], idx = 0;
+    function shuffle() {
+      deck = CARDS.slice();
+      for (var i = deck.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+      }
+      idx = 0;
+    }
+    shuffle();
+    function renderCount() {
+      if (count) count.textContent = '引いた枚数：' + idx + ' / ' + deck.length + '枚（この端末だけの試作版です）';
+    }
+    renderCount();
+    btn.addEventListener('click', function () {
+      if (idx >= deck.length) {
+        shuffle();
+        box.textContent = 'デッキを一周しました。シャッフルしてもう1周どうぞ！';
+        renderCount();
+        return;
+      }
+      var card = deck[idx]; idx++;
+      box.innerHTML = '';
+      var badge = document.createElement('div');
+      badge.style.cssText = 'font-size:12.5px;font-weight:800;color:var(--accent,#e65100);margin-bottom:6px';
+      badge.textContent = '【' + card.c + '系】';
+      var main = document.createElement('div');
+      main.textContent = card.t;
+      var alt = document.createElement('div');
+      alt.style.cssText = 'font-size:13.5px;color:var(--ink-soft);margin-top:8px';
+      alt.textContent = '飲まない人ver：' + card.a;
+      box.appendChild(badge); box.appendChild(main); box.appendChild(alt);
+      renderCount();
+    });
   })();
   /* Memory maker (kanji-plan prototype): combines photos taken at the
      party with this device's latest saved session record (shop, date,
