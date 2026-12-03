@@ -346,6 +346,11 @@
       .card-badge { display: inline-block; background: #e65100; color: #fff; font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 3px 14px; margin-bottom: 8px; }
       .card-main { font-size: 19px; font-weight: 800; line-height: 1.55; }
       .card-alt { margin-top: 10px; font-size: 13.5px; color: var(--ink-soft); border-top: 1px dashed var(--line); padding-top: 8px; line-height: 1.6; }
+      .song-item { border-top: 1px dashed var(--line); padding: 10px 0; }
+      .song-item:first-of-type { border-top: none; padding-top: 2px; }
+      .song-name { font-weight: 800; font-size: 15px; }
+      .song-artist { color: var(--ink-soft); font-size: 12.5px; font-weight: 400; }
+      .song-call { font-size: 13.5px; margin-top: 3px; line-height: 1.65; }
 
       /* ---------- history / settings ---------- */
       .hist-member { border-top: 1px dashed var(--line); padding: 12px 0; }
@@ -1156,6 +1161,47 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-karaoke-add">点数を記録する</button>
           <div id="karaoke-list" style="margin-top:12px"></div>
           <button class="btn sub block" id="karaoke-clear" style="margin-top:10px">採点記録を全部消す</button>
+          <h4>🍻 飲み曲リスト（掛け声つき）</h4>
+          <p class="desc">飲み会で鉄板の盛り上がり曲と、掛け声を入れる場所の目安です。</p>
+          <div class="song-item">
+            <div class="song-name">ultra soul <span class="song-artist">／ B'z</span></div>
+            <div class="song-call">📣 サビの「ウルトラソウル！」の直後に全員で「ハイ！」。終盤の伸ばすところは一緒に声を張ると一体感MAX。切り札に温存がおすすめ。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">学園天国 <span class="song-artist">／ フィンガー5</span></div>
+            <div class="song-call">📣 間奏とサビの合いの手「ヘイ！ヘイ！」が名物。歌う人を指さしながら入れると盛り上がる。手拍子は終始OK。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">女々しくて <span class="song-artist">／ ゴールデンボンバー</span></div>
+            <div class="song-call">📣 サビはエアギター・エアドラムで参加する曲。掛け声より振りのマネが正解。間奏明けの決めポーズに合わせて拍手。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">U.S.A. <span class="song-artist">／ DA PUMP</span></div>
+            <div class="song-call">📣 サビの「カーモンベイビーアメリカ」は全員で歌うところ。振り付けも簡単なので、立って踊れる人はぜひ。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">PERFECT HUMAN <span class="song-artist">／ RADIO FISH</span></div>
+            <div class="song-call">📣 「I'm a perfect human」のコールは全員で。サビ前で静かになってから決めると気持ちいい。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">め組のひと <span class="song-artist">／ RATS &amp; STAR</span></div>
+            <div class="song-call">📣 サビは全員で振り付け＆手拍子（2拍・4拍）。タオルがあれば回すとさらに祭り感。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">小さな恋のうた <span class="song-artist">／ MONGOL800</span></div>
+            <div class="song-call">📣 掛け声より合唱の曲。サビは全員で歌う。大人数の後半戦に鉄板。</div>
+          </div>
+          <div class="song-item">
+            <div class="song-name">乾杯 <span class="song-artist">／ 長渕剛</span></div>
+            <div class="song-call">📣 締めの1曲。掛け声はなしで、グラス片手に全員で合唱して終わるのが粋。</div>
+          </div>
+          <h4>📣 掛け声のコツ</h4>
+          <ul class="rules">
+            <li>手拍子は「2拍・4拍」（裏拍）で叩くと一体感が出る。</li>
+            <li>コールの入れどころは、サビの頭・間奏明け・曲の決めフレーズの直後。</li>
+            <li>歌っている人の声を消さない音量で。本人が気持ちよく歌えるのが最優先。</li>
+            <li>掛け声が分からない曲は、手拍子だけでも十分参加になる。</li>
+          </ul>
           <h4>🎵 カラオケの遊び方いろいろ</h4>
           <ul class="rules">
             <li><b>採点対決</b>：全員1曲ずつ歌って、最低点の人が一杯（飲まない人は一発芸や次の曲の罰ゲーム）。</li>
@@ -1163,6 +1209,15 @@ https://ksbshiba.github.io/bakunomi/
             <li><b>縛りプレイ</b>：90年代縛り、アニソン縛り、デュエット縛りなど、テーマを決めて回す。</li>
             <li><b>デュエット指名</b>：歌う人が次のデュエット相手を指名してつないでいく。</li>
             <li><b>ラストは全員合唱</b>：締めの1曲は全員で歌える定番曲で終わるとキレイ。</li>
+          </ul>
+          <h4>📜 カラオケのルール＆マナー</h4>
+          <ul class="rules">
+            <li>1人1曲ずつ順番に回す。予約の入れすぎ（自分の曲を何曲も先に入れる）は控える。</li>
+            <li>人の曲は最後まで聞く。大声の私語やスマホいじりはNG。</li>
+            <li>デュエット参加や合いの手は、歌う本人が喜ぶ範囲で。勝手にマイクを奪わない。</li>
+            <li>マイクは独占しない。歌い終わったら次の人へ渡す。</li>
+            <li>採点バトルをする時は、罰ゲーム（最下位は一杯 or 一発芸）を先に決めておく。</li>
+            <li>撮影・録音は本人の許可を取ってから。</li>
           </ul>
         </div>
       </section>
