@@ -260,6 +260,9 @@
       .game-menu-item .gm-desc { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
       .game-menu-item .gm-arrow { color: var(--ink-soft); font-size: 20px; font-weight: 800; }
       .game-back { margin-bottom: 12px; }
+      .game-card h4 { margin: 14px 0 4px; font-size: 15px; }
+      .rules { margin: 4px 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.65; }
+      .rules li { margin-bottom: 4px; }
       .game-card h3 { margin: 0 0 4px; font-size: 17px; }
       .game-card p.desc { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 12px; }
       .kanpai-num { font-size: 54px; font-weight: 800; text-align: center; color: var(--accent); line-height: 1.1; }
@@ -978,9 +981,11 @@ https://ksbshiba.github.io/bakunomi/
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
           <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでサイコロぐるぐる。離して役勝負</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎡</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="mission"><span class="gm-ic">🎴</span><span class="gm-main"><span class="gm-name">全員ミッション</span><span class="gm-desc">引いたミッションを全員でクリアしよう</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ ルール</span><span class="gm-desc">ゼロワン／カウントアップ／クリケットの遊び方</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード ルール</span><span class="gm-desc">ナインボール／エイトボールの遊び方</span></span><span class="gm-arrow">›</span></button>
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
@@ -994,7 +999,7 @@ https://ksbshiba.github.io/bakunomi/
           <ul class="feed" id="chinchiro-feed"></ul>
         </div>
         <div class="game-card" data-game="roulette">
-          <h3>🎯 指名ルーレット</h3>
+          <h3>🎡 指名ルーレット</h3>
           <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。全員の画面に結果が出ます。</p>
           <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
           <button class="btn block" id="btn-roulette">ルーレットを回す</button>
@@ -1012,6 +1017,58 @@ https://ksbshiba.github.io/bakunomi/
           <div class="mission-box" id="nomikai-card-box">まだ引いていません</div>
           <button class="btn block" id="btn-nomikai-card" style="margin-top:12px">カードを引く</button>
           <p class="footer-note" id="nomikai-card-count"></p>
+        </div>
+        <div class="game-card" data-game="darts">
+          <h3>🎯 ダーツ ルール</h3>
+          <p class="desc">バーの電子ダーツ（ソフトダーツ）の基本ルールです。細かい設定はお店の台に合わせてね。</p>
+          <h4>共通の基本</h4>
+          <ul class="rules">
+            <li>1ラウンド＝3本投げて交代。刺さった数字×エリアの倍率が点数（シングル×1、ダブル（外側の細い輪）×2、トリプル（内側の細い輪）×3）。</li>
+            <li>中心のブルは、内側が50点・外側が25点。台の設定によっては両方50点（ファットブル）のことも。</li>
+            <li>投げる人の前や横に立たない。抜くときは一言声をかける。</li>
+          </ul>
+          <h4>カウントアップ（初心者向け）</h4>
+          <ul class="rules">
+            <li>8ラウンド投げて、合計点が高い人の勝ち。まずはこれで慣れるのがおすすめ。</li>
+          </ul>
+          <h4>ゼロワン（301／501／701）</h4>
+          <ul class="rules">
+            <li>持ち点（501など）から引いていって、ちょうど0にした人の勝ち。</li>
+            <li>0を超えたら「バースト」で、そのラウンドは無効（点数はラウンド開始前に戻る）。</li>
+            <li>残り少なくなったら、ぴったり止められる数字を狙うのがコツ。</li>
+          </ul>
+          <h4>クリケット</h4>
+          <ul class="rules">
+            <li>使う数字は15〜20とブルだけ。同じ数字に3回当てると「オープン」。</li>
+            <li>オープンした数字に当てると得点が入る（相手がその数字を3回当てて「クローズ」するまで）。</li>
+            <li>全部の数字をクローズして、点数でも勝っていると勝ち。</li>
+          </ul>
+        </div>
+        <div class="game-card" data-game="billiards">
+          <h3>🎱 ビリヤード ルール</h3>
+          <p class="desc">居酒屋・バーの台で定番の2つの遊び方です。細かいルールはその場のメンバーで決めてOK。</p>
+          <h4>共通の基本</h4>
+          <ul class="rules">
+            <li>手球（白い球）をキューで撞いて、的球をポケット（穴）に入れる。</li>
+            <li>手球がポケットに落ちたらファウル（スクラッチ）。相手の番になる。</li>
+            <li>台に寄りかかって撞かない。他の人の番は静かに見守る。</li>
+          </ul>
+          <h4>ナインボール（日本の定番）</h4>
+          <ul class="rules">
+            <li>1〜9番の球を使う。手球は必ず「一番小さい番号の球」に先に当てる。</li>
+            <li>その勢いでどの球が落ちてもOK。的球が落ちれば続けて撞ける。</li>
+            <li>最後に9番を落とした人の勝ち。ファウル3回連続で負け（身内の遊びでは省略も多い）。</li>
+          </ul>
+          <h4>エイトボール</h4>
+          <ul class="rules">
+            <li>1〜7番（ソリッド）と9〜15番（ストライプ）の2組に分かれる。最初に落とした組が自分の球になる。</li>
+            <li>自分の球を全部入れてから、最後に8番を入れたら勝ち。</li>
+            <li>8番を途中で落としてしまうと、その場で負け。</li>
+          </ul>
+          <h4>おまけ：ローテーション</h4>
+          <ul class="rules">
+            <li>番号順に当てて、落とした球の番号がそのまま点数に。61点を先に取った人の勝ち。</li>
+          </ul>
         </div>
       </section>
 
