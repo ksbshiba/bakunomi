@@ -4986,6 +4986,7 @@ https://ksbshiba.github.io/bakunomi/
     $('profile-err').textContent = '';
     var alcBtn = $('alc-seg').querySelector('button.on');
     me = { id: uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', joinedAt: Date.now() };
+    try { localStorage.setItem('bakunomi_profile_v1', JSON.stringify({ name: me.name, alc: me.alc })); } catch (e) {}
     room = pendingRoom;
     state = freshState();
     /* register myself locally right away: my card must appear even before
@@ -5208,6 +5209,19 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-qr-open').addEventListener('click', function () {
     if (state.menu && state.menu.url) window.open(state.menu.url, '_blank', 'noopener');
   });
+
+  /* ================= remembered nickname (this device) ================= */
+  (function () {
+    try {
+      var p = JSON.parse(localStorage.getItem('bakunomi_profile_v1') || 'null');
+      if (p && p.name) {
+        $('my-name').value = p.name;
+        $('alc-seg').querySelectorAll('button').forEach(function (x) {
+          x.classList.toggle('on', (x.getAttribute('data-alc') === '1') === !!p.alc);
+        });
+      }
+    } catch (e) {}
+  })();
 
   /* ================= deep link: ?room=CODE ================= */
   (function () {
