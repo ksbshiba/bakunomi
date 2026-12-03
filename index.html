@@ -264,6 +264,7 @@
         font-weight: 800; font-size: 16px; min-height: 50px;
       }
       .plus-btn:active { transform: scale(.96); }
+      .plus-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .undo-btn, .nice-btn {
         border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px;
         font-weight: 700; min-height: 50px; padding: 0 14px; font-size: 14px;
@@ -1096,7 +1097,7 @@ https://ksbshiba.github.io/bakunomi/
           </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると、その場でドリンクを選んで記録できます。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -2085,11 +2086,27 @@ https://ksbshiba.github.io/bakunomi/
         '</div></div>';
     }).join('');
     grid.querySelectorAll('[data-drink-for]').forEach(function (b) {
+      var pressTimer = null, longPressed = false;
+      b.addEventListener('pointerdown', function () {
+        longPressed = false;
+        pressTimer = setTimeout(function () {
+          longPressed = true;
+          if (navigator.vibrate) navigator.vibrate(30);
+          openDrinkPopup(false, b, b.getAttribute('data-drink-for'));
+        }, 380);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evName) {
+        b.addEventListener(evName, function () {
+          if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        });
+      });
       b.addEventListener('click', function () {
+        if (longPressed) { longPressed = false; return; }
         var id = b.getAttribute('data-drink-for');
         publish({ t: 'drink', m: id, d: myDrink, ts: Date.now() });
         if (id === me.id) { sndDrink(); playMyVoice(); }
       });
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
     grid.querySelectorAll('[data-undo-for]').forEach(function (b) {
       b.addEventListener('click', function () { publish({ t: 'undo', m: b.getAttribute('data-undo-for') }); });
@@ -5975,6 +5992,10 @@ https://ksbshiba.github.io/bakunomi/
      long-press it: the popup appears, slide your finger onto a drink and
      release to select — like a smartphone keyboard's long-press palette. */
   var drinkPopupOpen = false, drinkSlideMode = false, drinkPressTimer = null, drinkHoverEl = null, drinkSwallowUp = false;
+  /* When the ring is opened from a member's ＋1杯 button (long-press),
+     pickerAddFor holds that member's id: choosing a drink then records
+     +1 of it for them instead of changing myDrink. */
+  var pickerAddFor = null, pickerAnchor = null;
   function setRadialCenter(d) {
     var nameEl = $('drink-radial-name'), alcEl = $('drink-radial-alc');
     if (d === '__nonalc') {
@@ -5986,16 +6007,23 @@ https://ksbshiba.github.io/bakunomi/
     if (nameEl) nameEl.textContent = d;
     if (alcEl) alcEl.textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
   }
-  function openDrinkPopup(slide) {
+  function openDrinkPopup(slide, anchorEl, addFor) {
     drinkPopupOpen = true; drinkSlideMode = !!slide;
+    pickerAddFor = addFor || null;
+    pickerAnchor = anchorEl || $('drink-current');
     var pop = $('drink-popup');
-    var rect = $('drink-current').getBoundingClientRect();
+    var rect = pickerAnchor.getBoundingClientRect();
     var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
     cx = Math.max(168, Math.min(window.innerWidth - 168, cx));
     cy = Math.max(168, Math.min(window.innerHeight - 168, cy));
     pop.style.left = cx + 'px';
     pop.style.top = cy + 'px';
     setRadialCenter(myDrink);
+    if (pickerAddFor) {
+      var nameEl = $('drink-radial-name'), alcEl = $('drink-radial-alc');
+      if (nameEl) nameEl.textContent = memberName(pickerAddFor) + ' さんに';
+      if (alcEl) alcEl.textContent = 'どのドリンクを＋1杯？';
+    }
     pop.classList.remove('hidden');
   }
   function closeDrinkPopup() {
@@ -6008,6 +6036,19 @@ https://ksbshiba.github.io/bakunomi/
     buildDrinkPicker();
     closeDrinkPopup();
     renderMemberGrid();
+  }
+  function chooseDrink(d) {
+    if (pickerAddFor) {
+      var id = pickerAddFor;
+      pickerAddFor = null;
+      closeDrinkPopup();
+      $('soft-popup').classList.add('hidden');
+      publish({ t: 'drink', m: id, d: d, ts: Date.now() });
+      if (id === me.id) { sndDrink(); playMyVoice(); }
+      toast(memberName(id) + ' さんに ' + d + ' を＋1杯しました');
+      return;
+    }
+    selectDrink(d);
   }
   function drinkOptAt(x, y) {
     var el = document.elementFromPoint(x, y);
@@ -6057,7 +6098,7 @@ https://ksbshiba.github.io/bakunomi/
     list.querySelectorAll('[data-soft]').forEach(function (b) {
       b.addEventListener('click', function () {
         $('soft-popup').classList.add('hidden');
-        selectDrink(b.getAttribute('data-soft'));
+        chooseDrink(b.getAttribute('data-soft'));
       });
     });
     $('soft-popup').classList.remove('hidden');
@@ -6138,7 +6179,7 @@ https://ksbshiba.github.io/bakunomi/
     pop.querySelectorAll('[data-drink-opt]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-drink-opt');
-        if (v === '__nonalc') openSoftPicker(); else selectDrink(v);
+        if (v === '__nonalc') openSoftPicker(); else chooseDrink(v);
       });
     });
     buildDrinkSetUI();
@@ -6170,7 +6211,7 @@ https://ksbshiba.github.io/bakunomi/
         if (opt) {
           var v = opt.getAttribute('data-drink-opt');
           if (v === '__nonalc') { closeDrinkPopup(); openSoftPicker(); }
-          else selectDrink(v);
+          else chooseDrink(v);
         } else closeDrinkPopup();
       }
     });
@@ -6183,7 +6224,7 @@ https://ksbshiba.github.io/bakunomi/
     });
     $('btn-soft-back').addEventListener('click', function () {
       $('soft-popup').classList.add('hidden');
-      openDrinkPopup(false);
+      openDrinkPopup(false, pickerAnchor, pickerAddFor);
     });
     $('btn-drinkset-reset').addEventListener('click', function () {
       drinkSet = null;
