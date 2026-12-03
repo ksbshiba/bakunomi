@@ -175,7 +175,7 @@
       }
       .tabbar button .ic { font-size: 21px; line-height: 1; }
       .tabbar button.on { color: var(--accent); }
-      .tabbar { display: grid; grid-template-columns: 1fr 1fr auto 2fr; align-items: end; }
+      .tabbar { display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: end; }
       .tabbar button.center-tab {
         width: 70px; height: 70px; min-height: 70px; border-radius: 50%;
         margin: -26px 4px 8px; padding: 8px 2px 6px; justify-content: center;
@@ -1034,6 +1034,7 @@ https://ksbshiba.github.io/bakunomi/
       <div class="app-head">
         <div class="head-row">
           <span class="room-chip" id="head-room">------</span>
+          <span class="room-chip" id="phase-chip">一次会</span>
           <span class="conn" id="conn-status"><span class="dot"></span><span id="conn-text">接続中…</span></span>
           <span class="conn" id="head-members"></span>
           <div class="head-btns">
@@ -1355,45 +1356,6 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: record / settings -->
       <section class="tab hidden" id="tab-record">
         <h2>🖼️ 思い出</h2>
-        <h3 style="margin-top:4px">🧮 割り勘</h3>
-        <div class="card" style="margin-top:0">
-          <p class="desc">お会計を今のメンバーで割ります。「飲んだ杯数で按分」は、たくさん飲んだ人が多め・飲んでない人は¥0になる割り方です。計算はこの端末の中だけです。</p>
-          <div class="field">
-            <label for="warikan-total">合計金額（円）</label>
-            <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
-          </div>
-          <div class="field">
-            <label for="warikan-mode">割り方</label>
-            <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="equal">均等に割る</option>
-              <option value="cups">飲んだ杯数で按分する</option>
-            </select>
-          </div>
-          <div class="field" id="warikan-gender-field">
-            <label for="warikan-gender">女性の負担</label>
-            <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="none">調整なし（全員同じ）</option>
-              <option value="half">女性は半額（差額は他のメンバーで按分）</option>
-              <option value="free">女性は¥0にする（抜く）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="warikan-unit">端数の単位</label>
-            <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="1">1円単位（端数なし）</option>
-              <option value="10">10円単位で切り上げ</option>
-              <option value="100" selected>100円単位で切り上げ</option>
-              <option value="500">500円単位で切り上げ</option>
-              <option value="1000">1000円単位で切り上げ</option>
-            </select>
-          </div>
-          <button class="btn block" id="btn-warikan-calc">割り勘を計算する</button>
-          <div class="err" id="warikan-err"></div>
-          <div id="warikan-result" style="margin-top:12px"></div>
-          <button class="btn sub block hidden" id="btn-warikan-copy" style="margin-top:10px">結果をコピー（LINEなどに貼れます）</button>
-          <p class="premium-status" id="warikan-status" aria-live="polite"></p>
-        </div>
-
         <h3>⭐ ないすぅフィード</h3>
         <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
 
@@ -1458,10 +1420,76 @@ https://ksbshiba.github.io/bakunomi/
         </div>
 
         <button class="btn ghost block" id="btn-leave" style="margin-top:26px">ルームを退出する</button>
-        <p class="footer-note">記録はこの端末に自動保存され、「履歴」タブからいつでも見返せます（サーバーには送られません）。参加状態はページを閉じるとリセットされます。再入場は同じルームコードで。</p>
+        <p class="footer-note">記録はこの端末に自動保存され、下の「履歴（この端末）」からいつでも見返せます（サーバーには送られません）。参加状態はページを閉じるとリセットされます。再入場は同じルームコードで。</p>
               <h3 style="margin-top:22px">📚 履歴（この端末）</h3>
         <div class="history-root"></div>
       </section>
+
+      <section class="tab hidden" id="tab-close">
+        <h2>🧾 締め</h2>
+        <div class="card">
+          <h3 style="margin-top:4px">🍶 いまの部</h3>
+          <p class="desc" id="phase-status">いまは「一次会」です。</p>
+          <p class="desc">一次会のお会計が終わったら「締める」と、その部の記録が履歴に確定保存されて、二次会は杯数ゼロから数え直します。割り勘も部ごとに分けてできます。</p>
+          <button class="btn block" id="btn-phase-next">一次会を締めて、二次会を始める</button>
+          <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
+          <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
+        </div>
+
+        <h3>📋 締めのワークフロー</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">帰る前のチェックリストです（チェックはこの端末だけに保存）。二次会案内・お礼文・忘れ物の連絡などの文面づくりは、トップ画面の「⭐ 幹事プラン（試作版）」にあります。</p>
+          <div id="close-checks"></div>
+        </div>
+
+        <h3 style="margin-top:4px">🧮 割り勘</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">お会計を今のメンバーで割ります。「飲んだ杯数で按分」は、たくさん飲んだ人が多め・飲んでない人は¥0になる割り方です。計算はこの端末の中だけです。</p>
+          <div class="field">
+            <label for="warikan-total">合計金額（円）</label>
+            <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
+          </div>
+          <div class="field">
+            <label for="warikan-mode">割り方</label>
+            <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="equal">均等に割る</option>
+              <option value="cups">飲んだ杯数で按分する</option>
+            </select>
+          </div>
+          <div class="field" id="warikan-gender-field">
+            <label for="warikan-gender">女性の負担</label>
+            <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="none">調整なし（全員同じ）</option>
+              <option value="half">女性は半額（差額は他のメンバーで按分）</option>
+              <option value="free">女性は¥0にする（抜く）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="warikan-unit">端数の単位</label>
+            <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="1">1円単位（端数なし）</option>
+              <option value="10">10円単位で切り上げ</option>
+              <option value="100" selected>100円単位で切り上げ</option>
+              <option value="500">500円単位で切り上げ</option>
+              <option value="1000">1000円単位で切り上げ</option>
+            </select>
+          </div>
+          <button class="btn block" id="btn-warikan-calc">割り勘を計算する</button>
+          <div class="err" id="warikan-err"></div>
+          <div id="warikan-result" style="margin-top:12px"></div>
+          <button class="btn sub block hidden" id="btn-warikan-copy" style="margin-top:10px">結果をコピー（LINEなどに貼れます）</button>
+          <p class="premium-status" id="warikan-status" aria-live="polite"></p>
+        </div>
+        <h3>🚃 終電・帰りメモ（全員に共有）</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">各自の終電や帰り方を書いておく共有メモです。</p>
+          <div class="field">
+            <textarea id="close-memo" rows="3" placeholder="例：ゆうだい＝福島 0:12発／たろう＝タクシーで帰る"></textarea>
+          </div>
+          <button class="btn block" id="btn-close-memo">メモを共有する</button>
+        </div>
+      </section>
+
 
       <!-- TAB: saved history (this device only) -->
       
@@ -1494,6 +1522,7 @@ https://ksbshiba.github.io/bakunomi/
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
         <button data-tab="record"><span class="ic">🖼️</span>思い出</button>
+        <button data-tab="close"><span class="ic">🧾</span>締め</button>
       </nav>
     </main>
 
@@ -1788,6 +1817,33 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'phase': {
+        var toPhase = ev.to;
+        if (!toPhase || toPhase === (state.phase || 1)) break;
+        saveHistory(true);
+        state.drinks = {};
+        state.karaoke = {};
+        state.kanpai = 0;
+        state.kvotes = {};
+        state.goal = null;
+        state.chin = null;
+        goalCelebrated = false;
+        state.phase = toPhase;
+        currentHistId = 'h-' + uid();
+        sessionStartedAt = Date.now();
+        saveHistory(false);
+        renderSavedHistory();
+        if (toPhase === 2) { toast('🍶 二次会スタート！杯数はリセットされました'); sndFanfare(); }
+        else if (toPhase === 3) { toast('🌙 お開きにしました。おつかれさま！'); }
+        else { toast('🍺 新しい飲み会をスタート！'); }
+        state.seq++;
+        break;
+      }
+      case 'closememo': {
+        state.closeMemo = String(ev.text || '').slice(0, 500);
+        state.seq++;
+        break;
+      }
       case 'undo': {
         var arr = state.drinks[ev.m];
         if (arr && arr.length) arr.pop();
@@ -1986,7 +2042,7 @@ https://ksbshiba.github.io/bakunomi/
 
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
-    renderQrMenu();
+    renderQrMenu(); renderClose();
   }
   function renderMembersHead() {
     if (!me) return;
@@ -2414,6 +2470,50 @@ https://ksbshiba.github.io/bakunomi/
     }
   }
 
+  /* ================= closing (phase) tab =================
+     A party runs in phases: 1 = 一次会, 2 = 二次会, 3 = お開き済み.
+     Closing a phase archives the current session record to this
+     device's history and restarts the cup counts for the next phase,
+     so the bill (warikan) can be split per phase. */
+  var CLOSE_STEPS = ['割り勘をして集金した', '二次会の店と案内を決めた', '終電・帰り方を確認した', '忘れ物がないか確認した', 'お礼文を送った', '写真・動画を共有した'];
+  function phaseName(p) { return p === 2 ? '二次会' : p === 3 ? 'お開き済み' : '一次会'; }
+  function renderClose() {
+    var chip = $('phase-chip');
+    if (chip) chip.textContent = phaseName(state.phase || 1);
+    var st = $('phase-status');
+    if (!st) return;
+    var p = state.phase || 1;
+    st.innerHTML = 'いまは「<b>' + phaseName(p) + '</b>」です。';
+    $('btn-phase-next').classList.toggle('hidden', p !== 1);
+    $('btn-phase-finish').classList.toggle('hidden', p === 3);
+    $('btn-phase-new').classList.toggle('hidden', p !== 3);
+    var memo = $('close-memo');
+    if (memo && document.activeElement !== memo) memo.value = state.closeMemo || '';
+    renderCloseChecks();
+  }
+  function renderCloseChecks() {
+    var box = $('close-checks');
+    if (!box) return;
+    var all = {};
+    try { all = JSON.parse(localStorage.getItem('bakunomi_close_checks_v1') || '{}'); } catch (e) {}
+    var key = currentHistId || 'none';
+    var checks = all[key] || [];
+    box.innerHTML = CLOSE_STEPS.map(function (s, i) {
+      return '<label class="voice-row" style="cursor:pointer"><span>' + (i + 1) + '. ' + esc(s) + '</span>' +
+        '<input type="checkbox" data-close-check="' + i + '"' + (checks[i] ? ' checked' : '') + ' style="width:20px;height:20px;flex:none"></label>';
+    }).join('');
+    box.querySelectorAll('[data-close-check]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('bakunomi_close_checks_v1') || '{}'); } catch (e) {}
+        var arr = saved[key] || [];
+        arr[Number(cb.getAttribute('data-close-check'))] = cb.checked;
+        saved[key] = arr;
+        try { localStorage.setItem('bakunomi_close_checks_v1', JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  }
+
   /* ================= nomination roulette wheel =================
      A real spinning wheel: one segment per member in their avatar
      colour. The picker publishes only the winner; every client builds
@@ -2637,7 +2737,7 @@ https://ksbshiba.github.io/bakunomi/
       achieved: goalAchievedOf(state.goal, ids)
     } : null;
     return {
-      id: currentHistId, room: room, startedAt: sessionStartedAt, updatedAt: Date.now(),
+      id: currentHistId, room: room, phase: state.phase || 1, startedAt: sessionStartedAt, updatedAt: Date.now(),
       shop: state.menu ? (state.menu.name || '') : '',
       menuUrl: state.menu ? state.menu.url : '',
       kanpai: state.kanpai, goal: goal, members: members,
@@ -2810,7 +2910,7 @@ https://ksbshiba.github.io/bakunomi/
         '<p class="desc">杯数ランキング・合計・乾杯回数を1枚の画像（PNG）にして、この端末にダウンロードします。画像は端末内で生成され、外部に送信されません。</p>';
       body += '<button class="btn danger-ghost block" data-hist-del="' + esc(s.id) + '" style="margin-top:16px">この飲み会の履歴を削除</button>';
       return '<details class="hist-item" data-hid="' + esc(s.id) + '"><summary>' +
-        '<div class="hist-date">' + fmtDate(s.startedAt) + ' の飲み会</div>' +
+        '<div class="hist-date">' + fmtDate(s.startedAt) + ' の飲み会' + (s.phase === 2 ? '・二次会' : s.phase === 1 ? '・一次会' : '') + '</div>' +
         '<div class="hist-meta">' + title + '</div>' +
         '<div class="hist-meta">' + meta + '</div>' +
         '<div class="hist-meta">タップで詳細 ▾</div></summary>' +
@@ -6487,13 +6587,14 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () {
       var tab = b.getAttribute('data-tab');
       $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['drink', 'rank', 'game', 'record'].forEach(function (t) {
+      ['drink', 'rank', 'game', 'record', 'close'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'game') showGameMenu();
-      if (tab === 'record') {
-        renderSavedHistory();
+      if (tab === 'record') renderSavedHistory();
+      if (tab === 'close') {
         if (window.refreshWarikanGender) window.refreshWarikanGender();
+        renderClose();
       }
       window.scrollTo(0, 0);
     });
@@ -6689,6 +6790,23 @@ https://ksbshiba.github.io/bakunomi/
   });
   window.addEventListener('pointerup', stopChinchiroSpin);
   window.addEventListener('pointercancel', stopChinchiroSpin);
+  $('btn-phase-next').addEventListener('click', function () {
+    if (confirm('一次会を締めますか？一次会の記録が確定保存され、二次会が杯数ゼロから始まります。')) {
+      publish({ t: 'phase', by: me.id, to: 2, ts: Date.now() });
+    }
+  });
+  $('btn-phase-finish').addEventListener('click', function () {
+    if (confirm('今日はこれでお開きにしますか？今の部の記録が確定保存されます。')) {
+      publish({ t: 'phase', by: me.id, to: 3, ts: Date.now() });
+    }
+  });
+  $('btn-phase-new').addEventListener('click', function () {
+    publish({ t: 'phase', by: me.id, to: 1, ts: Date.now() });
+  });
+  $('btn-close-memo').addEventListener('click', function () {
+    publish({ t: 'closememo', by: me.id, text: $('close-memo').value, ts: Date.now() });
+    toast('終電・帰りメモを共有しました');
+  });
   $('btn-roulette').addEventListener('click', function () {
     if (wheelSpinning) return;
     var ids = memberIdsSorted();
