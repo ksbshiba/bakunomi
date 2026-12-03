@@ -169,16 +169,31 @@
       section.tab h3 { font-size: 16px; font-weight: 800; margin: 22px 0 10px; }
 
       /* ---------- drink counter ---------- */
-      .drink-picker { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 2px 12px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-      .drink-picker::-webkit-scrollbar { display: none; }
-      .drink-card {
-        scroll-snap-align: center; flex: 0 0 34%; min-width: 106px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-        padding: 14px 6px 12px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+      .drink-select { position: relative; margin-bottom: 14px; }
+      .drink-current {
+        width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+        border-radius: 16px; border: 2px solid var(--accent); background: var(--chip); color: var(--ink);
+        cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; text-align: left;
       }
-      .drink-card .dc-emoji { font-size: 40px; line-height: 1.15; }
-      .drink-card .dc-name { font-weight: 800; font-size: 15px; }
-      .drink-card .dc-alc { font-size: 11px; color: var(--ink-soft); }
-      .drink-card.on { border-color: var(--accent); background: var(--chip); transform: scale(1.05); }
+      .drink-current .dc-emoji { font-size: 38px; line-height: 1.1; }
+      .drink-current .dc-main { display: flex; flex-direction: column; }
+      .drink-current .dc-main > span:first-child { font-weight: 800; font-size: 17px; }
+      .drink-current .dc-alc { font-size: 11.5px; color: var(--ink-soft); }
+      .drink-current .dc-hint { margin-left: auto; font-size: 11.5px; color: var(--accent); font-weight: 800; white-space: nowrap; }
+      .drink-popup {
+        position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 30;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+        padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      }
+      .drink-popup.hidden { display: none; }
+      .drink-opt {
+        display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 4px 8px;
+        border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+      }
+      .drink-opt .dc-emoji { font-size: 30px; line-height: 1.1; }
+      .drink-opt .dc-name { font-weight: 800; font-size: 13px; }
+      .drink-opt .dc-alc { font-size: 10px; color: var(--ink-soft); }
+      .drink-opt.on, .drink-opt.hov { border-color: var(--accent); background: var(--chip); }
       .alc-row { margin: 10px 0 2px; }
       .alc-label { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
       .alc-meter { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 4px; }
@@ -891,8 +906,14 @@ https://ksbshiba.github.io/bakunomi/
           </div>
           <div class="err" id="qr-err"></div>
         </div>
-        <div class="drink-picker" id="drink-picker"></div>
-        <p class="desc" style="text-align:center;margin:0 0 12px">◀ フリックでドリンクを選べます ▶</p>
+        <div class="drink-select">
+          <button id="drink-current" class="drink-current" aria-label="ドリンクを選ぶ">
+            <span class="dc-emoji" id="drink-current-emoji">🍺</span>
+            <span class="dc-main"><span id="drink-current-name">ビール</span><span class="dc-alc" id="drink-current-alc">純アルコール約14g</span></span>
+            <span class="dc-hint">長押しで変更</span>
+          </button>
+          <div id="drink-popup" class="drink-popup hidden"></div>
+        </div>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
       </section>
@@ -5091,58 +5112,83 @@ https://ksbshiba.github.io/bakunomi/
     show('screen-start');
   });
 
-  /* ================= drink picker (flick carousel) ================= */
-  var pickerProgrammaticUntil = 0;
-  function centerPicker(box, animate) {
-    var sel = box.querySelector('.drink-card.on');
-    if (!sel) return;
-    pickerProgrammaticUntil = Date.now() + 350;
-    box.scrollTo({ left: sel.offsetLeft - (box.clientWidth - sel.offsetWidth) / 2, behavior: animate ? 'smooth' : 'auto' });
+  /* ================= drink picker (long-press popup, keyboard-style) =================
+     Tap the current-drink button to open the popup and tap a drink, or
+     long-press it: the popup appears, slide your finger onto a drink and
+     release to select — like a smartphone keyboard's long-press palette. */
+  var drinkPopupOpen = false, drinkSlideMode = false, drinkPressTimer = null, drinkHoverEl = null, drinkSwallowUp = false;
+  function openDrinkPopup(slide) {
+    drinkPopupOpen = true; drinkSlideMode = !!slide;
+    $('drink-popup').classList.remove('hidden');
+  }
+  function closeDrinkPopup() {
+    drinkPopupOpen = false; drinkSlideMode = false;
+    $('drink-popup').classList.add('hidden');
+    if (drinkHoverEl) { drinkHoverEl.classList.remove('hov'); drinkHoverEl = null; }
+  }
+  function selectDrink(d) {
+    myDrink = d;
+    buildDrinkPicker();
+    closeDrinkPopup();
+    renderMemberGrid();
+  }
+  function drinkOptAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    return el && el.closest ? el.closest('[data-drink-opt]') : null;
   }
   function buildDrinkPicker() {
     var all = DRINKS_ALC.concat(DRINKS_SOFT);
     if (all.indexOf(myDrink) < 0) myDrink = all[0];
-    var box = $('drink-picker');
-    box.innerHTML = all.map(function (d) {
-      var meta = DRINK_META[d] || { e: '🥤', g: 0 };
-      return '<button class="drink-card' + (d === myDrink ? ' on' : '') + '" data-drink="' + esc(d) + '">' +
-        '<span class="dc-emoji">' + meta.e + '</span>' +
+    var meta = DRINK_META[myDrink] || { e: '🥤', g: 0 };
+    $('drink-current-emoji').textContent = meta.e;
+    $('drink-current-name').textContent = myDrink;
+    $('drink-current-alc').textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
+    var pop = $('drink-popup');
+    pop.innerHTML = all.map(function (d) {
+      var m = DRINK_META[d] || { e: '🥤', g: 0 };
+      return '<button class="drink-opt' + (d === myDrink ? ' on' : '') + '" data-drink-opt="' + esc(d) + '">' +
+        '<span class="dc-emoji">' + m.e + '</span>' +
         '<span class="dc-name">' + esc(d) + '</span>' +
-        '<span class="dc-alc">' + (meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル') + '</span></button>';
+        '<span class="dc-alc">' + (m.g ? '約' + m.g + 'g' : 'ノンアル') + '</span></button>';
     }).join('');
-    box.querySelectorAll('[data-drink]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        myDrink = b.getAttribute('data-drink');
-        box.querySelectorAll('.drink-card').forEach(function (x) { x.classList.toggle('on', x === b); });
-        centerPicker(box, true);
-        renderMemberGrid();
-      });
+    pop.querySelectorAll('[data-drink-opt]').forEach(function (b) {
+      b.addEventListener('click', function () { selectDrink(b.getAttribute('data-drink-opt')); });
     });
-    if (!box.dataset.scrollBound) {
-      box.dataset.scrollBound = '1';
-      var scrollTimer = null;
-      box.addEventListener('scroll', function () {
-        if (Date.now() < pickerProgrammaticUntil) return;
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(function () {
-          if (Date.now() < pickerProgrammaticUntil) return;
-          var center = box.scrollLeft + box.clientWidth / 2;
-          var best = null, bestDist = Infinity;
-          box.querySelectorAll('.drink-card').forEach(function (c) {
-            var dist = Math.abs(c.offsetLeft + c.offsetWidth / 2 - center);
-            if (dist < bestDist) { bestDist = dist; best = c; }
-          });
-          if (best && best.getAttribute('data-drink') !== myDrink) {
-            myDrink = best.getAttribute('data-drink');
-            box.querySelectorAll('.drink-card').forEach(function (x) { x.classList.toggle('on', x === best); });
-            renderMemberGrid();
-          }
-        }, 120);
-      });
-    }
-    centerPicker(box, false);
-    setTimeout(function () { centerPicker(box, false); }, 60);
   }
+  (function wireDrinkPicker() {
+    var btn = $('drink-current');
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    btn.addEventListener('pointerdown', function () {
+      if (drinkPopupOpen) { closeDrinkPopup(); drinkSwallowUp = true; return; }
+      drinkPressTimer = setTimeout(function () { drinkPressTimer = null; openDrinkPopup(true); }, 300);
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drinkSlideMode) return;
+      var opt = drinkOptAt(e.clientX, e.clientY);
+      if (drinkHoverEl && drinkHoverEl !== opt) drinkHoverEl.classList.remove('hov');
+      drinkHoverEl = opt;
+      if (opt) opt.classList.add('hov');
+    });
+    window.addEventListener('pointerup', function (e) {
+      if (drinkSwallowUp) { drinkSwallowUp = false; return; }
+      if (drinkPressTimer) {
+        clearTimeout(drinkPressTimer); drinkPressTimer = null;
+        if (!drinkPopupOpen) openDrinkPopup(false);
+        return;
+      }
+      if (drinkSlideMode) {
+        var opt = drinkOptAt(e.clientX, e.clientY);
+        if (opt) selectDrink(opt.getAttribute('data-drink-opt')); else closeDrinkPopup();
+      }
+    });
+    window.addEventListener('pointerdown', function (e) {
+      if (drinkPopupOpen && !drinkSlideMode && !e.target.closest('.drink-select')) closeDrinkPopup();
+    });
+    window.addEventListener('pointercancel', function () {
+      if (drinkPressTimer) { clearTimeout(drinkPressTimer); drinkPressTimer = null; }
+      if (drinkSlideMode) closeDrinkPopup();
+    });
+  })();
 
   /* ================= QR menu scanner (drink tab) =================
      Reads the shop's QR code with the device camera (jsQR, loaded
