@@ -223,6 +223,8 @@
       }
       .soft-item .dc-emoji { font-size: 22px; }
       .drinkset-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .drinkset-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .drinkset-chip .chip-del { margin-left: 7px; font-weight: 800; color: var(--red); }
       .drinkset-chip {
         border: 2px solid var(--line); background: var(--surface); color: var(--ink-soft);
         border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 13.5px; cursor: pointer;
@@ -1033,10 +1035,43 @@ https://ksbshiba.github.io/bakunomi/
           </div>
         </div>
         <div class="card" style="margin-top:14px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">⚙️ 自分のドリンクセット</h3>
-          <p class="desc">円形メニューに出すお酒を選べます（この端末だけに保存）。ノンアルは「🥤 ノンアル」1つにまとまっていて、選ぶときに中身が出ます。</p>
-          <div class="drinkset-chips" id="drinkset-chips"></div>
-          <button class="btn sub block" id="btn-drinkset-reset" style="margin-top:10px">初期状態に戻す</button>
+          <div class="drinkset-head">
+            <h3 style="font-size:16px;font-weight:800;margin:0">⚙️ 自分のドリンクセット</h3>
+            <button class="btn sub" id="btn-drinkset-toggle" style="min-height:40px;padding:6px 18px">編集</button>
+          </div>
+          <p class="desc" id="drinkset-summary" style="margin:6px 0 0"></p>
+          <div id="drinkset-body" class="hidden">
+            <p class="desc">円形メニューに出すお酒を選べます（この端末だけに保存）。ノンアルは「🥤 ノンアル」1つにまとまっていて、選ぶときに中身が出ます。</p>
+            <div class="drinkset-chips" id="drinkset-chips"></div>
+            <h4 style="margin:16px 0 6px;font-size:14.5px">➕ カスタムドリンクを追加</h4>
+            <div class="field">
+              <label for="custom-name">名前（10文字まで）</label>
+              <input type="text" id="custom-name" maxlength="10" placeholder="例：翠ジンソーダ" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label>絵文字</label>
+              <div class="seg" id="custom-emoji-seg">
+                <button type="button" data-e="🍺" class="on">🍺</button>
+                <button type="button" data-e="🥃">🥃</button>
+                <button type="button" data-e="🍷">🍷</button>
+                <button type="button" data-e="🍸">🍸</button>
+                <button type="button" data-e="🍹">🍹</button>
+                <button type="button" data-e="🍶">🍶</button>
+                <button type="button" data-e="🧉">🧉</button>
+                <button type="button" data-e="🥤">🥤</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>種類</label>
+              <div class="seg" id="custom-alc-seg">
+                <button type="button" data-ca="1" class="on">🍺 お酒</button>
+                <button type="button" data-ca="0">🧃 ノンアル</button>
+              </div>
+            </div>
+            <button class="btn block" id="btn-custom-add">追加する</button>
+            <p class="desc" id="custom-status" style="margin-top:8px"></p>
+            <button class="btn sub block" id="btn-drinkset-reset" style="margin-top:10px">初期状態に戻す</button>
+          </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
@@ -5833,15 +5868,38 @@ https://ksbshiba.github.io/bakunomi/
   var DRINKSET_KEY = 'bakunomi_drinkset_v1';
   var drinkSet = null;
   try { drinkSet = JSON.parse(localStorage.getItem(DRINKSET_KEY) || 'null'); } catch (e) { drinkSet = null; }
+  /* Custom drinks (this device only): the user can add their own drink
+     names with an emoji and an alcohol / non-alcohol flag. Drinks are
+     keyed by name everywhere, so registering the name in DRINK_META is
+     enough for counting, the ring and the alcohol meter. Other devices
+     receive the name via drink events and fall back to a generic icon. */
+  var CUSTOM_KEY = 'bakunomi_custom_drinks_v1';
+  var customDrinks = [];
+  try { customDrinks = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]'); if (!Array.isArray(customDrinks)) customDrinks = []; } catch (e) { customDrinks = []; }
+  function saveCustoms() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customDrinks)); } catch (e) {} }
+  function isCustom(name) { return customDrinks.some(function (c) { return c && c.name === name; }); }
+  function registerCustoms() {
+    customDrinks.forEach(function (c) {
+      if (!c || !c.name) return;
+      if (DRINKS_ALC.indexOf(c.name) >= 0 || DRINKS_SOFT.indexOf(c.name) >= 0) return;
+      DRINK_META[c.name] = { e: c.e || '🥤', g: c.alc ? 12 : 0, custom: true };
+    });
+  }
+  function customAlcNames() { return customDrinks.filter(function (c) { return c && c.alc && DRINKS_ALC.indexOf(c.name) < 0; }).map(function (c) { return c.name; }); }
+  function customSoftNames() { return customDrinks.filter(function (c) { return c && !c.alc && DRINKS_SOFT.indexOf(c.name) < 0; }).map(function (c) { return c.name; }); }
+  function allAlc() { return DRINKS_ALC.concat(customAlcNames()); }
+  function allSoft() { return DRINKS_SOFT.concat(customSoftNames()); }
+  registerCustoms();
   function ringAlc() {
-    if (!Array.isArray(drinkSet) || !drinkSet.length) return DRINKS_ALC.slice();
-    var sel = DRINKS_ALC.filter(function (d) { return drinkSet.indexOf(d) >= 0; });
-    return sel.length >= 3 ? sel : DRINKS_ALC.slice();
+    var all = allAlc();
+    if (!Array.isArray(drinkSet) || !drinkSet.length) return all.slice();
+    var sel = all.filter(function (d) { return drinkSet.indexOf(d) >= 0; });
+    return sel.length >= 3 ? sel : all.slice();
   }
   function openSoftPicker() {
     closeDrinkPopup();
     var list = $('soft-list');
-    list.innerHTML = DRINKS_SOFT.map(function (d) {
+    list.innerHTML = allSoft().map(function (d) {
       var m = DRINK_META[d] || { e: '🥤', g: 0 };
       return '<button class="soft-item" data-soft="' + esc(d) + '"><span class="dc-emoji">' + m.e + '</span>' + esc(d) + '</button>';
     }).join('');
@@ -5853,13 +5911,32 @@ https://ksbshiba.github.io/bakunomi/
     });
     $('soft-popup').classList.remove('hidden');
   }
+  function updateDrinksetSummary() {
+    var el = $('drinkset-summary');
+    if (!el) return;
+    el.textContent = 'いまの円形メニュー：お酒' + ringAlc().length + '種＋ノンアル' + (customDrinks.length ? '（カスタム' + customDrinks.length + '種）' : '');
+  }
+  function deleteCustom(name) {
+    customDrinks = customDrinks.filter(function (c) { return !c || c.name !== name; });
+    saveCustoms();
+    delete DRINK_META[name];
+    if (Array.isArray(drinkSet)) {
+      drinkSet = drinkSet.filter(function (d) { return d !== name; });
+      try { localStorage.setItem(DRINKSET_KEY, JSON.stringify(drinkSet)); } catch (e) {}
+    }
+    if (myDrink === name) myDrink = 'ビール';
+    buildDrinkSetUI();
+    buildDrinkPicker();
+    toast('カスタム「' + name + '」を削除しました');
+  }
   function buildDrinkSetUI() {
     var box = $('drinkset-chips');
     if (!box) return;
     var sel = ringAlc();
-    box.innerHTML = DRINKS_ALC.map(function (d) {
+    box.innerHTML = allAlc().map(function (d) {
       var m = DRINK_META[d] || { e: '🥤', g: 0 };
-      return '<button class="drinkset-chip' + (sel.indexOf(d) >= 0 ? ' on' : '') + '" data-drinkset="' + esc(d) + '">' + m.e + ' ' + esc(d) + '</button>';
+      var del = isCustom(d) ? '<span class="chip-del" data-custom-del="' + esc(d) + '" title="カスタムを削除">✕</span>' : '';
+      return '<button class="drinkset-chip' + (sel.indexOf(d) >= 0 ? ' on' : '') + '" data-drinkset="' + esc(d) + '">' + m.e + ' ' + esc(d) + del + '</button>';
     }).join('');
     box.querySelectorAll('[data-drinkset]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -5877,9 +5954,16 @@ https://ksbshiba.github.io/bakunomi/
         buildDrinkPicker();
       });
     });
+    box.querySelectorAll('[data-custom-del]').forEach(function (x) {
+      x.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteCustom(x.getAttribute('data-custom-del'));
+      });
+    });
+    updateDrinksetSummary();
   }
   function buildDrinkPicker() {
-    var validAll = DRINKS_ALC.concat(DRINKS_SOFT);
+    var validAll = allAlc().concat(allSoft());
     if (validAll.indexOf(myDrink) < 0) myDrink = 'ビール';
     var meta = DRINK_META[myDrink] || { e: '🥤', g: 0 };
     $('drink-current-emoji').textContent = meta.e;
@@ -5890,7 +5974,7 @@ https://ksbshiba.github.io/bakunomi/
     var itemsHtml = items.map(function (d, i) {
       var isGroup = d === '__nonalc';
       var m = isGroup ? { e: '🥤', g: 0 } : (DRINK_META[d] || { e: '🥤', g: 0 });
-      var on = isGroup ? (DRINKS_SOFT.indexOf(myDrink) >= 0) : (d === myDrink);
+      var on = isGroup ? (allSoft().indexOf(myDrink) >= 0) : (d === myDrink);
       var ang = (-90 + i * 360 / items.length) * Math.PI / 180;
       var x = Math.round(160 + 126 * Math.cos(ang));
       var y = Math.round(160 + 126 * Math.sin(ang));
@@ -5956,6 +6040,45 @@ https://ksbshiba.github.io/bakunomi/
       buildDrinkSetUI();
       buildDrinkPicker();
       toast('ドリンクセットを初期状態に戻しました');
+    });
+    $('btn-drinkset-toggle').addEventListener('click', function () {
+      var nowHidden = $('drinkset-body').classList.toggle('hidden');
+      this.textContent = nowHidden ? '編集' : '閉じる';
+    });
+    $('custom-emoji-seg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $('custom-emoji-seg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    $('custom-alc-seg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $('custom-alc-seg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    $('btn-custom-add').addEventListener('click', function () {
+      var st = $('custom-status');
+      var name = ($('custom-name').value || '').trim().slice(0, 10);
+      if (!name) { st.textContent = '名前を入れてね'; return; }
+      if (isCustom(name)) { st.textContent = 'そのカスタムはもうあるよ'; return; }
+      if (DRINK_META[name]) { st.textContent = 'その名前は既にあるドリンクと重なってるよ'; return; }
+      var eBtn = $('custom-emoji-seg').querySelector('button.on');
+      var aBtn = $('custom-alc-seg').querySelector('button.on');
+      var c = { name: name, e: eBtn ? eBtn.getAttribute('data-e') : '🥤', alc: !aBtn || aBtn.getAttribute('data-ca') === '1' };
+      customDrinks.push(c);
+      saveCustoms();
+      registerCustoms();
+      if (c.alc) {
+        var cur = ringAlc();
+        if (cur.indexOf(name) < 0) {
+          cur.push(name);
+          drinkSet = cur;
+          try { localStorage.setItem(DRINKSET_KEY, JSON.stringify(drinkSet)); } catch (e) {}
+        }
+      }
+      $('custom-name').value = '';
+      st.textContent = '「' + name + '」を追加しました' + (c.alc ? '（円形メニューに入りました）' : '（ノンアルの中に入りました）');
+      buildDrinkSetUI();
+      buildDrinkPicker();
     });
   })();
 
