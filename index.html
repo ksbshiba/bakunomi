@@ -1139,6 +1139,7 @@ https://ksbshiba.github.io/bakunomi/
         <div class="big-code" id="share-code">------</div>
         <div class="qr-box" id="share-qr"></div>
         <div class="join-url" id="share-url"></div>
+        <button class="btn sub block" id="btn-share-copy" style="margin-top:10px">🔗 リンクをコピー</button>
         <button class="btn block" id="btn-share-close" style="margin-top:16px">閉じる</button>
       </div>
     </div>
@@ -5419,6 +5420,29 @@ https://ksbshiba.github.io/bakunomi/
     $('share-modal').classList.remove('hidden');
   }
   $('btn-share').addEventListener('click', openShare);
+  $('btn-share-copy').addEventListener('click', function () {
+    var url = joinUrl();
+    var btn = $('btn-share-copy');
+    function done() {
+      btn.textContent = '✅ コピーしました！';
+      setTimeout(function () { btn.textContent = '🔗 リンクをコピー'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(); });
+    } else { fallbackCopy(); }
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      } catch (e) { toast('コピーできませんでした。URLを長押しでコピーしてください。'); }
+    }
+  });
   $('btn-share-close').addEventListener('click', function () { $('share-modal').classList.add('hidden'); });
   $('btn-sound').addEventListener('click', function () {
     soundOn = !soundOn;
