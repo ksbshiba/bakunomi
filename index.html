@@ -233,6 +233,17 @@
       .game-card p.desc { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 12px; }
       .kanpai-num { font-size: 54px; font-weight: 800; text-align: center; color: var(--accent); line-height: 1.1; }
       .kanpai-btn { width: 100%; font-size: 19px; min-height: 58px; }
+      .kanpai-fab {
+        position: fixed; right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 45;
+        width: 80px; height: 80px; border-radius: 50%; border: 2.5px solid var(--accent);
+        background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; cursor: pointer; padding: 4px;
+      }
+      .kanpai-fab .kf-emoji { font-size: 26px; line-height: 1.1; }
+      .kanpai-fab .kf-label { font-size: 11.5px; font-weight: 800; }
+      .kanpai-fab .kf-sub { font-size: 10px; color: var(--ink-soft); font-weight: 700; }
+      .kanpai-fab.voted { background: var(--accent); color: #fff; }
+      .kanpai-fab.voted .kf-sub { color: rgba(255,255,255,.85); }
       .dice-row { display: flex; gap: 10px; justify-content: center; font-size: 56px; line-height: 1.15; min-height: 66px; }
       .dice-result { text-align: center; font-weight: 800; font-size: 18px; min-height: 1.6em; }
       .feed { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; color: var(--ink-soft); }
@@ -867,12 +878,6 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: counter -->
       <section class="tab" id="tab-drink">
         <h2>いま何を飲む？</h2>
-        <div class="game-card">
-          <h3>🍻 乾杯カウンター</h3>
-          <p class="desc">全員で乾杯した回数をカウント。誰かが押すと全員の画面で増えます。</p>
-          <div class="kanpai-num"><span id="kanpai-num">0</span><span style="font-size:20px"> 回</span></div>
-          <button class="btn kanpai-btn" id="btn-kanpai">かんぱーい！ 🍻</button>
-        </div>
         <div class="card" style="margin-bottom:14px">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📖 お店のQRメニュー</h3>
           <p class="desc">お店にあるQRコードを読み取ると、そのメニューのURLをルーム全員で保存できます。タブを閉じても、ここからいつでも開き直せます。</p>
@@ -1029,6 +1034,12 @@ https://ksbshiba.github.io/bakunomi/
         <div class="history-root"></div>
       </section>
 
+      <button id="btn-kanpai-fab" class="kanpai-fab" aria-label="乾杯したい">
+        <span class="kf-emoji">🍻</span>
+        <span class="kf-label" id="kanpai-fab-label">乾杯したい</span>
+        <span class="kf-sub" id="kanpai-fab-sub">計0回</span>
+      </button>
+
       <nav class="tabbar" id="tabbar">
         <button data-tab="drink" class="on"><span class="ic">🍺</span>のむ</button>
         <button data-tab="rank"><span class="ic">🏆</span>ランキング</button>
@@ -1181,6 +1192,7 @@ https://ksbshiba.github.io/bakunomi/
       goal: null,       // {type:'total'|'each'|'manners', target, done}
       menu: null,       // {url,name}
       kanpai: 0,
+      kvotes: {},       // id -> ts ("乾杯したい" votes; half of members triggers kanpai)
       karaoke: {},      // id -> [song]
       seq: 0
     };
@@ -1343,10 +1355,17 @@ https://ksbshiba.github.io/bakunomi/
         if (remote && state.menu) toast('📖 お店メニューが登録されました');
         break;
       }
+      case 'kvote': {
+        if (!state.kvotes) state.kvotes = {};
+        if (ev.on) state.kvotes[ev.m] = ev.ts || Date.now(); else delete state.kvotes[ev.m];
+        state.seq++;
+        break;
+      }
       case 'kanpai': {
         state.kanpai++;
+        state.kvotes = {};
         state.seq++;
-        if (remote) sndKanpai();
+        if (remote) { sndKanpai(); toast('🍻 かんぱーい！'); }
         break;
       }
       case 'chinchiro': {
@@ -1586,8 +1605,21 @@ https://ksbshiba.github.io/bakunomi/
       cur.classList.add('hidden');
     }
   }
+  function kanpaiVoters() {
+    return Object.keys(state.kvotes || {}).filter(function (id) { return state.members[id]; });
+  }
+  function renderKanpaiFab() {
+    var fab = $('btn-kanpai-fab');
+    if (!fab || !me) return;
+    var voters = kanpaiVoters();
+    var total = Object.keys(state.members).length || 1;
+    var voted = !!(state.kvotes && state.kvotes[me.id]);
+    fab.classList.toggle('voted', voted);
+    $('kanpai-fab-label').textContent = voted ? '押した！' : '乾杯したい';
+    $('kanpai-fab-sub').textContent = voters.length ? voters.length + '/' + total + '人' : '計' + state.kanpai + '回';
+  }
   function renderGames() {
-    $('kanpai-num').textContent = state.kanpai;
+    renderKanpaiFab();
     $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
       return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
     }).join('');
@@ -2291,7 +2323,7 @@ https://ksbshiba.github.io/bakunomi/
       { c: 'ルール追加', t: 'ルール追加：次のカードまで、名前を呼ぶときは「さん」付け必須。忘れた人が一口', a: '忘れた人は好きな飲み物を一口' },
       { c: '投票', t: '投票：「この中で一番、明日の朝に強そうな人」は誰？最多票の人が一口', a: '最多票の人は好きな飲み物を一口' },
       { c: '投票', t: '投票：「一番、旅行の計画を立てるのが上手そうな人」は誰？最多票の人が一口', a: '最多票の人は好きな飲み物を一口' },
-      { c: 'フィナーレ', t: '次の「乾杯カウンター」を押したとき、全員で一口', a: '全員、好きな飲み物で乾杯' },
+      { c: 'フィナーレ', t: '次の乾杯が成立したとき、全員で一口', a: '全員、好きな飲み物で乾杯' },
       { c: 'フィナーレ', t: '全員の今日のMVPを1人ずつ言って、最後に全員で乾杯', a: 'ノンアル参加OK。そのまま実行' },
       { c: '全員', t: '今日いちばん歩いた自信がある人から一口', a: 'その人は歩数自慢をしてOK' }
     ];
@@ -5229,10 +5261,19 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-celebrate-close').addEventListener('click', function () { $('celebrate-modal').classList.add('hidden'); });
 
   /* ================= games ================= */
-  $('btn-kanpai').addEventListener('click', function () {
-    publish({ t: 'kanpai' });
-    sndKanpai();
-    toast('🍻 かんぱーい！（' + state.kanpai + '回目）');
+  $('btn-kanpai-fab').addEventListener('click', function () {
+    var voted = !!(state.kvotes && state.kvotes[me.id]);
+    publish({ t: 'kvote', m: me.id, on: !voted, ts: Date.now() });
+    if (voted) { toast('乾杯したいを取り消しました'); return; }
+    var voters = kanpaiVoters().length;
+    var total = Object.keys(state.members).length || 1;
+    if (voters * 2 >= total) {
+      publish({ t: 'kanpai' });
+      sndKanpai();
+      toast('🍻 かんぱーい！（' + state.kanpai + '回目）');
+    } else {
+      toast('🍻 乾杯したい！（' + voters + '/' + total + '人・あと' + (Math.ceil(total / 2) - voters) + '人で乾杯）');
+    }
   });
   $('btn-chinchiro').addEventListener('click', function () {
     var dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
