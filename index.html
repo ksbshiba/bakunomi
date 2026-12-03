@@ -1703,14 +1703,31 @@ https://ksbshiba.github.io/bakunomi/
     errEl.textContent = '';
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       voiceChunks = [];
-      mediaRecorder = new MediaRecorder(stream);
+      /* iOS Safari records as audio/mp4, Chrome as audio/webm — always use
+         the recorder's real format, otherwise playback silently fails. */
+      var recMime = '';
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+        ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].some(function (t) {
+          if (MediaRecorder.isTypeSupported(t)) { recMime = t; return true; }
+          return false;
+        });
+      }
+      try { mediaRecorder = recMime ? new MediaRecorder(stream, { mimeType: recMime }) : new MediaRecorder(stream); }
+      catch (e) { mediaRecorder = new MediaRecorder(stream); }
       mediaRecorder.ondataavailable = function (e) { if (e.data.size) voiceChunks.push(e.data); };
       mediaRecorder.onstop = function () {
         stream.getTracks().forEach(function (t) { t.stop(); });
         recording = false;
         $('btn-voice-rec').textContent = '● 録音する（最大10秒）';
-        if (voiceUrl) URL.revokeObjectURL(voiceUrl);
-        voiceUrl = URL.createObjectURL(new Blob(voiceChunks, { type: 'audio/webm' }));
+        if (voiceUrl && voiceUrl.indexOf('blob:') === 0) URL.revokeObjectURL(voiceUrl);
+        var blob = new Blob(voiceChunks, { type: mediaRecorder.mimeType || recMime || 'audio/mp4' });
+        voiceUrl = URL.createObjectURL(blob);
+        /* keep the voice on this device so it survives reloads */
+        try {
+          var reader = new FileReader();
+          reader.onload = function () { try { localStorage.setItem('bakunomi_voice_v1', String(reader.result)); } catch (e) {} };
+          reader.readAsDataURL(blob);
+        } catch (e) {}
         $('btn-voice-play').classList.remove('hidden');
         $('btn-voice-del').classList.remove('hidden');
         toast('🎤 声を登録しました（この端末だけ）');
@@ -1723,13 +1740,33 @@ https://ksbshiba.github.io/bakunomi/
       errEl.textContent = 'マイクの許可が必要です。ブラウザの設定でマイクを許可してください。';
     });
   });
-  $('btn-voice-play').addEventListener('click', function () { if (voiceUrl) { try { new Audio(voiceUrl).play(); } catch (e) {} } });
+  $('btn-voice-play').addEventListener('click', function () {
+    if (!voiceUrl) return;
+    var errEl = $('voice-err');
+    try {
+      var a = new Audio(voiceUrl);
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { errEl.textContent = '再生できませんでした。録音し直してみてください。'; });
+    } catch (e) { errEl.textContent = '再生できませんでした。録音し直してみてください。'; }
+  });
   $('btn-voice-del').addEventListener('click', function () {
-    if (voiceUrl) URL.revokeObjectURL(voiceUrl);
+    if (voiceUrl && voiceUrl.indexOf('blob:') === 0) URL.revokeObjectURL(voiceUrl);
     voiceUrl = null;
+    try { localStorage.removeItem('bakunomi_voice_v1'); } catch (e) {}
     $('btn-voice-play').classList.add('hidden');
     $('btn-voice-del').classList.add('hidden');
   });
+  /* restore a voice saved on this device */
+  (function restoreVoice() {
+    try {
+      var saved = localStorage.getItem('bakunomi_voice_v1');
+      if (saved && saved.indexOf('data:audio') === 0) {
+        voiceUrl = saved;
+        $('btn-voice-play').classList.remove('hidden');
+        $('btn-voice-del').classList.remove('hidden');
+      }
+    } catch (e) {}
+  })();
 
   /* ================= saved history (localStorage, this device only) =================
      Records live ONLY in this browser's localStorage. Nothing is sent to a
