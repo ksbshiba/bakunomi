@@ -181,9 +181,10 @@
       .drink-current .dc-alc { font-size: 11.5px; color: var(--ink-soft); }
       .drink-current .dc-hint { margin-left: auto; font-size: 11.5px; color: var(--accent); font-weight: 800; white-space: nowrap; }
       .drink-popup {
-        position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 30;
+        position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30;
         background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
         padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        max-height: 60vh; overflow-y: auto;
       }
       .drink-popup.hidden { display: none; }
       .drink-opt {
@@ -1213,7 +1214,7 @@ https://ksbshiba.github.io/bakunomi/
       goal: null,       // {type:'total'|'each'|'manners', target, done}
       menu: null,       // {url,name}
       kanpai: 0,
-      kvotes: {},       // id -> ts ("乾杯したい" votes; half of members triggers kanpai)
+      kvotes: {},       // id -> ts ("乾杯したい" votes; 75% of members triggers kanpai)
       karaoke: {},      // id -> [song]
       seq: 0
     };
@@ -5350,12 +5351,12 @@ https://ksbshiba.github.io/bakunomi/
     if (voted) { toast('乾杯したいを取り消しました'); return; }
     var voters = kanpaiVoters().length;
     var total = Object.keys(state.members).length || 1;
-    if (voters * 2 >= total) {
+    if (voters * 4 >= total * 3) {
       publish({ t: 'kanpai' });
       sndKanpai();
       toast('🍻 かんぱーい！（' + state.kanpai + '回目）');
     } else {
-      toast('🍻 乾杯したい！（' + voters + '/' + total + '人・あと' + (Math.ceil(total / 2) - voters) + '人で乾杯）');
+      toast('🍻 乾杯したい！（' + voters + '/' + total + '人・あと' + (Math.ceil(total * 0.75) - voters) + '人で乾杯）');
     }
   });
   $('btn-chinchiro').addEventListener('click', function () {
