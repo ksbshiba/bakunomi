@@ -1175,7 +1175,7 @@ https://ksbshiba.github.io/bakunomi/
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
-          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでパワーを溜めて投げる。役なしはどんどんどんチャンス</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでパワーを溜めて投げる。役なしはチャンスに挑むか選べる</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎡</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="mission"><span class="gm-ic">🎴</span><span class="gm-main"><span class="gm-name">全員ミッション</span><span class="gm-desc">引いたミッションを全員でクリアしよう</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
@@ -1188,12 +1188,19 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出、役なしは「どんどんどんチャンス」（50%で振りなおし、50%でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span>🎲</span><span>🎲</span><span>🎲</span></div>
           <div class="dice-result" id="dice-result"></div>
           <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
           <div class="chin-match">
+            <div class="chin-choice hidden" id="chin-free-choice">
+              <p style="margin:0 0 8px">目なしだった…<b>どんどんどんチャンスに挑む？</b>（成功すれば振りなおし、失敗するとションベン）</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="btn-free-chance">🥁 挑む！</button>
+                <button class="btn sub" id="btn-free-decline">やめとく</button>
+              </div>
+            </div>
             <div class="chin-status" id="chin-status"></div>
             <div id="chin-scores"></div>
             <div class="chin-choice hidden" id="chin-choice">
@@ -2089,6 +2096,8 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'chinchiro': {
+        var fcb = $('chin-free-choice');
+        if (fcb) fcb.classList.add('hidden');
         var cfin = chinchiroFinal(ev);
         chinchiroFeed.unshift({ who: ev.who, dice: cfin.dice, result: cfin.result, ts: ev.ts || Date.now() });
         chinchiroFeed = chinchiroFeed.slice(0, 8);
@@ -2109,6 +2118,16 @@ https://ksbshiba.github.io/bakunomi/
         state.chin = null;
         renderGames();
         scheduleSave();
+        state.seq++;
+        break;
+      }
+      case 'freechance': {
+        var ffin = ev.ok ? { dice: ev.dice, result: ev.result } : { dice: ev.dice, result: 'ションベン' };
+        chinchiroFeed.unshift({ who: ev.who, dice: ffin.dice, result: ffin.result, ts: ev.ts || Date.now() });
+        chinchiroFeed = chinchiroFeed.slice(0, 8);
+        fxPlaying = true;
+        playChanceFx({ who: ev.who, chance: ev.ok ? { ok: true, dice: ev.dice, result: ev.result } : { ok: false } }, memberName(ev.who));
+        renderGames();
         state.seq++;
         break;
       }
@@ -2615,10 +2634,20 @@ https://ksbshiba.github.io/bakunomi/
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
       showHandFx(ev.dice, ev.result, who, function () {
-        if (!ev.chance) { fxPlaying = false; return; }
+        if (!ev.chance) { fxPlaying = false; maybeShowFreeChoice(ev); return; }
         playChanceFx(ev, who);
       });
     });
+  }
+  /* Free play only: after a 役なし roll, the thrower (and only the
+     thrower) is offered the don-don-don chance. Nothing happens
+     automatically. Match mode has its own choice flow in state.chin. */
+  function maybeShowFreeChoice(ev) {
+    var box = $('chin-free-choice');
+    if (!box) return;
+    var inMatch = state.chin && !state.chin.done;
+    if (ev.result === '役なし' && !inMatch && ev.who === me.id) box.classList.remove('hidden');
+    else box.classList.add('hidden');
   }
   function playChanceFx(ev, who) {
     var res = $('dice-result');
@@ -7067,14 +7096,9 @@ https://ksbshiba.github.io/bakunomi/
     var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, power: powerValue, ts: Date.now() };
     var Mm2 = state.chin;
     var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
-    if (result === '役なし' && !inMatch) {
-      if (Math.random() < 0.5) {
-        var dice2 = randomDiceFaces();
-        ev.chance = { ok: true, dice: dice2, result: chinchiroResult(dice2) };
-      } else {
-        ev.chance = { ok: false };
-      }
-    }
+    /* No automatic chance: on a free-play 役なし the thrower is shown a
+       choice box after the animation (see maybeShowFreeChoice). */
+    if (result === '役なし' && !inMatch) freeChoiceDice = dice;
     publish(ev);
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
@@ -7085,6 +7109,19 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-chin-end').addEventListener('click', function () {
     publish({ t: 'chinend', by: me.id, ts: Date.now() });
+  });
+  var freeChoiceDice = null;
+  $('btn-free-chance').addEventListener('click', function () {
+    $('chin-free-choice').classList.add('hidden');
+    if (Math.random() < 0.5) {
+      var d2 = randomDiceFaces();
+      publish({ t: 'freechance', who: me.id, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() });
+    } else {
+      publish({ t: 'freechance', who: me.id, ok: false, dice: freeChoiceDice || [1, 2, 3], ts: Date.now() });
+    }
+  });
+  $('btn-free-decline').addEventListener('click', function () {
+    $('chin-free-choice').classList.add('hidden');
   });
   $('btn-chin-chance').addEventListener('click', function () {
     var M = state.chin;
