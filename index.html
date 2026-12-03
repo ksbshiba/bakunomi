@@ -781,7 +781,7 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📸 思い出メーカー（試作版）</h3>
-          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、1枚の「思い出画像」を作ります。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
+          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
           <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
           <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
           <div class="field"><label for="memory-cups">合計杯数</label><input type="number" id="memory-cups" min="0" max="9999" inputmode="numeric" /></div>
@@ -2273,67 +2273,288 @@ https://ksbshiba.github.io/bakunomi/
       else { sh = img.width / r; sy = (img.height - sh) / 2; }
       ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
+    /* Magazine-style renderer: one of three editorial patterns is
+       picked at random on every build.
+       A = cover type (BRUTUS-like): full-bleed photo, white masthead,
+           white data band at the bottom.
+       B = editorial page type (Hanako-like): white page, serif
+           masthead, photo with margins, data set as a table.
+       C = band type (POPEYE-like): amber masthead band on black,
+           photo collage, data on black.
+       Colours are white / black / one amber accent only, following
+       magazine-design-brief.md. Photos stay on this device. */
+    var SANS = '"Hiragino Sans", "Noto Sans JP", sans-serif';
+    var SERIF = 'Georgia, "Hiragino Mincho ProN", "Noto Serif JP", serif';
+    var AMBER = '#D9820B', INK = '#111111', GRAY = '#8A8A8A';
+    function fitFont(ctx, text, maxW, size, min, fontStr) {
+      var s = size;
+      while (s > min) {
+        ctx.font = fontStr(s);
+        if (ctx.measureText(text).width <= maxW) break;
+        s -= 4;
+      }
+      ctx.font = fontStr(s);
+      return s;
+    }
+    function vText(ctx, text, x, y, size, lh) {
+      var chars = text.split('');
+      for (var i = 0; i < chars.length; i++) ctx.fillText(chars[i], x, y + i * lh);
+      return y + chars.length * lh;
+    }
+    function barcode(ctx, x, y, h, color) {
+      ctx.fillStyle = color;
+      var bx = x, seed = 7;
+      while (bx < x + 128) {
+        seed = (seed * 31 + 17) % 997;
+        var wbar = [2, 3, 5][seed % 3];
+        if (seed % 4 !== 0) ctx.fillRect(bx, y, wbar, h);
+        bx += wbar + [2, 3, 4][seed % 3];
+      }
+    }
+    function placeholder(ctx, x, y, w, h, dark) {
+      var g = ctx.createLinearGradient(x, y, x, y + h);
+      if (dark) { g.addColorStop(0, '#3a2a18'); g.addColorStop(1, '#191007'); }
+      else { g.addColorStop(0, '#f3e2c7'); g.addColorStop(1, '#e8cf9f'); }
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = dark ? '#f5c877' : '#b57e2e';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = Math.min(150, h * 0.4) + 'px sans-serif';
+      ctx.fillText('🍻', x + w / 2, y + h / 2);
+      ctx.textBaseline = 'alphabetic';
+    }
+    function photoOr(ctx, idx, x, y, w, h, dark) {
+      if (photos[idx]) drawCover(ctx, photos[idx], x, y, w, h);
+      else placeholder(ctx, x, y, w, h, dark);
+    }
+    function drawMvp(ctx, x, y, chipW, chipH, nameColor, mvpTxt, nameSize) {
+      ctx.fillStyle = AMBER; ctx.fillRect(x, y, chipW, chipH);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.font = '700 ' + Math.round(chipH * 0.55) + 'px ' + SANS;
+      ctx.fillText('MVP', x + chipW / 2, y + chipH * 0.78);
+      ctx.textAlign = 'left';
+      var parts = mvpTxt.split('（');
+      ctx.font = '800 ' + nameSize + 'px ' + SANS;
+      ctx.fillStyle = nameColor;
+      var nx = x + chipW + 20;
+      ctx.fillText(parts[0], nx, y + chipH * 0.82);
+      if (parts.length > 1) {
+        var w1 = ctx.measureText(parts[0]).width;
+        ctx.fillStyle = AMBER;
+        ctx.fillText('（' + parts.slice(1).join('（'), nx + w1 + 10, y + chipH * 0.82);
+      }
+    }
+    function drawStats(ctx, cols, xs, labelY, numY, labelColor, numColor, divider) {
+      ctx.textAlign = 'left';
+      cols.forEach(function (c, i) {
+        var x = xs[i];
+        ctx.font = '500 22px ' + SANS; ctx.fillStyle = labelColor;
+        ctx.fillText(c[0], x, labelY);
+        ctx.font = '700 84px ' + SERIF; ctx.fillStyle = numColor;
+        ctx.fillText(c[1], x, numY);
+        var nw = ctx.measureText(c[1]).width;
+        ctx.font = '800 30px ' + SANS; ctx.fillStyle = AMBER;
+        ctx.fillText(c[2], x + nw + 10, numY);
+        if (i > 0 && divider) {
+          ctx.fillStyle = divider;
+          ctx.fillRect(x - 24, labelY - 22, 1, numY - labelY + 16);
+        }
+      });
+    }
     buildBtn.addEventListener('click', function () {
       var W = 1080, H = 1350;
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       var ctx = cv.getContext('2d');
-      ctx.fillStyle = '#fff7ea'; ctx.fillRect(0, 0, W, H);
-      var grad = ctx.createLinearGradient(0, 0, 0, 230);
-      grad.addColorStop(0, '#ffa726'); grad.addColorStop(1, '#fb8c00');
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 230);
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-      ctx.font = '800 62px "M PLUS Rounded 1c", sans-serif';
       var title = (titleEl && titleEl.value.trim()) || '飲み会の思い出';
-      ctx.fillText(title, W / 2, 108, W - 80);
-      ctx.font = '700 38px "M PLUS Rounded 1c", sans-serif';
-      ctx.fillText((dateEl && dateEl.value.trim()) || '', W / 2, 178, W - 80);
-      var ax = 48, ay = 262, aw = W - 96, ah = 700;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ax - 8, ay - 8, aw + 16, ah + 16);
-      if (photos.length === 0) {
-        ctx.fillStyle = '#ffe0b2'; ctx.fillRect(ax, ay, aw, ah);
-        ctx.font = '160px sans-serif';
-        ctx.fillText('🍻', W / 2, ay + ah / 2 + 60);
-      } else if (photos.length === 1) {
-        drawCover(ctx, photos[0], ax, ay, aw, ah);
-      } else if (photos.length === 2) {
-        var w2 = (aw - 12) / 2;
-        drawCover(ctx, photos[0], ax, ay, w2, ah);
-        drawCover(ctx, photos[1], ax + w2 + 12, ay, w2, ah);
-      } else if (photos.length === 3) {
-        var hTop = (ah - 12) * 0.55, hBot = ah - 12 - hTop, wB = (aw - 12) / 2;
-        drawCover(ctx, photos[0], ax, ay, aw, hTop);
-        drawCover(ctx, photos[1], ax, ay + hTop + 12, wB, hBot);
-        drawCover(ctx, photos[2], ax + wB + 12, ay + hTop + 12, wB, hBot);
+      var dateStr = (dateEl && dateEl.value.trim()) || '';
+      var cups = (cupsEl && cupsEl.value) || '0';
+      var kanpai = (kanpaiEl && kanpaiEl.value) || '0';
+      var members = (membersEl && membersEl.value) || '0';
+      var mvpTxt = (mvpEl && mvpEl.value.trim()) || '';
+      var issue = 1;
+      try {
+        var arr = JSON.parse(localStorage.getItem('baonmi_pub_sessions_v1') || '[]');
+        if (Array.isArray(arr)) issue = arr.length + 1;
+      } catch (e) {}
+      var issueStr = ('00' + issue).slice(-3);
+      var dm = dateStr.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      var ymd = dateStr, monthLine = '', wd = '';
+      if (dm) {
+        var dobj = new Date(+dm[1], +dm[2] - 1, +dm[3]);
+        var WDS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        var MOS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        wd = WDS[dobj.getDay()];
+        ymd = dm[1] + '.' + ('0' + dm[2]).slice(-2) + '.' + ('0' + dm[3]).slice(-2);
+        monthLine = dm[1] + ' ' + MOS[+dm[2] - 1];
+      }
+      var cols = [['TOTAL CUPS', String(cups), '杯'], ['KANPAI', String(kanpai), '回'], ['MEMBERS', String(members), '名']];
+      var pattern = ['A', 'B', 'C'][Math.floor(Math.random() * 3)];
+      var NAMES = { A: '表紙型（BRUTUS系）', B: '誌面型（Hanako系）', C: '帯型（POPEYE系）' };
+      var n = photos.length;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      if (pattern === 'A') {
+        ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H);
+        if (n <= 1) { photoOr(ctx, 0, 0, 0, W, 900, true); }
+        else if (n === 2) { photoOr(ctx, 0, 0, 0, W, 596, true); photoOr(ctx, 1, 0, 602, W, 298, true); }
+        else if (n === 3) {
+          photoOr(ctx, 0, 0, 0, 700, 900, true);
+          photoOr(ctx, 1, 706, 0, 374, 447, true);
+          photoOr(ctx, 2, 706, 453, 374, 447, true);
+        } else {
+          photoOr(ctx, 0, 0, 0, W, 560, true);
+          var sw = (W - 12) / 3;
+          for (var i = 0; i < 3; i++) photoOr(ctx, i + 1, i * (sw + 6), 566, sw, 334, true);
+        }
+        var tg = ctx.createLinearGradient(0, 0, 0, 260);
+        tg.addColorStop(0, 'rgba(0,0,0,0.45)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = tg; ctx.fillRect(0, 0, W, 260);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '500 24px ' + SANS;
+        ctx.fillText('飲む人も、飲まない人も。', 48, 38);
+        ctx.font = '800 118px ' + SANS;
+        ctx.fillText('BAKUNOMI', 48, 162);
+        ctx.textAlign = 'right'; ctx.font = '500 26px ' + SANS;
+        ctx.fillText('ISSUE ' + issueStr, 1032, 215);
+        if (monthLine) ctx.fillText(monthLine, 1032, 255);
+        ctx.fillText('PRICELESS', 1032, 295);
+        ctx.textAlign = 'center'; ctx.font = '800 34px ' + SANS;
+        ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6;
+        vText(ctx, '最高の夜だった。', 1006, 368, 34, 42);
+        ctx.shadowBlur = 0;
+        var bandTxt = ymd + (wd ? ' ' + wd : '');
+        ctx.font = '800 28px ' + SANS;
+        var bw = ctx.measureText(bandTxt).width;
+        ctx.fillStyle = AMBER; ctx.fillRect(48, 678, bw + 36, 44);
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+        ctx.fillText(bandTxt, 66, 710);
+        ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 8;
+        fitFont(ctx, title, W - 96, 100, 56, function (s) { return '800 ' + s + 'px ' + SANS; });
+        ctx.fillText(title, 48, 838);
+        ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(915, 790, 75, 0, Math.PI * 2);
+        ctx.fillStyle = AMBER; ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '800 32px ' + SANS;
+        ctx.fillText('思い出', 915, 788);
+        ctx.fillText('保存版', 915, 828);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 900, W, 450);
+        ctx.fillStyle = INK; ctx.fillRect(0, 900, W, 2);
+        ctx.font = '400 30px ' + SERIF; ctx.fillStyle = INK;
+        ctx.fillText('THE NIGHT IN NUMBERS', 48, 958);
+        ctx.font = '800 40px ' + SANS;
+        ctx.fillText('記録。', 48, 1010);
+        drawStats(ctx, cols, [48, 385, 722], 1068, 1160, GRAY, INK, '#DDDDDD');
+        if (mvpTxt) {
+          ctx.font = '500 20px ' + SANS; ctx.fillStyle = GRAY;
+          ctx.fillText('MVP OF THE NIGHT', 48, 1216);
+          drawMvp(ctx, 48, 1226, 80, 40, INK, mvpTxt, 44);
+        }
+        ctx.font = '500 20px ' + SANS; ctx.fillStyle = GRAY;
+        ctx.fillText(issueStr, 48, 1332);
+        ctx.fillText('photo & memories by BAKUNOMI編集部', 110, 1332);
+        barcode(ctx, 856, 1306, 36, INK);
+        ctx.fillStyle = INK; ctx.textAlign = 'right';
+        ctx.fillText('No. ' + issueStr, 1032, 1332);
+        ctx.textAlign = 'left';
+      } else if (pattern === 'B') {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = INK;
+        try { ctx.letterSpacing = '18px'; } catch (e) {}
+        ctx.font = '700 52px ' + SERIF;
+        ctx.fillText('BAKUNOMI', 72, 104);
+        try { ctx.letterSpacing = '0px'; } catch (e) {}
+        ctx.textAlign = 'right'; ctx.font = '500 20px ' + SANS; ctx.fillStyle = GRAY;
+        ctx.fillText('ISSUE ' + issueStr + (monthLine ? ' — ' + monthLine : ''), 1008, 94);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = INK; ctx.fillRect(72, 140, 936, 2);
+        ctx.font = '400 24px ' + SERIF; ctx.fillStyle = AMBER;
+        ctx.fillText('SPECIAL FEATURE — NOMIKAI', 72, 186);
+        var mainH = n > 1 ? 460 : 590;
+        photoOr(ctx, 0, 72, 210, 936, mainH, false);
+        if (n > 1) {
+          var tn = n - 1, tw2 = (936 - 6 * (tn - 1)) / tn;
+          for (var t = 0; t < tn; t++) photoOr(ctx, t + 1, 72 + t * (tw2 + 6), 676, tw2, 124, false);
+        }
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(952, 300, 72, 360);
+        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = '800 30px ' + SANS;
+        vText(ctx, '最高の夜だった。', 988, 330, 30, 38);
+        ctx.textAlign = 'left';
+        ctx.beginPath(); ctx.arc(161, 725, 65, 0, Math.PI * 2);
+        ctx.fillStyle = AMBER; ctx.fill();
+        ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '800 28px ' + SANS;
+        ctx.fillText('思い出', 161, 720);
+        ctx.fillText('保存版', 161, 754);
+        ctx.textAlign = 'right'; ctx.font = '500 18px ' + SANS; ctx.fillStyle = GRAY;
+        ctx.fillText('全員で乾杯した夜。', 1008, 832);
+        ctx.textAlign = 'left';
+        ctx.font = '400 26px ' + SERIF; ctx.fillStyle = AMBER;
+        ctx.fillText('A NIGHT TO REMEMBER', 72, 878);
+        ctx.fillStyle = INK;
+        fitFont(ctx, title, 936, 88, 52, function (s) { return '800 ' + s + 'px ' + SANS; });
+        ctx.fillText(title, 72, 974);
+        ctx.fillRect(72, 1024, 936, 2);
+        drawStats(ctx, cols, [72, 384, 696], 1064, 1134, GRAY, INK, null);
+        ctx.font = '700 64px ' + SERIF;
+        ctx.fillStyle = '#C8C8C8'; ctx.fillRect(72, 1170, 936, 1);
+        if (mvpTxt) drawMvp(ctx, 72, 1196, 68, 36, INK, mvpTxt, 36);
+        ctx.font = '500 20px ' + SANS; ctx.fillStyle = GRAY;
+        ctx.fillText(issueStr, 72, 1324);
+        ctx.textAlign = 'center'; ctx.font = '500 18px ' + SANS;
+        ctx.fillText('photo & memories by BAKUNOMI編集部', W / 2, 1324);
+        ctx.textAlign = 'right';
+        ctx.fillText('© BAKUNOMI PRESS', 1008, 1324);
+        ctx.textAlign = 'left';
       } else {
-        var w4 = (aw - 12) / 2, h4 = (ah - 12) / 2;
-        drawCover(ctx, photos[0], ax, ay, w4, h4);
-        drawCover(ctx, photos[1], ax + w4 + 12, ay, w4, h4);
-        drawCover(ctx, photos[2], ax, ay + h4 + 12, w4, h4);
-        drawCover(ctx, photos[3], ax + w4 + 12, ay + h4 + 12, w4, h4);
+        ctx.fillStyle = '#0C0C0C'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = AMBER; ctx.fillRect(0, 0, W, 168);
+        ctx.fillStyle = '#ffffff'; ctx.font = '800 84px ' + SANS;
+        ctx.fillText('BAKUNOMI', 48, 114);
+        ctx.font = '400 28px ' + SERIF;
+        ctx.fillText('Cheers! Special Issue', 50, 152);
+        ctx.textAlign = 'right';
+        ctx.font = '800 24px ' + SANS;
+        ctx.fillText('ISSUE ' + issueStr, 1032, 68);
+        ctx.font = '500 22px ' + SANS;
+        if (monthLine) ctx.fillText(monthLine, 1032, 102);
+        ctx.fillText('PRICELESS', 1032, 134);
+        ctx.textAlign = 'left';
+        if (n <= 1) { photoOr(ctx, 0, 0, 168, W, 702, true); }
+        else if (n === 2) { photoOr(ctx, 0, 0, 168, 700, 702, true); photoOr(ctx, 1, 706, 168, 374, 702, true); }
+        else if (n === 3) {
+          photoOr(ctx, 0, 0, 168, 700, 702, true);
+          photoOr(ctx, 1, 706, 168, 374, 348, true);
+          photoOr(ctx, 2, 706, 522, 374, 348, true);
+        } else {
+          photoOr(ctx, 0, 0, 168, 700, 702, true);
+          for (var q = 0; q < 3; q++) photoOr(ctx, q + 1, 706, 168 + q * 236, 374, 230, true);
+        }
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '800 30px ' + SANS;
+        ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 6;
+        vText(ctx, '最高の夜だった。', 664, 240, 30, 38);
+        ctx.shadowBlur = 0; ctx.textAlign = 'left';
+        ctx.font = '800 28px ' + SANS; ctx.fillStyle = AMBER;
+        ctx.fillText(ymd + (wd ? ' ' + wd : ''), 48, 920);
+        ctx.fillStyle = '#ffffff';
+        fitFont(ctx, title, W - 96, 92, 52, function (s) { return '800 ' + s + 'px ' + SANS; });
+        ctx.fillText(title, 48, 1022);
+        drawStats(ctx, cols, [48, 385, 722], 1080, 1162, '#AAAAAA', '#FFFFFF', '#3C3C3C');
+        if (mvpTxt) drawMvp(ctx, 48, 1206, 80, 40, '#FFFFFF', mvpTxt, 42);
+        barcode(ctx, 48, 1296, 36, '#FFFFFF');
+        ctx.font = '500 20px ' + SANS; ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('No. ' + issueStr, 196, 1324);
+        ctx.textAlign = 'right'; ctx.font = '500 18px ' + SANS; ctx.fillStyle = '#AAAAAA';
+        ctx.fillText('photo & memories by BAKUNOMI編集部', 1032, 1324);
+        ctx.textAlign = 'left';
       }
-      var sy2 = ay + ah + 60;
-      ctx.fillStyle = '#4e342e'; ctx.textAlign = 'center';
-      ctx.font = '800 46px "M PLUS Rounded 1c", sans-serif';
-      var stats = '合計 ' + ((cupsEl && cupsEl.value) || '0') + '杯　🍻 乾杯 ' + ((kanpaiEl && kanpaiEl.value) || '0') + '回　👥 ' + ((membersEl && membersEl.value) || '0') + '名';
-      ctx.fillText(stats, W / 2, sy2 + 40, W - 80);
-      var mvpTxt = mvpEl && mvpEl.value.trim();
-      if (mvpTxt) {
-        ctx.font = '700 40px "M PLUS Rounded 1c", sans-serif';
-        ctx.fillStyle = '#e65100';
-        ctx.fillText('🏆 MVP：' + mvpTxt, W / 2, sy2 + 110, W - 80);
-      }
-      ctx.fillStyle = '#8d6e63';
-      ctx.font = '500 30px "M PLUS Rounded 1c", sans-serif';
-      ctx.fillText('爆飲みアプリで作成', W / 2, H - 42);
       cv.toBlob(function (blob) {
         if (!blob) { if (status) status.textContent = '画像を作れませんでした。'; return; }
         var url = URL.createObjectURL(blob);
         if (preview) { preview.src = url; preview.style.display = ''; }
         if (dlBtn) { dlBtn.href = url; dlBtn.style.display = ''; }
-        if (status) status.textContent = '思い出画像ができました。下のボタンから保存して、みんなに送れます。';
-        try { localStorage.setItem('bakunomi_memory_v1', JSON.stringify({ builtAt: Date.now() })); } catch (e) {}
-        toast('思い出画像を作りました');
+        if (status) status.textContent = '思い出画像ができました（' + NAMES[pattern] + '）。もう一度押すと、別のデザインになることがあります。下のボタンから保存して、みんなに送れます。';
+        try { localStorage.setItem('bakunomi_memory_v1', JSON.stringify({ builtAt: Date.now(), pattern: pattern })); } catch (e) {}
+        toast('思い出画像を作りました（' + NAMES[pattern] + '）');
       }, 'image/png');
     });
   })();
