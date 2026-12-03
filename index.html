@@ -180,20 +180,24 @@
       .drink-current .dc-main > span:first-child { font-weight: 800; font-size: 17px; }
       .drink-current .dc-alc { font-size: 11.5px; color: var(--ink-soft); }
       .drink-current .dc-hint { margin-left: auto; font-size: 11.5px; color: var(--accent); font-weight: 800; white-space: nowrap; }
-      .drink-popup {
-        position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30;
-        background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
-        padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-        max-height: 60vh; overflow-y: auto;
+      .drink-radial {
+        position: fixed; width: 320px; height: 320px; margin-left: -160px; margin-top: -160px; z-index: 60;
+        border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
       }
-      .drink-popup.hidden { display: none; }
-      .drink-opt {
-        display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 4px 8px;
-        border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+      .drink-radial.hidden { display: none; }
+      .drink-radial .drink-opt {
+        position: absolute; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%);
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid var(--line); background: var(--surface); cursor: pointer; padding: 0;
       }
-      .drink-opt .dc-emoji { font-size: 30px; line-height: 1.1; }
-      .drink-opt .dc-name { font-weight: 800; font-size: 13px; }
-      .drink-opt .dc-alc { font-size: 10px; color: var(--ink-soft); }
+      .drink-radial .drink-opt .dc-emoji { font-size: 27px; line-height: 1; }
+      .drink-radial .drink-opt.on, .drink-radial .drink-opt.hov { border-color: var(--accent); background: var(--chip); transform: translate(-50%, -50%) scale(1.18); }
+      .drink-radial-center {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 118px;
+        text-align: center; pointer-events: none;
+      }
+      .drink-radial-center .dc-name { display: block; font-weight: 800; font-size: 16px; }
+      .drink-radial-center .dc-alc { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
       .drink-opt.on, .drink-opt.hov { border-color: var(--accent); background: var(--chip); }
       .alc-row { margin: 10px 0 2px; }
       .alc-label { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
@@ -937,7 +941,9 @@ https://ksbshiba.github.io/bakunomi/
             <span class="dc-main"><span id="drink-current-name">ビール</span><span class="dc-alc" id="drink-current-alc">純アルコール約14g</span></span>
             <span class="dc-hint">長押しで変更</span>
           </button>
-          <div id="drink-popup" class="drink-popup hidden"></div>
+          <div id="drink-popup" class="drink-radial hidden">
+            <div class="drink-radial-center"><span class="dc-name" id="drink-radial-name">ビール</span><span class="dc-alc" id="drink-radial-alc">純アルコール約14g</span></div>
+          </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。</p>
@@ -5242,9 +5248,23 @@ https://ksbshiba.github.io/bakunomi/
      long-press it: the popup appears, slide your finger onto a drink and
      release to select — like a smartphone keyboard's long-press palette. */
   var drinkPopupOpen = false, drinkSlideMode = false, drinkPressTimer = null, drinkHoverEl = null, drinkSwallowUp = false;
+  function setRadialCenter(d) {
+    var meta = DRINK_META[d] || { g: 0 };
+    var nameEl = $('drink-radial-name'), alcEl = $('drink-radial-alc');
+    if (nameEl) nameEl.textContent = d;
+    if (alcEl) alcEl.textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
+  }
   function openDrinkPopup(slide) {
     drinkPopupOpen = true; drinkSlideMode = !!slide;
-    $('drink-popup').classList.remove('hidden');
+    var pop = $('drink-popup');
+    var rect = $('drink-current').getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    cx = Math.max(168, Math.min(window.innerWidth - 168, cx));
+    cy = Math.max(168, Math.min(window.innerHeight - 168, cy));
+    pop.style.left = cx + 'px';
+    pop.style.top = cy + 'px';
+    setRadialCenter(myDrink);
+    pop.classList.remove('hidden');
   }
   function closeDrinkPopup() {
     drinkPopupOpen = false; drinkSlideMode = false;
@@ -5269,13 +5289,17 @@ https://ksbshiba.github.io/bakunomi/
     $('drink-current-name').textContent = myDrink;
     $('drink-current-alc').textContent = meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル';
     var pop = $('drink-popup');
-    pop.innerHTML = all.map(function (d) {
+    var itemsHtml = all.map(function (d, i) {
       var m = DRINK_META[d] || { e: '🥤', g: 0 };
-      return '<button class="drink-opt' + (d === myDrink ? ' on' : '') + '" data-drink-opt="' + esc(d) + '">' +
-        '<span class="dc-emoji">' + m.e + '</span>' +
-        '<span class="dc-name">' + esc(d) + '</span>' +
-        '<span class="dc-alc">' + (m.g ? '約' + m.g + 'g' : 'ノンアル') + '</span></button>';
+      var ang = (-90 + i * 360 / all.length) * Math.PI / 180;
+      var x = Math.round(160 + 126 * Math.cos(ang));
+      var y = Math.round(160 + 126 * Math.sin(ang));
+      return '<button class="drink-opt' + (d === myDrink ? ' on' : '') + '" data-drink-opt="' + esc(d) + '" style="left:' + x + 'px;top:' + y + 'px" aria-label="' + esc(d) + '">' +
+        '<span class="dc-emoji">' + m.e + '</span></button>';
     }).join('');
+    pop.innerHTML = itemsHtml +
+      '<div class="drink-radial-center"><span class="dc-name" id="drink-radial-name">' + esc(myDrink) + '</span>' +
+      '<span class="dc-alc" id="drink-radial-alc">' + (meta.g ? '純アルコール約' + meta.g + 'g' : 'ノンアル') + '</span></div>';
     pop.querySelectorAll('[data-drink-opt]').forEach(function (b) {
       b.addEventListener('click', function () { selectDrink(b.getAttribute('data-drink-opt')); });
     });
@@ -5283,6 +5307,7 @@ https://ksbshiba.github.io/bakunomi/
   (function wireDrinkPicker() {
     var btn = $('drink-current');
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    $('drink-popup').addEventListener('pointerdown', function (e) { if (e.target === this) closeDrinkPopup(); });
     btn.addEventListener('pointerdown', function () {
       if (drinkPopupOpen) { closeDrinkPopup(); drinkSwallowUp = true; return; }
       drinkPressTimer = setTimeout(function () { drinkPressTimer = null; openDrinkPopup(true); }, 300);
@@ -5292,7 +5317,7 @@ https://ksbshiba.github.io/bakunomi/
       var opt = drinkOptAt(e.clientX, e.clientY);
       if (drinkHoverEl && drinkHoverEl !== opt) drinkHoverEl.classList.remove('hov');
       drinkHoverEl = opt;
-      if (opt) opt.classList.add('hov');
+      if (opt) { opt.classList.add('hov'); setRadialCenter(opt.getAttribute('data-drink-opt')); }
     });
     window.addEventListener('pointerup', function (e) {
       if (drinkSwallowUp) { drinkSwallowUp = false; return; }
