@@ -357,11 +357,18 @@
         <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🤝 幹事仲間への紹介文（試作版）</h3>
           <p class="desc">このアプリを気に入った幹事が、次の幹事へ渡せる紹介文です。コピーして、幹事をしそうな友達へのメッセージに貼るだけで使えます。このアプリが紹介文を送信することはありません。課金は始まっていません。</p>
-          <div id="share-intro-preview" style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">飲み会の幹事、おつかれさまです。ルームコードで集まってリアルタイムで盛り上がれる「爆飲みアプリ」、今度の飲み会で一緒に使ってみませんか？ 飲む人も飲まない人も一緒に楽しめる設計で、幹事の仕事（日程調整から精算・お礼まで）をまとめて助ける「幹事プラン」も準備中です（月額500円予定・課金はまだ始まっていません）。
+          <div id="share-intro-preview" style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">飲み会の幹事、おつかれさまです。ルームコードで集まってリアルタイムで盛り上がれる「爆飲みアプリ」、今度の飲み会で一緒に使ってみませんか？ 飲む人も飲まない人も一緒に楽しめる設計で、幹事の仕事（日程調整から精算・お礼まで）をまとめて助ける「幹事プラン」も準備中です（月額500円予定・課金はまだ始まっていません）。幹事プランは初回1回だけ無料で試せます。
 https://ksbshiba.github.io/bakunomi/
 まずは次の飲み会でルームを作って試してみてください。</div>
           <button class="btn block" id="btn-share-intro-copy" style="margin-top:12px">紹介文をコピーする</button>
           <p class="premium-status" id="share-intro-status" aria-live="polite"></p>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎁 初回トライアル（試作版）</h3>
+          <p class="desc">幹事プランは、初回だけ1回分を無料で試せます（この端末で1回限り）。トライアル中は、この下の幹事プラン試作機能をすべて使えます。課金は始まっていません。</p>
+          <button class="btn block" id="btn-trial-start">初回1回だけ無料で試す</button>
+          <button class="btn sub block" id="btn-trial-end" style="margin-top:8px;display:none">トライアルを終了する</button>
+          <p class="premium-status" id="trial-status" aria-live="polite"></p>
         </div>
         <button class="btn block" id="btn-premium-interest">使ってみたい（無料で関心登録）</button>
         <p class="premium-status" id="premium-status" aria-live="polite"></p>
@@ -1884,6 +1891,48 @@ https://ksbshiba.github.io/bakunomi/
         navigator.clipboard.writeText(text).then(done, function () { if (status) status.textContent = 'コピーできませんでした。紹介文を長押しでコピーしてください。'; });
       } else if (status) { status.textContent = 'このブラウザでは自動コピーできません。紹介文を長押しでコピーしてください。'; }
     });
+  })();
+  /* First-time free trial (kanji plan): one free trial per device.
+     Starting consumes the single trial (localStorage); it stays active
+     for this page session (sessionStorage) until the user ends it or
+     closes the tab. Nothing is sent, synced, or charged. */
+  (function () {
+    var USED_KEY = 'bakunomi_trial_used_v1';
+    var ACTIVE_KEY = 'bakunomi_trial_active_v1';
+    var startBtn = $('btn-trial-start');
+    var endBtn = $('btn-trial-end');
+    var status = $('trial-status');
+    if (!startBtn || !status) return;
+    function isUsed() { try { return !!localStorage.getItem(USED_KEY); } catch (e) { return false; } }
+    function isActive() { try { return sessionStorage.getItem(ACTIVE_KEY) === '1'; } catch (e) { return false; } }
+    function render() {
+      if (isActive()) {
+        startBtn.style.display = 'none';
+        if (endBtn) endBtn.style.display = '';
+        status.textContent = '🎁 トライアル中です。下の幹事プラン試作機能をすべて試せます。終わったら「トライアルを終了する」を押してください。';
+      } else if (isUsed()) {
+        startBtn.style.display = 'none';
+        if (endBtn) endBtn.style.display = 'none';
+        status.textContent = 'この端末の初回トライアルは使用済みです。幹事プラン正式版は月額500円（予定）で準備中です。';
+      } else {
+        startBtn.style.display = '';
+        if (endBtn) endBtn.style.display = 'none';
+        status.textContent = 'まだ試せます：この端末で1回限り、無料です。';
+      }
+    }
+    startBtn.addEventListener('click', function () {
+      if (isUsed()) { render(); return; }
+      try { localStorage.setItem(USED_KEY, JSON.stringify({ startedAt: Date.now() })); } catch (e) {}
+      try { sessionStorage.setItem(ACTIVE_KEY, '1'); } catch (e) {}
+      render();
+      toast('初回トライアルを開始しました');
+    });
+    if (endBtn) endBtn.addEventListener('click', function () {
+      try { sessionStorage.removeItem(ACTIVE_KEY); } catch (e) {}
+      render();
+      toast('トライアルを終了しました');
+    });
+    render();
   })();
   /* Feature vote (kanji-plan prototype): local-only, one changeable vote
      for the feature the organizer wants shipped first. Nothing is sent,
