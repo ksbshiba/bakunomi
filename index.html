@@ -337,7 +337,29 @@
       @keyframes kc-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
       @keyframes kc-bounce { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
       .dice-row { display: flex; gap: 10px; justify-content: center; font-size: 56px; line-height: 1.15; min-height: 66px; }
+      .dice-row span { display: inline-block; transition: transform .5s ease, opacity .5s ease; }
       .dice-row.spinning span { display: inline-block; animation: dice-guruguru .18s linear infinite; }
+      .dice-row span.tumbling { animation: dice-guruguru .16s linear infinite; }
+      .dice-row span.stopped { animation: dice-land .32s ease-out; }
+      @keyframes dice-land { 0% { transform: translateY(-14px) scale(1.15) rotate(-10deg); } 60% { transform: translateY(2px) scale(.96); } 100% { transform: none; } }
+      .dice-row span.peka { text-shadow: 0 0 18px rgba(255, 214, 10, .95), 0 0 36px rgba(255, 214, 10, .65); }
+      .dice-row span.fly-0 { transform: translate(-52px, 30px) rotate(-160deg); opacity: .25; }
+      .dice-row span.fly-1 { transform: translate(4px, 52px) rotate(140deg); opacity: .25; }
+      .dice-row span.fly-2 { transform: translate(58px, 24px) rotate(210deg); opacity: .25; }
+      #peka-flash { position: fixed; inset: 0; z-index: 95; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .98), rgba(255, 214, 10, .75) 42%, rgba(255, 160, 0, .25) 68%, transparent 78%); }
+      #peka-flash.show { animation: peka-flash-anim .7s ease-out; }
+      #peka-flash.rainbow { animation: peka-flash-anim .7s ease-out, peka-hue .7s linear; }
+      #peka-flash.gloom { background: radial-gradient(circle at 50% 42%, rgba(30, 30, 60, .25), rgba(8, 8, 24, .88) 75%); }
+      #peka-flash.cyan { background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .95), rgba(34, 211, 238, .7) 45%, rgba(34, 211, 238, .2) 70%, transparent 80%); }
+      @keyframes peka-flash-anim { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes peka-hue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(300deg); } }
+      .power-wrap { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; }
+      .power-label { font-size: 12px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+      .power-bar { flex: 1; height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+      #power-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--neon-cyan), var(--amber), var(--accent)); }
+      #power-fill.max { animation: power-pulse .3s ease-in-out infinite alternate; }
+      @keyframes power-pulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+      .dice-result.big { font-size: 24px; }
       .dice-row.spinning span:nth-child(2) { animation-delay: .06s; }
       .dice-row.spinning span:nth-child(3) { animation-delay: .12s; }
       @keyframes dice-guruguru { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.18); } 100% { transform: rotate(360deg) scale(1); } }
@@ -1089,7 +1111,7 @@ https://ksbshiba.github.io/bakunomi/
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
-          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでサイコロぐるぐる。離して役勝負</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでパワーを溜めて投げる。役なしはどんどんどんチャンス</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎡</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="mission"><span class="gm-ic">🎴</span><span class="gm-main"><span class="gm-name">全員ミッション</span><span class="gm-desc">引いたミッションを全員でクリアしよう</span></span><span class="gm-arrow">›</span></button>
           <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
@@ -1102,9 +1124,10 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
-          <p class="desc">ボタンを長押しするとサイコロがぐるぐる回ります。離すと止まって役が決まります。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出、役なしは「どんどんどんチャンス」（50%で振りなおし、50%でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span>🎲</span><span>🎲</span><span>🎲</span></div>
           <div class="dice-result" id="dice-result"></div>
+          <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
           <ul class="feed" id="chinchiro-feed"></ul>
         </div>
@@ -1565,6 +1588,7 @@ https://ksbshiba.github.io/bakunomi/
         </div>
       </div>
       <input type="file" id="kanpai-video-input" accept="video/*" capture="environment" style="display:none" />
+      <div id="peka-flash"></div>
 
       <nav class="tabbar" id="tabbar">
         <button data-tab="drink" class="on"><span class="ic">🍺</span>のむ</button>
@@ -1709,6 +1733,11 @@ https://ksbshiba.github.io/bakunomi/
   function sndKanpai() { beep(880, 0.15, 0); beep(1318, 0.25, 0.09); }
   function sndNice() { beep(1046, 0.12, 0); beep(1568, 0.22, 0.08); }
   function sndDrink() { beep(659, 0.1, 0); }
+  function sndPeka() { beep(1568, .12, 0); beep(2093, .16, .07); beep(2637, .3, .14); beep(3136, .34, .2); }
+  function sndDon() { beep(88, .2, 0); beep(66, .24, .01); }
+  function sndCrack() { beep(220, .06, 0); beep(140, .08, .05); beep(72, .3, .09); }
+  function sndFanfare() { beep(523, .12, 0); beep(659, .12, .1); beep(784, .12, .2); beep(1047, .32, .3); }
+  function sndGloom() { beep(392, .2, 0); beep(330, .22, .18); beep(262, .42, .36); }
 
   /* ================= state ================= */
   function freshState() {
@@ -1897,12 +1926,10 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'chinchiro': {
-        chinchiroFeed.unshift({ who: ev.who, dice: ev.dice, result: ev.result, ts: ev.ts || Date.now() });
+        var cfin = chinchiroFinal(ev);
+        chinchiroFeed.unshift({ who: ev.who, dice: cfin.dice, result: cfin.result, ts: ev.ts || Date.now() });
         chinchiroFeed = chinchiroFeed.slice(0, 8);
-        if (remote) {
-          $('dice-row').innerHTML = ev.dice.map(diceFace).join('');
-          $('dice-result').textContent = memberName(ev.who) + '：' + ev.result;
-        }
+        playChinchiroFx(ev);
         state.seq++;
         break;
       }
@@ -2202,6 +2229,130 @@ https://ksbshiba.github.io/bakunomi/
     if (d[0] === d[1]) return d[2] + ' の目';
     if (d[1] === d[2]) return d[0] + ' の目';
     return '役なし';
+  }
+  /* Chinchiro presentation: the thrower pre-computes the whole script
+     (dice, hand, and the don-don-don chance outcome when the hand is
+     役なし) and publishes it as one event; every client then plays the
+     same animation — dice tumbling at different speeds and stopping one
+     by one, a peka flash for big hands, and the chance sequence. */
+  var fxPlaying = false;
+  function chinchiroFinal(ev) {
+    if (ev.chance) {
+      if (ev.chance.ok) return { dice: ev.chance.dice, result: ev.chance.result };
+      return { dice: ev.dice, result: 'ションベン！（どんぶりから飛び出した）' };
+    }
+    return { dice: ev.dice, result: ev.result };
+  }
+  function setDiceRow(dice) {
+    $('dice-row').innerHTML = dice.map(function (n) { return '<span>' + diceFace(n) + '</span>'; }).join('');
+  }
+  function flashPeka(variant) {
+    var f = $('peka-flash');
+    if (!f) return;
+    f.className = '';
+    void f.offsetWidth;
+    f.className = 'show ' + (variant || '');
+    setTimeout(function () { f.className = ''; }, 780);
+  }
+  function tumbleDice(finalDice, power, done) {
+    var row = $('dice-row');
+    setDiceRow([1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]);
+    var spans = row.querySelectorAll('span');
+    var speeds = [70, 95, 120];
+    var timers = [];
+    spans.forEach(function (s, i) {
+      s.classList.add('tumbling');
+      timers.push(setInterval(function () { s.textContent = diceFace(1 + Math.floor(Math.random() * 6)); }, speeds[i]));
+    });
+    var base = 850 + Math.round((power || 0) * 7);
+    [0, 1, 2].forEach(function (i) {
+      setTimeout(function () {
+        clearInterval(timers[i]);
+        spans[i].classList.remove('tumbling');
+        spans[i].textContent = diceFace(finalDice[i]);
+        spans[i].classList.add('stopped');
+        beep(520 + i * 60, .06, 0);
+        if (i === 2) setTimeout(done, 280);
+      }, base + i * 230);
+    });
+  }
+  function showHandFx(dice, result, who, done) {
+    var res = $('dice-result');
+    res.textContent = who + '：' + result;
+    var d = dice.slice().sort(function (a, b) { return a - b; });
+    var isZoro = d[0] === d[1] && d[1] === d[2];
+    if (isZoro) {
+      flashPeka(d[0] === 5 ? 'rainbow' : '');
+      sndPeka();
+      if (navigator.vibrate) navigator.vibrate(120);
+      $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.add('peka'); });
+      setTimeout(function () {
+        $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.remove('peka'); });
+        done();
+      }, 950);
+    } else if (result.indexOf('シゴロ') === 0) {
+      flashPeka('cyan');
+      sndFanfare();
+      setTimeout(done, 850);
+    } else if (result.indexOf('ヒフミ') === 0) {
+      flashPeka('gloom');
+      sndGloom();
+      setTimeout(done, 850);
+    } else {
+      setTimeout(done, 320);
+    }
+  }
+  function flyOutDice() {
+    $('dice-row').querySelectorAll('span').forEach(function (s, i) { s.classList.add('fly-' + i); });
+  }
+  function playChinchiroFx(ev) {
+    var res = $('dice-result');
+    if (fxPlaying) {
+      var fin = chinchiroFinal(ev);
+      setDiceRow(fin.dice);
+      res.textContent = memberName(ev.who) + '：' + fin.result;
+      return;
+    }
+    fxPlaying = true;
+    var who = memberName(ev.who);
+    res.textContent = who + ' が振った！';
+    tumbleDice(ev.dice, ev.power || 0, function () {
+      showHandFx(ev.dice, ev.result, who, function () {
+        if (!ev.chance) { fxPlaying = false; return; }
+        res.classList.add('big');
+        var beats = 0;
+        sndDon();
+        res.textContent = '🥁 どん！';
+        var donTimer = setInterval(function () {
+          beats++;
+          if (beats < 3) {
+            sndDon();
+            res.textContent = '🥁 ' + 'どん！'.repeat(beats + 1);
+            return;
+          }
+          clearInterval(donTimer);
+          if (ev.chance.ok) {
+            res.textContent = '✨ チャンス成功！振りなおし！';
+            sndFanfare();
+            setTimeout(function () {
+              tumbleDice(ev.chance.dice, 40, function () {
+                showHandFx(ev.chance.dice, ev.chance.result, who, function () {
+                  res.classList.remove('big');
+                  fxPlaying = false;
+                });
+              });
+            }, 700);
+          } else {
+            res.textContent = '💥 ションベン！どんぶりから飛び出した…';
+            sndCrack();
+            if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
+            flyOutDice();
+            res.classList.remove('big');
+            fxPlaying = false;
+          }
+        }, 480);
+      });
+    });
   }
 
   /* ================= nice modal ================= */
@@ -6278,34 +6429,53 @@ https://ksbshiba.github.io/bakunomi/
     $('kanpai-video-actions').style.display = 'flex';
     toast('🎥 乾杯動画をセットしました（きろくタブで見られます）');
   });
-  /* chinchiro: hold the button and the dice spin; release to throw.
-     A plain tap still gets a short spin before the result. */
-  var chinchiroSpin = null, chinchiroSpinStartedAt = 0;
+  /* chinchiro: hold the button to charge power while the dice spin;
+     release to throw. The whole script (including the don-don-don
+     chance on 役なし) is computed here and published as one event, so
+     every client plays the same animation via playChinchiroFx. */
+  var chinchiroSpin = null, chinchiroSpinStartedAt = 0, powerTimer = null, powerValue = 0;
   function randomDiceFaces() {
     return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
   }
   function startChinchiroSpin() {
-    if (chinchiroSpin) return;
+    if (chinchiroSpin || fxPlaying) return;
     chinchiroSpinStartedAt = Date.now();
+    powerValue = 0;
     $('dice-row').classList.add('spinning');
-    $('dice-result').textContent = 'ぐるぐる…離すと止まります';
-    $('btn-chinchiro').textContent = '離してストップ！';
+    $('dice-result').textContent = 'パワーをためて…離すと投げます';
+    $('btn-chinchiro').textContent = '離して投げる！';
     chinchiroSpin = setInterval(function () {
       $('dice-row').innerHTML = randomDiceFaces().map(diceFace).join('');
     }, 80);
+    powerTimer = setInterval(function () {
+      powerValue = Math.min(100, powerValue + 4);
+      var f = $('power-fill');
+      f.style.width = powerValue + '%';
+      f.classList.toggle('max', powerValue >= 100);
+    }, 60);
   }
   function stopChinchiroSpin() {
     if (!chinchiroSpin) return;
     var elapsed = Date.now() - chinchiroSpinStartedAt;
     if (elapsed < 400) { setTimeout(stopChinchiroSpin, 400 - elapsed); return; }
     clearInterval(chinchiroSpin); chinchiroSpin = null;
+    clearInterval(powerTimer); powerTimer = null;
     $('dice-row').classList.remove('spinning');
     $('btn-chinchiro').textContent = '長押しで振る！';
+    $('power-fill').style.width = '0%';
+    $('power-fill').classList.remove('max');
     var dice = randomDiceFaces();
     var result = chinchiroResult(dice);
-    $('dice-row').innerHTML = dice.map(diceFace).join('');
-    $('dice-result').textContent = 'あなた：' + result;
-    publish({ t: 'chinchiro', who: me.id, dice: dice, result: result, ts: Date.now() });
+    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, power: powerValue, ts: Date.now() };
+    if (result === '役なし') {
+      if (Math.random() < 0.5) {
+        var dice2 = randomDiceFaces();
+        ev.chance = { ok: true, dice: dice2, result: chinchiroResult(dice2) };
+      } else {
+        ev.chance = { ok: false };
+      }
+    }
+    publish(ev);
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
   $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
