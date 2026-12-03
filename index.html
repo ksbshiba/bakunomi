@@ -249,6 +249,17 @@
 
       /* ---------- games ---------- */
       .game-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+      .game-menu-item {
+        width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+        padding: 16px; margin-bottom: 12px; cursor: pointer; color: var(--ink);
+      }
+      .game-menu-item .gm-ic { font-size: 30px; line-height: 1; }
+      .game-menu-item .gm-main { flex: 1; min-width: 0; }
+      .game-menu-item .gm-name { display: block; font-weight: 800; font-size: 16.5px; }
+      .game-menu-item .gm-desc { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
+      .game-menu-item .gm-arrow { color: var(--ink-soft); font-size: 20px; font-weight: 800; }
+      .game-back { margin-bottom: 12px; }
       .game-card h3 { margin: 0 0 4px; font-size: 17px; }
       .game-card p.desc { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 12px; }
       .kanpai-num { font-size: 54px; font-weight: 800; text-align: center; color: var(--accent); line-height: 1.1; }
@@ -965,7 +976,16 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: games -->
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
-        <div class="game-card">
+        <div id="game-menu">
+          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでサイコロぐるぐる。離して役勝負</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="mission"><span class="gm-ic">🎴</span><span class="gm-main"><span class="gm-name">全員ミッション</span><span class="gm-desc">引いたミッションを全員でクリアしよう</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
+        </div>
+        <div id="game-back" class="game-back hidden">
+          <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
+        </div>
+        <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
           <p class="desc">ボタンを長押しするとサイコロがぐるぐる回ります。離すと止まって役が決まります。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span>🎲</span><span>🎲</span><span>🎲</span></div>
@@ -973,20 +993,20 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
           <ul class="feed" id="chinchiro-feed"></ul>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-game="roulette">
           <h3>🎯 指名ルーレット</h3>
           <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。全員の画面に結果が出ます。</p>
           <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
           <button class="btn block" id="btn-roulette">ルーレットを回す</button>
           <ul class="feed" id="roulette-feed"></ul>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-game="mission">
           <h3>🎴 全員ミッション</h3>
           <p class="desc">引いたミッションを全員でクリアしよう。ノンアルでも参加できる内容です。</p>
           <div class="mission-box" id="mission-box">まだ引いていません</div>
           <button class="btn block" id="btn-mission" style="margin-top:12px">ミッションを引く</button>
         </div>
-        <div class="game-card">
+        <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
           <p class="desc">市販の飲み会カードゲームの「型」を参考にした、このアプリのオリジナルカードです。引いて読み上げて、その通りに遊びます。全カードに「飲まない人ver」があるので、ノンアルでも一緒に遊べます。この端末の中だけで動きます。</p>
           <div class="mission-box" id="nomikai-card-box">まだ引いていません</div>
@@ -5426,9 +5446,32 @@ https://ksbshiba.github.io/bakunomi/
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'history') renderSavedHistory();
+      if (tab === 'game') showGameMenu();
       window.scrollTo(0, 0);
     });
   });
+
+  /* ================= game sub-pages ================= */
+  function showGameMenu() {
+    var menu = $('game-menu');
+    if (!menu) return;
+    menu.classList.remove('hidden');
+    $('game-back').classList.add('hidden');
+    document.querySelectorAll('#tab-game .game-card').forEach(function (c) { c.classList.add('hidden'); });
+  }
+  function openGame(id) {
+    $('game-menu').classList.add('hidden');
+    $('game-back').classList.remove('hidden');
+    document.querySelectorAll('#tab-game .game-card').forEach(function (c) {
+      c.classList.toggle('hidden', c.getAttribute('data-game') !== id);
+    });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-open-game]').forEach(function (b) {
+    b.addEventListener('click', function () { openGame(b.getAttribute('data-open-game')); });
+  });
+  $('btn-game-back').addEventListener('click', showGameMenu);
+  showGameMenu();
 
   /* ================= header actions ================= */
   function joinUrl() {
