@@ -316,6 +316,14 @@
         background: var(--chip); border-radius: 14px; padding: 16px; text-align: center;
         font-weight: 800; font-size: 18px; min-height: 64px; display: flex; align-items: center; justify-content: center;
       }
+      .card-face { background: linear-gradient(160deg, #fff8ec, #ffe9c9); border: 2px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; }
+      .card-art { min-height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+      .card-art img { border-radius: 16px; }
+      #nomikai-mascot { height: 120px; width: 120px; object-fit: cover; }
+      #nomikai-photo { max-height: 170px; max-width: 100%; border: 3px solid #fff; box-shadow: var(--shadow); }
+      .card-badge { display: inline-block; background: #e65100; color: #fff; font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 3px 14px; margin-bottom: 8px; }
+      .card-main { font-size: 19px; font-weight: 800; line-height: 1.55; }
+      .card-alt { margin-top: 10px; font-size: 13.5px; color: var(--ink-soft); border-top: 1px dashed var(--line); padding-top: 8px; line-height: 1.6; }
 
       /* ---------- history / settings ---------- */
       .hist-member { border-top: 1px dashed var(--line); padding: 12px 0; }
@@ -1015,7 +1023,20 @@ https://ksbshiba.github.io/bakunomi/
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
           <p class="desc">市販の飲み会カードゲームの「型」を参考にした、このアプリのオリジナルカードです。引いて読み上げて、その通りに遊びます。全カードに「飲まない人ver」があるので、ノンアルでも一緒に遊べます。この端末の中だけで動きます。</p>
-          <div class="mission-box" id="nomikai-card-box">まだ引いていません</div>
+          <div class="card-face">
+            <div class="card-art">
+              <img id="nomikai-mascot" src="mascot.png" alt="のみのみくん" />
+              <img id="nomikai-photo" class="hidden" alt="その場で撮った写真" />
+            </div>
+            <div class="card-badge" id="nomikai-card-badge">🃏 カード</div>
+            <div class="card-main" id="nomikai-card-main">「カードを引く」を押すと、ここにカードが出ます</div>
+            <div class="card-alt hidden" id="nomikai-card-alt"></div>
+          </div>
+          <div class="song-row">
+            <button id="btn-card-photo" type="button">📷 その場で写真を撮って入れる</button>
+            <button id="btn-card-photo-del" type="button" class="hidden">写真を消す</button>
+          </div>
+          <input type="file" id="card-photo-input" accept="image/*" capture="environment" class="hidden" />
           <button class="btn block" id="btn-nomikai-card" style="margin-top:12px">カードを引く</button>
           <p class="footer-note" id="nomikai-card-count"></p>
         </div>
@@ -2598,8 +2619,58 @@ https://ksbshiba.github.io/bakunomi/
      non-alcohol alternative so non-drinkers play the same game.
      Local to this device only; nothing is sent, synced, or charged. */
   (function () {
-    var box = $('nomikai-card-box'), btn = $('btn-nomikai-card'), count = $('nomikai-card-count');
-    if (!box || !btn) return;
+    var btn = $('btn-nomikai-card'), count = $('nomikai-card-count');
+    var badgeEl = $('nomikai-card-badge'), mainEl = $('nomikai-card-main'), altEl = $('nomikai-card-alt');
+    if (!btn || !badgeEl || !mainEl) return;
+    var CAT_EMOJI = { '指名': '👉', '自分': '🙋', '全員': '👥', '連鎖': '🔗', '反射': '⚡', '言葉遊び': '🗣️', '暴露・質問': '🙈', '二択': '🤔', 'アクション': '🎬', 'ルール追加': '📜', '投票': '🗳️', 'フィナーレ': '🎉' };
+    /* Card art: a photo taken on the spot replaces the mascot
+       (のみのみくん). Stored on this device only. */
+    var PHOTO_KEY = 'bakunomi_card_photo_v1';
+    var photoData = null;
+    try { photoData = localStorage.getItem(PHOTO_KEY) || null; } catch (e) {}
+    function renderCardArt() {
+      var ph = $('nomikai-photo'), ms = $('nomikai-mascot'), del = $('btn-card-photo-del');
+      if (!ph || !ms) return;
+      if (photoData) {
+        ph.src = photoData; ph.classList.remove('hidden'); ms.classList.add('hidden');
+        if (del) del.classList.remove('hidden');
+      } else {
+        ph.classList.add('hidden'); ms.classList.remove('hidden');
+        if (del) del.classList.add('hidden');
+      }
+    }
+    renderCardArt();
+    var photoInput = $('card-photo-input');
+    if (photoInput) {
+      $('btn-card-photo').addEventListener('click', function () { photoInput.click(); });
+      photoInput.addEventListener('change', function () {
+        var f = photoInput.files && photoInput.files[0];
+        if (!f) return;
+        var url = URL.createObjectURL(f);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var scale = Math.min(1, 640 / Math.max(img.width, img.height));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            photoData = cv.toDataURL('image/jpeg', 0.82);
+            try { localStorage.setItem(PHOTO_KEY, photoData); } catch (e) {}
+            renderCardArt();
+            toast('写真をカードに入れました');
+          } catch (e) { toast('写真を読み込めませんでした'); }
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); toast('写真を読み込めませんでした'); };
+        img.src = url;
+        photoInput.value = '';
+      });
+      $('btn-card-photo-del').addEventListener('click', function () {
+        photoData = null;
+        try { localStorage.removeItem(PHOTO_KEY); } catch (e) {}
+        renderCardArt();
+      });
+    }
     var CARDS = [
       { c: '指名', t: '右隣の人と乾杯して、その人が一口', a: '好きな飲み物を一口' },
       { c: '指名', t: '一番最近笑った人を指名。その人が一口', a: 'その人は笑った話を披露すればセーフ' },
@@ -2649,21 +2720,17 @@ https://ksbshiba.github.io/bakunomi/
     btn.addEventListener('click', function () {
       if (idx >= deck.length) {
         shuffle();
-        box.textContent = 'デッキを一周しました。シャッフルしてもう1周どうぞ！';
+        badgeEl.textContent = '🔄 一周しました';
+        mainEl.textContent = 'デッキを一周しました。シャッフルしてもう1周どうぞ！';
+        altEl.classList.add('hidden');
         renderCount();
         return;
       }
       var card = deck[idx]; idx++;
-      box.innerHTML = '';
-      var badge = document.createElement('div');
-      badge.style.cssText = 'font-size:12.5px;font-weight:800;color:var(--accent,#e65100);margin-bottom:6px';
-      badge.textContent = '【' + card.c + '系】';
-      var main = document.createElement('div');
-      main.textContent = card.t;
-      var alt = document.createElement('div');
-      alt.style.cssText = 'font-size:13.5px;color:var(--ink-soft);margin-top:8px';
-      alt.textContent = '飲まない人ver：' + card.a;
-      box.appendChild(badge); box.appendChild(main); box.appendChild(alt);
+      badgeEl.textContent = (CAT_EMOJI[card.c] || '🃏') + ' ' + card.c + '系';
+      mainEl.textContent = card.t;
+      altEl.textContent = '🍵 飲まない人ver：' + card.a;
+      altEl.classList.remove('hidden');
       renderCount();
     });
   })();
