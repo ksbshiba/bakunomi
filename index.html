@@ -1542,6 +1542,7 @@ https://ksbshiba.github.io/bakunomi/
           <div id="kanpai-video-actions" style="display:none;gap:8px;margin-top:10px">
             <a class="btn sub" id="kanpai-video-dl" href="#" download>端末に保存</a>
           </div>
+          <p id="kanpai-video-save-note" style="display:none;margin-top:10px;font-weight:800;color:var(--gold)">⚠️ この動画はページを閉じると消えます。今のうちに「端末に保存」→「ビデオを保存」で写真アプリに残してね。</p>
           <p class="desc">動画はこのページを開いている間だけ保持されます。残したい場合は「端末に保存」を押してください。</p>
         </div>
 
@@ -1575,7 +1576,7 @@ https://ksbshiba.github.io/bakunomi/
           <h3 style="margin-top:4px">🍶 いまの部</h3>
           <p class="desc" id="phase-status">いまは「一次会」です。</p>
           <ul class="feed" id="phase-lines" style="margin-top:0"></ul>
-          <p class="desc keep-desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
+          <p class="desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
           <button class="btn block" id="btn-phase-next">一次会を締めて二次会を始める</button>
           <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
           <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
@@ -7368,7 +7369,8 @@ https://ksbshiba.github.io/bakunomi/
     dl.href = kanpaiVideoUrl;
     dl.setAttribute('download', f.name || 'bakunomi-kanpai.mp4');
     $('kanpai-video-actions').style.display = 'flex';
-    toast('🎥 乾杯動画をセットしました（思い出タブで見られます）');
+    $('kanpai-video-save-note').style.display = 'block';
+    toast('🎥 撮れた！消える前に「端末に保存」で写真アプリに残してね', true);
   });
   /* chinchiro: hold the button to charge power while the dice spin;
      release to throw. The whole script (including the don-don-don
