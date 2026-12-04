@@ -263,7 +263,7 @@
       .oji-grid.g16 .oji-cell { font-size: 34px; }
       .oji-grid.g25 .oji-cell { font-size: 25px; }
       .oji-grid.g36 .oji-cell { font-size: 19px; }
-      .oji-cell.opened { background: var(--chip); cursor: default; opacity: .85; }
+      .oji-cell.opened { background: transparent; border-color: transparent; cursor: default; opacity: 0; pointer-events: none; }
       .oji-cell.bomb { background: #5b1220; border-color: var(--red); }
       .oji-cell:active { transform: scale(.94); }
       .oji-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(30,0,8,.72); }
@@ -7262,7 +7262,7 @@ https://ksbshiba.github.io/bakunomi/
       $('oji-status').innerHTML = (tid === me.id ? '👉 あなたの番！ どれか1つタップ' : '👉 ' + esc(memberName(tid)) + ' さんの番') + '（残り ' + remain + ' 人）';
     }
     grid.innerHTML = O.faces.map(function (f, i) {
-      if (O.opened[i]) return '<button class="oji-cell opened" disabled>' + OJI_SAFE[(i * 7 + O.count) % OJI_SAFE.length] + '</button>';
+      if (O.opened[i]) return '<button class="oji-cell opened" disabled></button>';
       if (O.done && i === O.bomb) return '<button class="oji-cell bomb" disabled>😡</button>';
       return '<button class="oji-cell" data-oji-cell="' + i + '">' + f + '</button>';
     }).join('');
