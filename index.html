@@ -1386,15 +1386,18 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="wani">
           <h3>🐊 ワニワニ</h3>
-          <p class="desc">ワニの歯が並んでいます。この中の1本だけ、触るとワニが目覚める「当たりの歯」。順番に1本ずつタップして、噛まれた人が負け。安全な歯は消えていきます。</p>
+          <p class="desc">挑戦者が1人で歯を押し続けるドキドキゲーム。歯の中に1本だけ「当たり」があり、押すとガブッと噛まれます。押した本数がそのままペナルティ（一口×本数）。いつでも「ここでやめる」で安全に逃げ切れるけど、欲張って押し続けると…？挑戦者は交代しながら遊びます。</p>
           <div class="field"><label>歯の数</label>
             <div class="seg" id="wani-count-seg">
               <button data-wani-count="8" class="on">8</button><button data-wani-count="12">12</button><button data-wani-count="16">16</button>
             </div>
           </div>
-          <button class="btn block" id="btn-wani-start">▶ スタート（全員に共有）</button>
+          <button class="btn block" id="btn-wani-start">▶ 挑戦スタート（全員に共有）</button>
+          <button class="btn block hidden" id="btn-wani-stop" style="margin-top:10px">✋ ここでやめる（逃げ切る）</button>
+          <button class="btn block hidden" id="btn-wani-next" style="margin-top:10px">次の挑戦者へ</button>
           <button class="btn sub block hidden" id="btn-wani-end" style="margin-top:10px">やめる</button>
-          <div id="wani-status" style="margin-top:12px;font-weight:700"></div>
+          <div id="wani-face" style="text-align:center;font-size:64px;line-height:1.2;margin-top:10px"></div>
+          <div id="wani-status" style="margin-top:6px;font-weight:700;text-align:center"></div>
           <div id="wani-grid" class="oji-grid g8"></div>
           <div id="wani-stats" style="margin-top:12px"></div>
         </div>
@@ -2032,7 +2035,7 @@ https://ksbshiba.github.io/bakunomi/
       chin: null,       // chinchiro match {order, turn, attempt, scores, pending, done}
       ojisan: null,     // angry-ojisan game {count, faces, bomb, opened, order, turn, done, loser}
       ojiStats: {},     // id -> times lost at ojisan
-      wani: null,       // crocodile teeth game {count, trap, opened, order, turn, done, loser}
+      wani: null,       // crocodile teeth push-your-luck {count, trap, opened, order, round, challenger, done, result}
       waniStats: {},    // id -> times bitten
       yubi: null,       // yubisuma {order, callerIdx, call, hands, result}
       yubiStats: {},    // id -> times the caller guessed right
@@ -2494,24 +2497,40 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'wanistart': {
-        state.wani = { count: ev.count, trap: ev.trap, opened: {}, order: ev.order, turn: 0, done: false, loser: null };
+        state.wani = { count: ev.count, trap: ev.trap, opened: {}, order: ev.order, round: 0, challenger: ev.order[0], done: false, result: null, loser: null };
         state.seq++;
-        if (remote) toast('🐊 ワニワニ スタート！');
+        if (remote) toast('🐊 ワニワニ 挑戦スタート！挑戦者は ' + memberName(ev.order[0]) + ' さん');
         break;
       }
       case 'wanitap': {
         var WG = state.wani;
-        if (!WG || WG.done || WG.opened[ev.idx]) break;
+        if (!WG || WG.done || WG.opened[ev.idx] || ev.by !== WG.challenger) break;
         if (ev.idx === WG.trap) {
-          WG.done = true; WG.loser = ev.by;
+          WG.done = true; WG.result = 'bite'; WG.loser = ev.by;
           state.waniStats[ev.by] = (state.waniStats[ev.by] || 0) + 1;
-          showWaniBite(ev.by);
+          showWaniBite(ev.by, Object.keys(WG.opened).length);
         } else {
           WG.opened[ev.idx] = 1;
-          WG.turn++;
           if (remote) sndDrink();
         }
         state.seq++;
+        break;
+      }
+      case 'wanistop': {
+        var WS = state.wani;
+        if (!WS || WS.done || ev.by !== WS.challenger) break;
+        WS.done = true; WS.result = 'stop';
+        if (remote) { sndFanfare(); toast('✨ ' + memberName(ev.by) + ' さん、' + Object.keys(WS.opened).length + '本で逃げ切り！'); }
+        state.seq++;
+        break;
+      }
+      case 'waninext': {
+        var WN = state.wani;
+        if (!WN) break;
+        var nRound = WN.round + 1;
+        state.wani = { count: ev.count, trap: ev.trap, opened: {}, order: WN.order, round: nRound, challenger: WN.order[nRound % WN.order.length], done: false, result: null, loser: null };
+        state.seq++;
+        if (remote) toast('🐊 次の挑戦者は ' + memberName(state.wani.challenger) + ' さん');
         break;
       }
       case 'waniend': {
@@ -7646,11 +7665,6 @@ https://ksbshiba.github.io/bakunomi/
       document.querySelectorAll('[data-wani-count]').forEach(function (x) { x.classList.toggle('on', x === b); });
     });
   });
-  function waniTurnId() {
-    var W = state.wani;
-    if (!W || !W.order.length) return null;
-    return W.order[W.turn % W.order.length];
-  }
   function renderWani() {
     var grid = $('wani-grid'); if (!grid) return;
     var W = state.wani;
@@ -7658,23 +7672,31 @@ https://ksbshiba.github.io/bakunomi/
     var sKeys = Object.keys(state.waniStats || {}).filter(function (id) { return state.members[id] && state.waniStats[id] > 0; });
     stats.innerHTML = sKeys.length ? '<div class="hist-drinks">🐊 噛まれた回数：' + sKeys.map(function (id) { return esc(memberName(id)) + ' ' + state.waniStats[id] + '回'; }).join(' ／ ') + '</div>' : '';
     $('btn-wani-end').classList.toggle('hidden', !W);
+    $('btn-wani-stop').classList.toggle('hidden', !(W && !W.done && W.challenger === me.id));
+    $('btn-wani-next').classList.toggle('hidden', !(W && W.done));
     if (!W) {
-      $('wani-status').textContent = 'スタートを押すと、全員の画面にワニの歯が並びます。';
+      $('wani-status').textContent = '挑戦スタートを押すと、全員の画面にワニの歯が並びます。';
+      $('wani-face').textContent = '';
       grid.innerHTML = '';
       return;
     }
     grid.className = 'oji-grid g' + W.count;
-    var remain = W.count - Object.keys(W.opened).length - (W.done ? 1 : 0);
-    if (W.done) {
-      $('wani-status').innerHTML = '🐊 ' + esc(memberName(W.loser)) + ' さんが噛まれた！ もう一回やるならスタート';
+    var pressed = Object.keys(W.opened).length;
+    var ratio = W.count ? pressed / W.count : 0;
+    $('wani-face').textContent = W.done ? (W.result === 'bite' ? '🐊' : '😌') : pressed === 0 ? '😴' : ratio < 0.45 ? '😲' : '😬';
+    if (W.done && W.result === 'bite') {
+      $('wani-status').innerHTML = '🐊 ' + esc(memberName(W.loser)) + ' さんが ' + (pressed + 1) + ' 本目で噛まれた！ペナルティ：一口 ×' + Math.max(1, pressed);
+    } else if (W.done) {
+      $('wani-status').innerHTML = '✨ ' + esc(memberName(W.challenger)) + ' さん、' + pressed + ' 本で逃げ切り！';
+    } else if (W.challenger === me.id) {
+      $('wani-status').innerHTML = '👉 あなたの挑戦！ 抜いた歯 ' + pressed + ' 本（噛まれたら一口 ×' + Math.max(1, pressed) + '）';
     } else {
-      var tid = waniTurnId();
-      $('wani-status').innerHTML = (tid === me.id ? '👉 あなたの番！ 歯を1本タップ' : '👉 ' + esc(memberName(tid)) + ' さんの番') + '（残り ' + remain + ' 本）';
+      $('wani-status').innerHTML = '🐊 ' + esc(memberName(W.challenger)) + ' さんが挑戦中… 抜いた歯 ' + pressed + ' 本';
     }
     var cells = '';
     for (var i = 0; i < W.count; i++) {
       if (W.opened[i]) cells += '<button class="oji-cell opened" disabled></button>';
-      else if (W.done && i === W.trap) cells += '<button class="oji-cell bomb" disabled>🐊</button>';
+      else if (W.done && W.result === 'bite' && i === W.trap) cells += '<button class="oji-cell bomb" disabled>🐊</button>';
       else cells += '<button class="oji-cell" data-wani-cell="' + i + '">🦷</button>';
     }
     grid.innerHTML = cells;
@@ -7682,13 +7704,13 @@ https://ksbshiba.github.io/bakunomi/
       b.addEventListener('click', function () {
         var W2 = state.wani;
         if (!W2 || W2.done) return;
-        if (waniTurnId() !== me.id) { toast('今は ' + memberName(waniTurnId()) + ' さんの番だよ'); return; }
+        if (W2.challenger !== me.id) { toast('挑戦者は ' + memberName(W2.challenger) + ' さんだよ'); return; }
         publish({ t: 'wanitap', idx: +b.getAttribute('data-wani-cell'), by: me.id });
       });
     });
   }
-  function showWaniBite(loserId) {
-    $('wani-loser').textContent = memberName(loserId) + ' さんの負け！';
+  function showWaniBite(loserId, pressed) {
+    $('wani-loser').textContent = memberName(loserId) + ' さんが噛まれた！ペナルティ：一口 ×' + Math.max(1, pressed || 0);
     $('wani-overlay').classList.remove('hidden');
     sndGloom();
     if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
@@ -7698,6 +7720,11 @@ https://ksbshiba.github.io/bakunomi/
     var order = memberIdsSorted();
     if (!order.length) return;
     publish({ t: 'wanistart', count: waniCountSel, trap: Math.floor(Math.random() * waniCountSel), order: order, by: me.id, ts: Date.now() });
+  });
+  $('btn-wani-stop').addEventListener('click', function () { publish({ t: 'wanistop', by: me.id }); });
+  $('btn-wani-next').addEventListener('click', function () {
+    var W = state.wani; if (!W) return;
+    publish({ t: 'waninext', count: W.count, trap: Math.floor(Math.random() * W.count), by: me.id });
   });
   $('btn-wani-end').addEventListener('click', function () { publish({ t: 'waniend', by: me.id }); });
 
