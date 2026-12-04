@@ -1371,18 +1371,15 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="kokon">
           <h3>🗣️ 古今東西</h3>
-          <p class="desc">お題に合うものを順番に言っていく定番ゲーム。リズムよく回して、詰まった人・被った人が負け。お題は全員の画面に同じものが出ます。</p>
+          <p class="desc">その場で声に出してやる定番ゲーム。アプリはお題の提供係です。お題に合うものを順番に言っていき、詰まった人・被った人が負け。お題は全員の画面に同じものが出ます。</p>
           <div class="mission-box" id="kokon-box">まだ引いていません</div>
           <button class="btn block" id="btn-kokon" style="margin-top:12px">お題を引く（全員に共有）</button>
         </div>
         <div class="game-card" data-game="yubisuma">
-          <h3>👆 指スマ</h3>
-          <p class="desc">「いっせーのせ」で親指を出す定番ゲーム。宣言する人が合計本数を当てたら勝ち抜け。まずスタートを押して、宣言→全員が自分の本数（0・1・2本）をタップ。</p>
-          <button class="btn block" id="btn-yubi-start">▶ スタート（全員に共有）</button>
-          <button class="btn sub block hidden" id="btn-yubi-end" style="margin-top:10px">やめる</button>
-          <div id="yubi-status" style="margin-top:12px;font-weight:700"></div>
-          <div id="yubi-controls" style="margin-top:10px"></div>
-          <div id="yubi-stats" style="margin-top:12px"></div>
+          <h3>👆 指スマ（遊び方サポート）</h3>
+          <p class="desc">指スマはその場の手でやるゲーム。アプリはルール説明と掛け声のサポート係です。【遊び方】全員が両手の親指を出せる姿勢で構える。宣言する人が「いっせーの ○！」と上がる親指の合計本数を言い、全員いっせいに親指を上げる・上げないを選ぶ。合計が宣言ピッタリなら宣言者の勝ちで、片手を引っ込められる。両手とも引っ込めたら勝ち抜け、最後まで残った人が負け（罰ゲーム）。【呼び方】関西では「せっさん」と呼ぶ地域もあります。【コツ】最大は人数×2本。序盤は真ん中あたりの数字が当たりやすい。</p>
+          <div id="yubi-call-display" style="text-align:center;font-size:44px;font-weight:900;min-height:58px;margin-top:6px;color:var(--gold)"></div>
+          <button class="btn block" id="btn-yubi-call">📣 「いっせーの！」コールを出す</button>
         </div>
         <div class="game-card" data-game="wani">
           <h3>🐊 ワニワニ</h3>
@@ -2538,41 +2535,6 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
-      case 'yubistart': {
-        state.yubi = { order: ev.order, callerIdx: 0, call: null, hands: {}, result: null };
-        state.seq++;
-        if (remote) toast('👆 指スマ スタート！');
-        break;
-      }
-      case 'yubicall': {
-        var YC = state.yubi;
-        if (!YC || YC.result) break;
-        YC.call = ev.n;
-        yubiMaybeFinish();
-        state.seq++;
-        break;
-      }
-      case 'yubihand': {
-        var YH = state.yubi;
-        if (!YH || YH.result) break;
-        YH.hands[ev.by] = ev.n;
-        yubiMaybeFinish();
-        state.seq++;
-        break;
-      }
-      case 'yubinext': {
-        var YN = state.yubi;
-        if (!YN) break;
-        YN.callerIdx = ((YN.callerIdx || 0) + 1) % Math.max(1, YN.order.length);
-        YN.call = null; YN.hands = {}; YN.result = null;
-        state.seq++;
-        break;
-      }
-      case 'yubiend': {
-        state.yubi = null;
-        state.seq++;
-        break;
-      }
       case 'roulette': {
         rouletteFeed.unshift({ who: ev.by, picked: ev.picked, ts: ev.ts || Date.now() });
         rouletteFeed = rouletteFeed.slice(0, 8);
@@ -2944,9 +2906,6 @@ https://ksbshiba.github.io/bakunomi/
     var wId = null, wN = 0;
     Object.keys(state.waniStats || {}).forEach(function (id) { if (state.members[id] && state.waniStats[id] > wN) { wN = state.waniStats[id]; wId = id; } });
     if (wId) rows.push('<div class="voice-row"><span>🐊 噛まれ王</span><b>' + esc(memberName(wId)) + ' さん</b><span class="song-artist">🦷 ' + wN + ' 回</span></div>');
-    var yId = null, yN = 0;
-    Object.keys(state.yubiStats || {}).forEach(function (id) { if (state.members[id] && state.yubiStats[id] > yN) { yN = state.yubiStats[id]; yId = id; } });
-    if (yId) rows.push('<div class="voice-row"><span>👆 指スマ王</span><b>' + esc(memberName(yId)) + ' さん</b><span class="song-artist">🎯 ' + yN + ' 回的中</span></div>');
     box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。チンチロで役を作るか、写真に👍がつくと決まります。</div>';
   }
   function renderHistory() {
@@ -3026,7 +2985,6 @@ https://ksbshiba.github.io/bakunomi/
     renderChinMatch();
     renderOjisan();
     renderWani();
-    renderYubi();
     if ($('roulette-wheel') && memberIdsSorted().join(',') !== wheelSig) buildWheel();
     $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
       return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
@@ -7649,7 +7607,9 @@ https://ksbshiba.github.io/bakunomi/
     '都道府県の名前', 'コンビニで買えるもの', '寿司ネタ', '色の名前', '動物の名前',
     '駅の名前', '国の名前', '野菜の名前', '果物の名前', 'スポーツの名前',
     '楽器の名前', '車のメーカー', '花の名前', '山の名前', 'お菓子の名前',
-    '都道府県庁所在地', '調味料の名前', '犬の品種', 'プロ野球の球団', 'ラーメンの種類'
+    '都道府県庁所在地', '調味料の名前', '犬の品種', 'プロ野球の球団', 'ラーメンの種類',
+    '都道府県の名産品', 'アニメのタイトル', '祝日の名前', 'オリンピック競技', '海の生き物',
+    '山手線の駅', '四字熟語', 'コンビニのスイーツ', '歴史上の人物', '都道府県の名物グルメ'
   ];
   $('btn-kokon').addEventListener('click', function () {
     var text = KOKON_TOPICS[Math.floor(Math.random() * KOKON_TOPICS.length)];
@@ -7728,82 +7688,17 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-wani-end').addEventListener('click', function () { publish({ t: 'waniend', by: me.id }); });
 
-  /* ================= yubisuma (thumb guessing game) ================= */
-  function yubiCallerId() {
-    var Y = state.yubi;
-    if (!Y || !Y.order.length) return null;
-    return Y.order[(Y.callerIdx || 0) % Y.order.length];
-  }
-  function yubiMaybeFinish() {
-    var Y = state.yubi;
-    if (!Y || Y.result || Y.call === null || Y.call === undefined) return;
-    var ids = Object.keys(state.members);
-    if (!ids.length) return;
-    var allIn = ids.every(function (id) { return Y.hands[id] !== undefined; });
-    if (!allIn) return;
-    var total = ids.reduce(function (s, id) { return s + (Y.hands[id] || 0); }, 0);
-    var caller = yubiCallerId();
-    var win = total === Y.call;
-    Y.result = { total: total, win: win, caller: caller };
-    if (win && caller) {
-      state.yubiStats[caller] = (state.yubiStats[caller] || 0) + 1;
-      sndFanfare();
-    } else {
-      sndGloom();
-    }
-  }
-  function renderYubi() {
-    var status = $('yubi-status'), controls = $('yubi-controls'), stats = $('yubi-stats');
-    if (!status || !controls) return;
-    var Y = state.yubi;
-    var sKeys = Object.keys(state.yubiStats || {}).filter(function (id) { return state.members[id] && state.yubiStats[id] > 0; });
-    stats.innerHTML = sKeys.length ? '<div class="hist-drinks">👆 的中回数：' + sKeys.map(function (id) { return esc(memberName(id)) + ' ' + state.yubiStats[id] + '回'; }).join(' ／ ') + '</div>' : '';
-    $('btn-yubi-end').classList.toggle('hidden', !Y);
-    $('btn-yubi-start').classList.toggle('hidden', !!Y);
-    if (!Y) {
-      status.textContent = 'スタートを押すと、全員で指スマが始まります。';
-      controls.innerHTML = '';
-      return;
-    }
-    var caller = yubiCallerId();
-    var ids = Object.keys(state.members);
-    var maxCall = ids.length * 2;
-    if (Y.result) {
-      var r = Y.result;
-      status.innerHTML = r.win
-        ? '🎯 合計 ' + r.total + ' 本！ ' + esc(memberName(r.caller)) + ' さんの宣言が的中、勝ち抜け！'
-        : '合計 ' + r.total + ' 本（宣言 ' + Y.call + '）… ハズレ！';
-      controls.innerHTML = ids.map(function (id) { return '<div class="voice-row"><span>' + esc(memberName(id)) + '</span><b>' + (Y.hands[id] || 0) + ' 本</b></div>'; }).join('') +
-        '<button class="btn block" id="btn-yubi-next" style="margin-top:10px">次のラウンドへ</button>';
-      $('btn-yubi-next').addEventListener('click', function () { publish({ t: 'yubinext', by: me.id }); });
-      return;
-    }
-    var inCount = ids.filter(function (id) { return Y.hands[id] !== undefined; }).length;
-    status.innerHTML = '宣言：' + esc(memberName(caller)) + ' さん' + (Y.call === null || Y.call === undefined ? '（宣言待ち）' : '「' + Y.call + ' 本！」') + ' ／ 手を出した人 ' + inCount + '/' + ids.length;
-    var html = '';
-    if (caller === me.id && (Y.call === null || Y.call === undefined)) {
-      html += '<div class="field"><label>合計本数を宣言する</label><div class="seg" style="flex-wrap:wrap">';
-      for (var n = 0; n <= maxCall; n++) html += '<button data-yubi-call="' + n + '">' + n + '</button>';
-      html += '</div></div>';
-    }
-    html += '<div class="field"><label>あなたの手（親指の本数）</label><div class="seg">' +
-      [0, 1, 2].map(function (n) { return '<button data-yubi-hand="' + n + '"' + (Y.hands[me.id] === n ? ' class="on"' : '') + '>' + n + ' 本</button>'; }).join('') +
-      '</div></div>';
-    html += ids.map(function (id) { return '<div class="voice-row"><span>' + esc(memberName(id)) + '</span><b>' + (Y.hands[id] !== undefined ? '✔ 出した' : '… まだ') + '</b></div>'; }).join('');
-    controls.innerHTML = html;
-    controls.querySelectorAll('[data-yubi-call]').forEach(function (b) {
-      b.addEventListener('click', function () { publish({ t: 'yubicall', n: +b.getAttribute('data-yubi-call'), by: me.id }); });
-    });
-    controls.querySelectorAll('[data-yubi-hand]').forEach(function (b) {
-      b.addEventListener('click', function () { publish({ t: 'yubihand', n: +b.getAttribute('data-yubi-hand'), by: me.id }); });
-    });
-  }
-  $('btn-yubi-start').addEventListener('click', function () {
-    var order = memberIdsSorted();
-    if (!order.length) return;
-    publish({ t: 'yubistart', order: order, by: me.id, ts: Date.now() });
+  /* ================= yubisuma (real-life support: rules + call) ================= */
+  var yubiCallBusy = false;
+  $('btn-yubi-call').addEventListener('click', function () {
+    if (yubiCallBusy) return;
+    yubiCallBusy = true;
+    var disp = $('yubi-call-display');
+    disp.textContent = 'いっ'; beep(440, 0.12);
+    setTimeout(function () { disp.textContent = 'せーの'; beep(440, 0.12); }, 480);
+    setTimeout(function () { disp.textContent = '👉 出して！'; beep(880, 0.22); if (navigator.vibrate) navigator.vibrate(120); }, 980);
+    setTimeout(function () { disp.textContent = ''; yubiCallBusy = false; }, 2400);
   });
-  $('btn-yubi-end').addEventListener('click', function () { publish({ t: 'yubiend', by: me.id }); });
   document.querySelectorAll('[data-oji-count]').forEach(function (b) {
     b.addEventListener('click', function () {
       ojiCountSel = +b.getAttribute('data-oji-count');
