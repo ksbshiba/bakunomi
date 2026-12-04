@@ -643,6 +643,27 @@
         <button class="btn sub block" id="btn-history-open">履歴を見る</button>
       </div>
 
+      <div class="card">
+        <h2>🚃 終電リマインド（この端末）</h2>
+        <p class="desc">終電の時間を設定しておくと、出る時間の少し前に画面でお知らせします。設定はこの端末だけに保存されます。</p>
+        <div class="field">
+          <label for="train-time">終電の時間</label>
+          <input type="time" id="train-time" />
+        </div>
+        <div class="field">
+          <label for="train-before">何分前に知らせる？</label>
+          <select id="train-before" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+            <option value="5">5分前</option>
+            <option value="10">10分前</option>
+            <option value="15" selected>15分前</option>
+            <option value="30">30分前</option>
+          </select>
+        </div>
+        <button class="btn block" id="btn-train-set">設定する</button>
+        <button class="btn sub block hidden" id="btn-train-clear" style="margin-top:10px">設定を消す</button>
+        <div id="train-status" style="margin-top:10px;font-weight:700"></div>
+      </div>
+
       <div class="card premium-card">
         <h2>⭐ 幹事プラン（準備中）</h2>
         <p class="desc">飲み会のあとまで、幹事の仕事を軽くする有料プランを準備しています。いまは課金していません。使ってみたい幹事の声が集まった順に、機能を作ります。</p>
@@ -1587,6 +1608,11 @@ https://ksbshiba.github.io/bakunomi/
           <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
           <div id="boss-extra"></div>
         </div>
+        <h3 style="margin-top:18px">🎒 持ち物カード</h3>
+        <div class="card" style="margin-top:0">
+          <div id="my-cards"></div>
+          <div id="card-log" style="margin-top:10px"></div>
+        </div>
         <h3 style="margin-top:18px">🎯 目標を設定する</h3>
         <div class="card" style="margin-top:0">
           <div class="field">
@@ -1760,6 +1786,14 @@ https://ksbshiba.github.io/bakunomi/
             <button class="btn" id="btn-kanpai-video">🎥 この瞬間を動画で撮る</button>
             <button class="btn sub" id="btn-kanpai-celebrate-close">閉じる</button>
           </div>
+        </div>
+      </div>
+      <div id="train-overlay" class="oji-overlay hidden">
+        <div class="kc-inner">
+          <div class="oji-zoom">🚃</div>
+          <div class="kc-text">そろそろ出る時間です！</div>
+          <div class="kc-count" id="train-overlay-text"></div>
+          <div class="kc-btns"><button class="btn sub" id="btn-train-overlay-close">わかった</button></div>
         </div>
       </div>
       <div id="wani-overlay" class="oji-overlay hidden">
@@ -2024,6 +2058,11 @@ https://ksbshiba.github.io/bakunomi/
       drinks: {},       // id -> [{d, ts}]
       nice: [],         // {from,to,tag,ts}
       goal: null,       // {type:'total'|'each'|'manners', target, done}
+      cards: {},        // memberId -> {rest, boost} item cards
+      goalBoost: 0,     // extra goal progress from boost cards
+      resting: {},      // memberId -> rest-until timestamp
+      cardGrants: {},   // photo id -> 1 (photo-like card already granted)
+      cardLog: [],      // recent card grants {by, kind, how, ts}
       menu: null,       // {url,name}
       kanpai: 0,
       kvotes: {},       // id -> ts ("乾杯したい" votes; 75% of members triggers kanpai)
@@ -2247,6 +2286,11 @@ https://ksbshiba.github.io/bakunomi/
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
+          state.cards = {};
+          state.goalBoost = 0;
+          state.resting = {};
+          state.cardGrants = {};
+          state.cardLog = [];
           state.chin = null;
           goalCelebrated = false;
           state.phase = 1;
@@ -2304,6 +2348,13 @@ https://ksbshiba.github.io/bakunomi/
         if (ph) {
           if (!ph.goods) ph.goods = {};
           if (ph.goods[ev.by]) delete ph.goods[ev.by]; else ph.goods[ev.by] = 1;
+          var totalGoods = (state.photos || []).reduce(function (s, p) { return s + Object.keys(p.goods || {}).length; }, 0);
+          var phGoods = Object.keys(ph.goods || {}).length;
+          if (!state.cardGrants) state.cardGrants = {};
+          if (phGoods >= 3 && totalGoods > 0 && phGoods / totalGoods >= 0.3 && !state.cardGrants[ph.id]) {
+            state.cardGrants[ph.id] = 1;
+            grantCard(ph.by, 'boost', '写真の👍が全体の3割超え');
+          }
         }
         state.seq++;
         break;
@@ -2324,6 +2375,7 @@ https://ksbshiba.github.io/bakunomi/
           toast(ncnt >= 10
             ? '🌟🌟 ' + memberName(ev.to) + ' さんの星が《でかい星》になった！（' + ncnt + '個目）'
             : '⭐ ' + memberName(ev.to) + ' さんの星が大きくなった！（' + ncnt + '個目）', true);
+          grantCard(ev.to, ncnt >= 10 ? 'boost' : 'rest', 'ないすぅの星が育った');
           sndFanfare();
           if (ev.to === me.id) playVoice('nice');
         } else if (remote && ev.to === me.id) {
@@ -2335,11 +2387,36 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'goal': {
+        var prevGoalKey = state.goal ? state.goal.type + ':' + state.goal.target + ':' + (state.goal.theme || 'boss') : '';
         state.goal = ev.goal || null;
+        var newGoalKey = state.goal ? state.goal.type + ':' + state.goal.target + ':' + (state.goal.theme || 'boss') : '';
+        if (state.goal && newGoalKey !== prevGoalKey) {
+          state.goalBoost = 0;
+          if (state.goal.type !== 'manners') {
+            Object.keys(state.members).forEach(function (id) { grantCard(id, 'rest', '目標スタート'); grantCard(id, 'boost', '目標スタート'); });
+          }
+        }
+        if (!state.goal) state.goalBoost = 0;
         goalCelebrated = !!(state.goal && state.goal.done);
         state.seq++;
         if (remote) toast(state.goal ? '🎯 目標が設定されました' : '🎯 目標が消去されました');
         checkGoal(true);
+        break;
+      }
+      case 'carduse': {
+        var cinv = state.cards && state.cards[ev.by];
+        if (!cinv || !cinv[ev.kind]) break;
+        cinv[ev.kind]--;
+        if (ev.kind === 'rest') {
+          if (!state.resting) state.resting = {};
+          state.resting[ev.by] = Date.now() + 15 * 60 * 1000;
+          toast('🛌 ' + memberName(ev.by) + ' さんが休憩カードを使った（15分休憩中）');
+        } else if (ev.kind === 'boost') {
+          state.goalBoost = (state.goalBoost || 0) + 3;
+          toast('⚡ ' + memberName(ev.by) + ' さんがブースト！目標の進捗 +3');
+          sndFanfare();
+        }
+        state.seq++;
         break;
       }
       case 'menu': {
@@ -2356,6 +2433,10 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'kanpai': {
         state.kanpai++;
+        if (state.kanpai % 5 === 0) {
+          var kanpaiCardKind = (state.kanpai / 5) % 2 === 1 ? 'rest' : 'boost';
+          Object.keys(state.members).forEach(function (id) { grantCard(id, kanpaiCardKind, '乾杯' + state.kanpai + '回記念'); });
+        }
         state.kvotes = {};
         state.seq++;
         playVoice('kanpai');
@@ -2468,6 +2549,7 @@ https://ksbshiba.github.io/bakunomi/
         if (ev.idx === O.bomb) {
           O.done = true; O.loser = ev.by;
           state.ojiStats[ev.by] = (state.ojiStats[ev.by] || 0) + 1;
+          grantCard(ev.by, 'rest', 'おじさんに怒られた');
           showOjisanLose(ev.by);
         } else {
           O.opened[ev.idx] = 1;
@@ -2505,6 +2587,7 @@ https://ksbshiba.github.io/bakunomi/
         if (ev.idx === WG.trap) {
           WG.done = true; WG.result = 'bite'; WG.loser = ev.by;
           state.waniStats[ev.by] = (state.waniStats[ev.by] || 0) + 1;
+          grantCard(ev.by, 'rest', 'ワニに噛まれた');
           showWaniBite(ev.by, Object.keys(WG.opened).length);
         } else {
           WG.opened[ev.idx] = 1;
@@ -2686,7 +2769,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   function renderGoal() {
     var bar = $('goal-bar'), p = goalProgress();
-    if (!p) { bar.classList.add('hidden'); renderBoss(); return; }
+    if (!p) { bar.classList.add('hidden'); renderBoss(); renderItems(); return; }
     bar.classList.remove('hidden');
     $('goal-label').textContent = p.label;
     $('goal-remain').textContent = p.manners
@@ -2697,6 +2780,7 @@ https://ksbshiba.github.io/bakunomi/
     $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
     $('btn-goal-clear').classList.toggle('hidden', !state.goal);
     renderBoss();
+    renderItems();
   }
 
   /* ================= goal boss battle ================= */
@@ -2714,12 +2798,12 @@ https://ksbshiba.github.io/bakunomi/
     var g = state.goal;
     if (g.type === 'manners') return { manners: true };
     var maxHP, dmg;
-    if (g.type === 'total') { maxHP = g.target; dmg = totalDrinks(); }
-    else if (g.type === 'kanpai') { maxHP = g.target; dmg = state.kanpai; }
+    if (g.type === 'total') { maxHP = g.target; dmg = totalDrinks() + (state.goalBoost || 0); }
+    else if (g.type === 'kanpai') { maxHP = g.target; dmg = state.kanpai + (state.goalBoost || 0); }
     else {
       var ids = Object.keys(state.members);
       maxHP = Math.max(1, g.target * Math.max(1, ids.length));
-      dmg = ids.reduce(function (s, id) { return s + Math.min(drinkCount(id), g.target); }, 0);
+      dmg = ids.reduce(function (s, id) { return s + Math.min(drinkCount(id), g.target); }, 0) + (state.goalBoost || 0);
     }
     var tier = BOSS_TIERS[BOSS_TIERS.length - 1];
     for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
@@ -2801,6 +2885,52 @@ https://ksbshiba.github.io/bakunomi/
       : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（' + (state.goal.type === 'kanpai' ? '乾杯1回' : '1杯') + ' = 1ダメージ）';
     fill.style.width = (b.maxHP ? (b.remain / b.maxHP) * 100 : 0) + '%';
   }
+
+  /* ================= item cards (Momotetsu-style) ================= */
+  var CARD_DEFS = {
+    rest: { emoji: '🛌', name: 'お酒休憩カード' },
+    boost: { emoji: '⚡', name: 'ブーストカード' }
+  };
+  function grantCard(memberId, kind, how) {
+    if (!memberId || !state.members[memberId]) return;
+    if (!state.cards) state.cards = {};
+    if (!state.cards[memberId]) state.cards[memberId] = { rest: 0, boost: 0 };
+    state.cards[memberId][kind] = (state.cards[memberId][kind] || 0) + 1;
+    if (!state.cardLog) state.cardLog = [];
+    state.cardLog.unshift({ by: memberId, kind: kind, how: how, ts: Date.now() });
+    state.cardLog = state.cardLog.slice(0, 20);
+    if (me && memberId === me.id) toast('🎁 ' + CARD_DEFS[kind].emoji + ' ' + CARD_DEFS[kind].name + ' をゲット！（' + how + '）', true);
+  }
+  function itemRow(kind, emoji, name, count, desc) {
+    return '<div class="voice-row"><span>' + emoji + ' <b>' + name + '</b> ×' + count + '<br><span style="color:var(--ink-soft);font-size:12px">' + desc + '</span></span>' +
+      '<button class="mini-btn" data-use-card="' + kind + '"' + (count > 0 ? '' : ' disabled style="opacity:.4"') + '>使う</button></div>';
+  }
+  function renderItems() {
+    var box = $('my-cards'); if (!box || !me) return;
+    var inv = (state.cards && state.cards[me.id]) || { rest: 0, boost: 0 };
+    var boostName = !state.goal ? 'ブーストカード' : state.goal.theme === 'love' ? '💌 ラブレターカード' : state.goal.theme === 'case' ? '🔎 虫眼鏡カード' : '🔥 必殺カード';
+    box.innerHTML =
+      itemRow('rest', '🛌', 'お酒休憩カード', inv.rest || 0, '15分間「休憩中」バッジがつく') +
+      itemRow('boost', '⚡', boostName, inv.boost || 0, '目標の進捗 +3');
+    box.querySelectorAll('[data-use-card]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.getAttribute('data-use-card');
+        if (kind === 'boost' && (!state.goal || state.goal.type === 'manners')) { toast('進捗のある目標がないと使えないよ'); return; }
+        publish({ t: 'carduse', kind: kind, by: me.id });
+      });
+    });
+    var log = $('card-log');
+    if (log) {
+      var others = Object.keys(state.members || {}).filter(function (id) { return id !== me.id; }).map(function (id) {
+        var c = (state.cards || {})[id] || { rest: 0, boost: 0 };
+        return esc(memberName(id)) + '：🛌×' + (c.rest || 0) + ' ⚡×' + (c.boost || 0);
+      }).join(' ／ ');
+      var hist = (state.cardLog || []).slice(0, 5).map(function (L) {
+        return '<li>🎁 <b>' + esc(memberName(L.by)) + '</b> さんが ' + CARD_DEFS[L.kind].emoji + ' ' + CARD_DEFS[L.kind].name + ' をゲット（' + esc(L.how) + '）</li>';
+      }).join('');
+      log.innerHTML = (others ? '<div class="hist-drinks">みんなの持ち物：' + others + '</div>' : '') + (hist ? '<ul class="feed" style="margin-top:8px">' + hist + '</ul>' : '');
+    }
+  }
   function renderMemberGrid() {
     var grid = $('member-grid');
     var ids = memberIdsSorted();
@@ -2820,6 +2950,7 @@ https://ksbshiba.github.io/bakunomi/
           '<div style="min-width:0"><div class="m-name">' + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
+          ((state.resting && state.resting[id] > Date.now()) ? ' <span class="badge" style="background:#2b3a67;color:#cfe0ff">🛌 休憩中</span>' : '') +
           ' <span class="nice-count">' + niceStarHtml(nc) + ' ' + nc + '</span></div></div>' +
           '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
         '</div>' +
@@ -3162,7 +3293,15 @@ https://ksbshiba.github.io/bakunomi/
   function chinAdvance(M) {
     M.turn++;
     M.attempt = 1;
-    if (M.turn >= M.order.length) M.done = true;
+    if (M.turn >= M.order.length) {
+      M.done = true;
+      var scoredIds = M.order.filter(function (id) { return M.scores[id]; });
+      if (scoredIds.length > 1) {
+        var lowScore = Math.min.apply(null, scoredIds.map(function (id) { return M.scores[id].score; }));
+        var lowIds = scoredIds.filter(function (id) { return M.scores[id].score === lowScore; });
+        if (lowIds.length === 1) grantCard(lowIds[0], 'rest', 'チンチロ対戦の最下位');
+      }
+    }
   }
   function chinOnRoll(ev) {
     var M = state.chin;
@@ -7687,6 +7826,59 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'waninext', count: W.count, trap: Math.floor(Math.random() * W.count), by: me.id });
   });
   $('btn-wani-end').addEventListener('click', function () { publish({ t: 'waniend', by: me.id }); });
+
+  /* ================= last-train reminder (this device only) ================= */
+  var TRAIN_KEY = 'bakunomi_lasttrain_v1';
+  function trainSetting() { try { return JSON.parse(localStorage.getItem(TRAIN_KEY) || 'null'); } catch (e) { return null; } }
+  function renderTrainSetting() {
+    var st = $('train-status'); if (!st) return;
+    var s = trainSetting();
+    if (s && s.time) {
+      $('train-time').value = s.time;
+      $('train-before').value = String(s.before || 15);
+      st.textContent = '🚃 終電 ' + s.time + '（' + (s.before || 15) + '分前にリマインドします）';
+      $('btn-train-clear').classList.remove('hidden');
+    } else {
+      st.textContent = '';
+      $('btn-train-clear').classList.add('hidden');
+    }
+  }
+  $('btn-train-set').addEventListener('click', function () {
+    var t = $('train-time').value;
+    if (!t) { toast('終電の時間を入れてください'); return; }
+    var b = parseInt($('train-before').value, 10) || 15;
+    localStorage.setItem(TRAIN_KEY, JSON.stringify({ time: t, before: b, firedKey: '' }));
+    renderTrainSetting();
+    toast('🚃 終電リマインドを設定しました');
+  });
+  $('btn-train-clear').addEventListener('click', function () {
+    localStorage.removeItem(TRAIN_KEY);
+    renderTrainSetting();
+    toast('終電リマインドを消しました');
+  });
+  $('btn-train-overlay-close').addEventListener('click', function () { $('train-overlay').classList.add('hidden'); });
+  function checkTrainReminder() {
+    var s = trainSetting();
+    if (!s || !s.time) return;
+    var parts = s.time.split(':');
+    var now = new Date();
+    var target = new Date();
+    target.setHours(+parts[0], +parts[1], 0, 0);
+    if (target.getTime() < now.getTime() - 30 * 60 * 1000) target.setDate(target.getDate() + 1);
+    var remindAt = target.getTime() - (s.before || 15) * 60 * 1000;
+    var key = target.toDateString() + ' ' + s.time;
+    if (now.getTime() >= remindAt && now.getTime() <= target.getTime() + 30 * 60 * 1000 && s.firedKey !== key) {
+      s.firedKey = key;
+      localStorage.setItem(TRAIN_KEY, JSON.stringify(s));
+      $('train-overlay-text').textContent = '終電は ' + s.time + ' です。あと約 ' + Math.max(0, Math.round((target.getTime() - now.getTime()) / 60000)) + ' 分！';
+      $('train-overlay').classList.remove('hidden');
+      sndFanfare();
+      if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+    }
+  }
+  renderTrainSetting();
+  setInterval(checkTrainReminder, 30000);
+  checkTrainReminder();
 
   /* ================= yubisuma (real-life support: rules + call) ================= */
   var yubiCallBusy = false;
