@@ -133,12 +133,13 @@
         background: var(--surface-2); border-radius: 12px; padding: 12px 14px;
         font-size: 13px; color: var(--ink-soft); margin-top: 14px;
       }
-      .qr-card { padding: 10px 12px; }
+      .qr-card { padding: 8px 12px; }
       .qr-row { display: flex; align-items: center; gap: 8px; }
       .qr-label { font-weight: 800; font-size: 14px; white-space: nowrap; }
       .qr-state { font-size: 11px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
       .qr-actions { display: flex; gap: 6px; margin-left: auto; flex: none; }
-      .btn.qr-btn { min-height: 36px; padding: 6px 14px; font-size: 13px; box-shadow: none; }
+      .btn.qr-btn { min-height: 32px; padding: 4px 10px; font-size: 12.5px; box-shadow: none; }
+      .qr-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
       .note b { color: var(--ink); }
       .err { color: var(--red); font-weight: 700; font-size: 14px; min-height: 1.4em; margin-top: 8px; }
 
@@ -243,8 +244,8 @@
       .game-tile .gt-ic { font-size: 34px; line-height: 1; }
       .game-tile .gt-name { font-weight: 800; font-size: 14.5px; text-align: center; }
       .game-rules-head { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 16px 0 8px; }
-      .info-btn { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); background: var(--chip); font-size: 10px; font-weight: 700; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; }
-      .info-slot { margin: 2px 0 6px; line-height: 1; }
+      .info-btn { width: 16px !important; height: 16px !important; min-width: 16px; min-height: 16px !important; max-width: 16px; max-height: 16px !important; flex: none; align-self: flex-start; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); background: var(--chip); font-size: 10px; font-weight: 700; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; box-sizing: border-box; }
+      .info-slot { margin: 2px 0 6px; line-height: 1; height: 16px; overflow: visible; }
       .info-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(3, 3, 12, .72); display: flex; align-items: center; justify-content: center; padding: 22px; }
       .info-overlay.hidden { display: none; }
       .info-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 75vh; overflow-y: auto; box-shadow: var(--shadow); }
@@ -1045,7 +1046,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
           <p class="premium-status" id="lost-status" aria-live="polite"></p>
         </div>
-        <p class="desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。本番決済の開始には、運営側の手続きが別途必要です。</p>
+        <p class="desc keep-desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。本番決済の開始には、運営側の手続きが別途必要です。</p>
       </div>
 
       <div class="note">
@@ -1115,10 +1116,10 @@ https://ksbshiba.github.io/bakunomi/
             <span id="qr-menu-current" class="qr-state hidden"></span>
             <span class="qr-actions">
               <button class="btn qr-btn" id="btn-qr-open" style="display:none">開く</button>
-              <button class="btn sub qr-btn" id="btn-qr-scan">📷 QR読み取り</button>
+              <button class="btn sub qr-btn" id="btn-qr-scan">📷 QR</button>
+              <button class="btn sub qr-btn" id="btn-qr-manual-toggle">URL登録</button>
             </span>
           </div>
-          <div style="text-align:right;margin-top:6px"><button class="mini-btn" id="btn-qr-manual-toggle">URLを貼って登録</button></div>
           <div id="qr-manual" class="hidden" style="margin-top:8px">
             <div style="display:flex;gap:8px">
               <input type="url" id="qr-url-input" placeholder="https://…" inputmode="url" style="flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface);color:var(--ink);font-size:16px" />
@@ -1509,7 +1510,7 @@ https://ksbshiba.github.io/bakunomi/
 
         <div class="card">
           <h3>📸 思い出メーカー（試作版）</h3>
-          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
+          <p class="desc keep-desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
           <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
           <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
           <div class="field"><label for="memory-cups">合計杯数</label><input type="number" id="memory-cups" min="0" max="9999" inputmode="numeric" /></div>
@@ -1535,7 +1536,7 @@ https://ksbshiba.github.io/bakunomi/
           <h3 style="margin-top:4px">🍶 いまの部</h3>
           <p class="desc" id="phase-status">いまは「一次会」です。</p>
           <ul class="feed" id="phase-lines" style="margin-top:0"></ul>
-          <p class="desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
+          <p class="desc keep-desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
           <button class="btn block" id="btn-phase-next">一次会を締めて二次会を始める</button>
           <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
           <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
@@ -7016,7 +7017,7 @@ https://ksbshiba.github.io/bakunomi/
     var err = $('qr-err');
     err.textContent = '';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      err.textContent = 'このブラウザではカメラが使えません。「URLを貼って登録」から登録できます。';
+      err.textContent = 'このブラウザではカメラが使えません。「URL登録」から登録できます。';
       return;
     }
     function begin() {
@@ -7399,12 +7400,13 @@ https://ksbshiba.github.io/bakunomi/
   function transformInfoEl(el) {
     if (el.dataset.infoDone || !el.textContent.trim()) return;
     if (el.closest('#qr-scan-box, #info-overlay, #kanpe-overlay, #light-stage, #voice-overlay')) return;
+    if (el.classList.contains('keep-desc')) return;
     el.dataset.infoDone = '1';
     var idx = INFO_TEXTS.length;
     INFO_TEXTS.push({ title: infoTitleFor(el), html: el.innerHTML });
     var slot = document.createElement('div');
     slot.className = 'info-slot';
-    slot.innerHTML = '<button type="button" class="info-btn" data-info="' + idx + '" aria-label="説明を見る">i</button>';
+    slot.innerHTML = '<span class="info-btn" data-info="' + idx + '" role="button" aria-label="説明を見る">i</span>';
     el.replaceWith(slot);
   }
   function applyInfoMode() {
