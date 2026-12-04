@@ -614,7 +614,7 @@
           <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
           <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
           <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
-          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：下の「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
+          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：思い出タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
         </ul>
         <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
@@ -1044,21 +1044,6 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-lost-shop-copy" style="margin-top:12px">お店への問い合わせ文をコピーする</button>
           <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
           <p class="premium-status" id="lost-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📸 思い出メーカー（試作版）</h3>
-          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
-          <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
-          <div class="field"><label for="memory-cups">合計杯数</label><input type="number" id="memory-cups" min="0" max="9999" inputmode="numeric" /></div>
-          <div class="field"><label for="memory-kanpai">乾杯回数</label><input type="number" id="memory-kanpai" min="0" max="999" inputmode="numeric" /></div>
-          <div class="field"><label for="memory-members">参加人数</label><input type="number" id="memory-members" min="0" max="999" inputmode="numeric" /></div>
-          <div class="field"><label for="memory-mvp">MVP（任意）</label><input type="text" id="memory-mvp" maxlength="40" placeholder="例：たろう（12杯）" autocomplete="off" /></div>
-          <div class="field"><label for="memory-photos">写真（最大4枚・任意）</label><input type="file" id="memory-photos" accept="image/*" multiple /></div>
-          <button class="btn sub block" id="btn-memory-build">思い出画像を作る（試作版）</button>
-          <img id="memory-preview" alt="思い出画像のプレビュー" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px" />
-          <a class="btn block" id="btn-memory-download" download="bakunomi-memory.png" style="display:none;margin-top:12px;text-align:center">思い出画像を保存する</a>
-          <p class="premium-status" id="memory-status" aria-live="polite"></p>
         </div>
         <p class="desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。本番決済の開始には、運営側の手続きが別途必要です。</p>
       </div>
@@ -1520,6 +1505,22 @@ https://ksbshiba.github.io/bakunomi/
             <a class="btn sub" id="kanpai-video-dl" href="#" download>端末に保存</a>
           </div>
           <p class="desc">動画はこのページを開いている間だけ保持されます。残したい場合は「端末に保存」を押してください。</p>
+        </div>
+
+        <div class="card">
+          <h3>📸 思い出メーカー（試作版）</h3>
+          <p class="desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
+          <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
+          <div class="field"><label for="memory-cups">合計杯数</label><input type="number" id="memory-cups" min="0" max="9999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-kanpai">乾杯回数</label><input type="number" id="memory-kanpai" min="0" max="999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-members">参加人数</label><input type="number" id="memory-members" min="0" max="999" inputmode="numeric" /></div>
+          <div class="field"><label for="memory-mvp">MVP（任意）</label><input type="text" id="memory-mvp" maxlength="40" placeholder="例：たろう（12杯）" autocomplete="off" /></div>
+          <div class="field"><label for="memory-photos">写真（最大4枚・任意）</label><input type="file" id="memory-photos" accept="image/*" multiple /></div>
+          <button class="btn sub block" id="btn-memory-build">思い出画像を作る（試作版）</button>
+          <img id="memory-preview" alt="思い出画像のプレビュー" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px" />
+          <a class="btn block" id="btn-memory-download" download="bakunomi-memory.png" style="display:none;margin-top:12px;text-align:center">思い出画像を保存する</a>
+          <p class="premium-status" id="memory-status" aria-live="polite"></p>
         </div>
 
         <button class="btn ghost block" id="btn-leave" style="margin-top:26px">ルームを退出する</button>
