@@ -244,6 +244,23 @@
       .game-tile .gt-ic { font-size: 34px; line-height: 1; }
       .game-tile .gt-name { font-weight: 800; font-size: 14.5px; text-align: center; }
       .game-rules-head { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 16px 0 8px; }
+      .oji-grid { display: grid; gap: 8px; margin-top: 12px; }
+      .oji-grid.g9 { grid-template-columns: repeat(3, 1fr); }
+      .oji-grid.g16 { grid-template-columns: repeat(4, 1fr); }
+      .oji-grid.g25 { grid-template-columns: repeat(5, 1fr); }
+      .oji-grid.g36 { grid-template-columns: repeat(6, 1fr); }
+      .oji-cell { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; padding: 0; }
+      .oji-grid.g9 .oji-cell { font-size: 44px; }
+      .oji-grid.g16 .oji-cell { font-size: 34px; }
+      .oji-grid.g25 .oji-cell { font-size: 25px; }
+      .oji-grid.g36 .oji-cell { font-size: 19px; }
+      .oji-cell.opened { background: var(--chip); cursor: default; opacity: .85; }
+      .oji-cell.bomb { background: #5b1220; border-color: var(--red); }
+      .oji-cell:active { transform: scale(.94); }
+      .oji-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(30,0,8,.72); }
+      .oji-overlay.hidden { display: none; }
+      .oji-zoom { font-size: 150px; line-height: 1.05; animation: ojiZoom .55s cubic-bezier(.2,1.6,.4,1); filter: drop-shadow(0 0 26px rgba(255,77,94,.8)); }
+      @keyframes ojiZoom { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
       .nice-star { font-size: 15px; }
       .nice-star.mid { font-size: 21px; filter: drop-shadow(0 0 6px rgba(255,214,10,.85)); }
       .nice-star.big { font-size: 27px; display: inline-block; filter: drop-shadow(0 0 10px rgba(255,214,10,.95)); animation: starPulse 1.2s ease-in-out infinite; }
@@ -1231,6 +1248,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
             <button class="game-tile" data-open-game="mission"><span class="gt-ic">🎴</span><span class="gt-name">全員ミッション</span></button>
             <button class="game-tile" data-open-game="cards"><span class="gt-ic">🃏</span><span class="gt-name">飲み会カード</span></button>
+            <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1315,6 +1333,20 @@ https://ksbshiba.github.io/bakunomi/
           <input type="file" id="card-photo-input" accept="image/*" capture="environment" class="hidden" />
           <button class="btn block" id="btn-nomikai-card" style="margin-top:12px">カードを引く</button>
           <p class="footer-note" id="nomikai-card-count"></p>
+        </div>
+        <div class="game-card" data-game="ojisan">
+          <h3>👴 怒るおじさん</h3>
+          <p class="desc">おじさんの顔が並んでいます。この中に1人だけ「怒るおじさん」がいます。順番に1つずつタップして、怒るおじさんを引き当てた人が負け。ハズレの顔はセーフです。</p>
+          <div class="field"><label>おじさんの数</label>
+            <div class="seg" id="oji-count-seg">
+              <button data-oji-count="9" class="on">9</button><button data-oji-count="16">16</button><button data-oji-count="25">25</button><button data-oji-count="36">36</button>
+            </div>
+          </div>
+          <button class="btn block" id="btn-oji-start">▶ スタート（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-oji-end" style="margin-top:10px">やめる</button>
+          <div id="oji-status" style="margin-top:12px;font-weight:700"></div>
+          <div id="oji-grid" class="oji-grid g9"></div>
+          <div id="oji-stats" style="margin-top:12px"></div>
         </div>
         <div class="game-card" data-game="darts">
           <h3>🎯 ダーツ ルール</h3>
@@ -1634,6 +1666,14 @@ https://ksbshiba.github.io/bakunomi/
           </div>
         </div>
       </div>
+      <div id="oji-overlay" class="oji-overlay hidden">
+        <div class="kc-inner">
+          <div class="oji-zoom">😡</div>
+          <div class="kc-text">怒るおじさん登場！</div>
+          <div class="kc-count" id="oji-loser"></div>
+          <div class="kc-btns"><button class="btn sub" id="btn-oji-overlay-close">閉じる</button></div>
+        </div>
+      </div>
       <input type="file" id="kanpai-video-input" accept="video/*" capture="environment" style="display:none" />
       <div id="peka-flash"></div>
 
@@ -1878,6 +1918,8 @@ https://ksbshiba.github.io/bakunomi/
       karaoke: {},      // id -> [song]
       customs: [],      // shared custom drinks [{name, e, alc, by}]
       chin: null,       // chinchiro match {order, turn, attempt, scores, pending, done}
+      ojisan: null,     // angry-ojisan game {count, faces, bomb, opened, order, turn, done, loser}
+      ojiStats: {},     // id -> times lost at ojisan
       seq: 0
     };
   }
@@ -2080,6 +2122,8 @@ https://ksbshiba.github.io/bakunomi/
           state.photos = [];
           state.setlist = [];
           state.chinStats = {};
+          state.ojisan = null;
+          state.ojiStats = {};
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
@@ -2289,6 +2333,32 @@ https://ksbshiba.github.io/bakunomi/
           renderGames();
           scheduleSave();
         }
+        state.seq++;
+        break;
+      }
+      case 'ojistart': {
+        state.ojisan = { count: ev.count, faces: ev.faces, bomb: ev.bomb, opened: {}, order: ev.order, turn: 0, done: false, loser: null };
+        state.seq++;
+        if (remote) toast('👴 怒るおじさん スタート！');
+        break;
+      }
+      case 'ojitap': {
+        var O = state.ojisan;
+        if (!O || O.done || O.opened[ev.idx]) break;
+        if (ev.idx === O.bomb) {
+          O.done = true; O.loser = ev.by;
+          state.ojiStats[ev.by] = (state.ojiStats[ev.by] || 0) + 1;
+          showOjisanLose(ev.by);
+        } else {
+          O.opened[ev.idx] = 1;
+          O.turn++;
+          if (remote) sndDrink();
+        }
+        state.seq++;
+        break;
+      }
+      case 'ojiend': {
+        state.ojisan = null;
         state.seq++;
         break;
       }
@@ -2547,6 +2617,9 @@ https://ksbshiba.github.io/bakunomi/
     var gId = null, gN = 0;
     Object.keys(goods).forEach(function (id) { if (goods[id] > gN) { gN = goods[id]; gId = id; } });
     if (gId) rows.push('<div class="voice-row"><span>📸 写真いいね賞</span><b>' + esc(memberName(gId)) + ' さん</b><span class="song-artist">👍 合計' + gN + '</span></div>');
+    var oId = null, oN = 0;
+    Object.keys(state.ojiStats || {}).forEach(function (id) { if (state.members[id] && state.ojiStats[id] > oN) { oN = state.ojiStats[id]; oId = id; } });
+    if (oId) rows.push('<div class="voice-row"><span>👴 怒られ王</span><b>' + esc(memberName(oId)) + ' さん</b><span class="song-artist">😡 ' + oN + ' 回</span></div>');
     box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。チンチロで役を作るか、写真に👍がつくと決まります。</div>';
   }
   function renderHistory() {
@@ -2624,6 +2697,7 @@ https://ksbshiba.github.io/bakunomi/
   function renderGames() {
     renderKanpaiFab();
     renderChinMatch();
+    renderOjisan();
     if ($('roulette-wheel') && memberIdsSorted().join(',') !== wheelSig) buildWheel();
     $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
       return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
@@ -7095,6 +7169,69 @@ https://ksbshiba.github.io/bakunomi/
     $('game-back').classList.add('hidden');
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) { c.classList.add('hidden'); });
   }
+  /* ================= ojisan (angry ojisan roulette) ================= */
+  var OJI_FACES = ['👴', '🧔', '👨', '👨\u200d🦰', '👨\u200d🦱', '👨\u200d🦳', '👨\u200d🦲', '🧓', '👨\u200d🦯', '🧑\u200d🦲'];
+  var OJI_SAFE = ['😌', '😆', '🥴', '😜', '😎', '🤪'];
+  var ojiCountSel = 9;
+  function ojiTurnId() {
+    var O = state.ojisan;
+    if (!O || !O.order.length) return null;
+    return O.order[O.turn % O.order.length];
+  }
+  function renderOjisan() {
+    var grid = $('oji-grid'); if (!grid) return;
+    var O = state.ojisan;
+    var stats = $('oji-stats');
+    var sKeys = Object.keys(state.ojiStats || {}).filter(function (id) { return state.members[id] && state.ojiStats[id] > 0; });
+    stats.innerHTML = sKeys.length ? '<div class="hist-drinks">😡 怒られた回数：' + sKeys.map(function (id) { return esc(memberName(id)) + ' ' + state.ojiStats[id] + '回'; }).join(' ／ ') + '</div>' : '';
+    $('btn-oji-end').classList.toggle('hidden', !O);
+    if (!O) {
+      $('oji-status').textContent = 'スタートを押すと、全員の画面におじさんが並びます。';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.className = 'oji-grid g' + O.count;
+    var remain = O.count - Object.keys(O.opened).length - (O.done ? 1 : 0);
+    if (O.done) {
+      $('oji-status').innerHTML = '😡 ' + esc(memberName(O.loser)) + ' さんが怒るおじさんを引き当てた！ もう一回やるならスタート';
+    } else {
+      var tid = ojiTurnId();
+      $('oji-status').innerHTML = (tid === me.id ? '👉 あなたの番！ どれか1つタップ' : '👉 ' + esc(memberName(tid)) + ' さんの番') + '（残り ' + remain + ' 人）';
+    }
+    grid.innerHTML = O.faces.map(function (f, i) {
+      if (O.opened[i]) return '<button class="oji-cell opened" disabled>' + OJI_SAFE[(i * 7 + O.count) % OJI_SAFE.length] + '</button>';
+      if (O.done && i === O.bomb) return '<button class="oji-cell bomb" disabled>😡</button>';
+      return '<button class="oji-cell" data-oji-cell="' + i + '">' + f + '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-oji-cell]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var O2 = state.ojisan;
+        if (!O2 || O2.done) return;
+        if (ojiTurnId() !== me.id) { toast('今は ' + memberName(ojiTurnId()) + ' さんの番だよ'); return; }
+        publish({ t: 'ojitap', idx: +b.getAttribute('data-oji-cell'), by: me.id });
+      });
+    });
+  }
+  function showOjisanLose(loserId) {
+    $('oji-loser').textContent = memberName(loserId) + ' さんの負け！';
+    $('oji-overlay').classList.remove('hidden');
+    sndGloom();
+    if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+  }
+  $('btn-oji-overlay-close').addEventListener('click', function () { $('oji-overlay').classList.add('hidden'); });
+  document.querySelectorAll('[data-oji-count]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      ojiCountSel = +b.getAttribute('data-oji-count');
+      document.querySelectorAll('[data-oji-count]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  $('btn-oji-start').addEventListener('click', function () {
+    var faces = [];
+    for (var i = 0; i < ojiCountSel; i++) faces.push(OJI_FACES[Math.floor(Math.random() * OJI_FACES.length)]);
+    publish({ t: 'ojistart', count: ojiCountSel, faces: faces, bomb: Math.floor(Math.random() * ojiCountSel), order: memberIdsSorted() });
+  });
+  $('btn-oji-end').addEventListener('click', function () { publish({ t: 'ojiend' }); });
+
   function openGame(id) {
     $('game-menu').classList.add('hidden');
     $('game-back').classList.remove('hidden');
