@@ -225,6 +225,14 @@
       .drink-radial { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
       .drink-radial .drink-opt .dc-label { font-size: 9px; font-weight: 700; color: var(--ink); line-height: 1.1; text-align: center; }
       .m-hint { font-size: 11px; color: var(--ink-soft); margin-top: 6px; text-align: center; }
+      .info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--neon-cyan); color: var(--neon-cyan); background: transparent; font-size: 13px; font-weight: 800; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+      .info-slot { margin: 2px 0 6px; line-height: 1; }
+      .info-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(3, 3, 12, .72); display: flex; align-items: center; justify-content: center; padding: 22px; }
+      .info-overlay.hidden { display: none; }
+      .info-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 75vh; overflow-y: auto; box-shadow: var(--shadow); }
+      .info-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; color: var(--ink); }
+      .info-body { color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
+      .info-body b { color: var(--ink); }
       .kanpe-overlay { position: fixed; inset: 0; z-index: 125; background: #050510; overflow-y: auto; padding: 18px 16px 30px; }
       .kanpe-overlay.hidden { display: none; }
       .kanpe-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-bottom: 14px; }
@@ -1621,6 +1629,14 @@ https://ksbshiba.github.io/bakunomi/
             <button class="mini-btn" id="btn-kanpe-flip">上下反転</button>
             <button class="mini-btn" id="btn-kanpe-back">もどる</button>
           </div>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="info-overlay">
+        <div class="info-sheet">
+          <div class="info-title" id="info-title">説明</div>
+          <div class="info-body" id="info-body"></div>
+          <button class="btn block" id="btn-info-close" style="margin-top:14px">閉じる</button>
         </div>
       </div>
 
@@ -7235,6 +7251,57 @@ https://ksbshiba.github.io/bakunomi/
     img.onerror = function () { URL.revokeObjectURL(url); toast('写真を読み込めませんでした'); };
     img.src = url;
   });
+  /* Explanations live behind an info (i) button, app-wide (user request
+     2026-12-04): static explanation paragraphs (p.desc without id,
+     p.footer-note without id, .m-hint) are swapped for a small round
+     button; tapping it opens the info sheet with the original text.
+     Dynamic status lines (elements with an id) stay visible. */
+  var INFO_TEXTS = [];
+  function infoTitleFor(el) {
+    var scope = el.closest('.card') || el.closest('section') || el.parentElement;
+    if (scope) {
+      var h = scope.querySelector('h2, h3, h4');
+      if (h && h.textContent.trim()) return h.textContent.trim();
+    }
+    return '説明';
+  }
+  function transformInfoEl(el) {
+    if (el.dataset.infoDone || !el.textContent.trim()) return;
+    if (el.closest('#qr-scan-box, #info-overlay, #kanpe-overlay, #light-stage')) return;
+    el.dataset.infoDone = '1';
+    var idx = INFO_TEXTS.length;
+    INFO_TEXTS.push({ title: infoTitleFor(el), html: el.innerHTML });
+    var slot = document.createElement('div');
+    slot.className = 'info-slot';
+    slot.innerHTML = '<button type="button" class="info-btn" data-info="' + idx + '" aria-label="説明を見る">i</button>';
+    el.replaceWith(slot);
+  }
+  function applyInfoMode() {
+    document.querySelectorAll('p.desc:not([id]), p.footer-note:not([id]), .m-hint').forEach(transformInfoEl);
+  }
+  var infoScanQueued = false;
+  function queueInfoScan() {
+    if (infoScanQueued) return;
+    infoScanQueued = true;
+    requestAnimationFrame(function () { infoScanQueued = false; applyInfoMode(); });
+  }
+  function openInfo(idx) {
+    var t = INFO_TEXTS[idx];
+    if (!t) return;
+    $('info-title').textContent = t.title;
+    $('info-body').innerHTML = t.html;
+    $('info-overlay').classList.remove('hidden');
+  }
+  function closeInfo() { $('info-overlay').classList.add('hidden'); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-info]') : null;
+    if (b) { openInfo(+b.getAttribute('data-info')); return; }
+    if (e.target.id === 'info-overlay' || e.target.id === 'btn-info-close') closeInfo();
+  });
+  applyInfoMode();
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(queueInfoScan).observe(document.body, { childList: true, subtree: true });
+  }
   $('btn-kanpe-open').addEventListener('click', function () {
     $('kanpe-overlay').classList.remove('hidden');
     $('kanpe-picker').classList.remove('hidden');
