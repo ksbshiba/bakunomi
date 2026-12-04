@@ -1138,6 +1138,25 @@ https://ksbshiba.github.io/bakunomi/
           </div>
           <div class="err" id="qr-err"></div>
         </div>
+        <h3 style="margin-top:18px">🎯 セッション目標</h3>
+        <div class="card" style="margin-top:0">
+          <div class="field">
+            <label for="goal-type">目標の種類</label>
+            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="total">全員で合計 ○杯</option>
+              <option value="each">各自 ○杯ずつ</option>
+              <option value="manners">全員潰れずに帰る（マナー目標）</option>
+            </select>
+          </div>
+          <div class="field" id="goal-num-field">
+            <label for="goal-num">杯数</label>
+            <input type="number" id="goal-num" min="1" max="999" value="30" />
+          </div>
+          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
+          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
+        </div>
+
         <button class="btn block" id="btn-kanpe-open" style="margin-bottom:14px">📣 カンペを出す（声に出さず大きな文字で伝える）</button>
         <div class="drink-select">
           <div id="drink-popup" class="drink-radial hidden">
@@ -1481,24 +1500,6 @@ https://ksbshiba.github.io/bakunomi/
         <h3>👥 メンバーの履歴</h3>
         <div class="card" style="margin-top:0"><div id="history-list"></div></div>
 
-        <h3>🎯 セッション目標</h3>
-        <div class="card" style="margin-top:0">
-          <div class="field">
-            <label for="goal-type">目標の種類</label>
-            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="total">全員で合計 ○杯</option>
-              <option value="each">各自 ○杯ずつ</option>
-              <option value="manners">全員潰れずに帰る（マナー目標）</option>
-            </select>
-          </div>
-          <div class="field" id="goal-num-field">
-            <label for="goal-num">杯数</label>
-            <input type="number" id="goal-num" min="1" max="999" value="30" />
-          </div>
-          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
-          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
-          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
-        </div>
 
 
         <div class="card" id="kanpai-video-card">
