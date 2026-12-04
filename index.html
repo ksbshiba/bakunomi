@@ -225,6 +225,24 @@
       .drink-radial { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
       .drink-radial .drink-opt .dc-label { font-size: 9px; font-weight: 700; color: var(--ink); line-height: 1.1; text-align: center; }
       .m-hint { font-size: 11px; color: var(--ink-soft); margin-top: 6px; text-align: center; }
+      .voice-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+      .voice-row:last-child { border-bottom: none; }
+      .voice-row > span { flex: 1; }
+      .check-row { display: flex; align-items: center; gap: 10px; padding: 11px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+      .check-row:last-child { border-bottom: none; }
+      .check-row .ck-num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--chip); color: var(--ink-soft); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+      .check-row .ck-label { flex: 1; font-size: 14.5px; font-weight: 600; }
+      .check-row.done .ck-label { color: var(--ink-soft); text-decoration: line-through; }
+      .check-row input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid var(--line); background: var(--surface-2); margin: 0; cursor: pointer; position: relative; }
+      .check-row input[type="checkbox"]:checked { background: var(--green); border-color: var(--green); }
+      .check-row input[type="checkbox"]:checked::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #06281a; font-size: 16px; font-weight: 900; }
+      .w-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .w-grid .field { margin-bottom: 0; }
+      .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .game-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 8px 13px; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; color: var(--ink); box-shadow: var(--shadow); font-family: inherit; }
+      .game-tile .gt-ic { font-size: 34px; line-height: 1; }
+      .game-tile .gt-name { font-weight: 800; font-size: 14.5px; text-align: center; }
+      .game-rules-head { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 16px 0 8px; }
       .info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--neon-cyan); color: var(--neon-cyan); background: transparent; font-size: 13px; font-weight: 800; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
       .info-slot { margin: 2px 0 6px; line-height: 1; }
       .info-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(3, 3, 12, .72); display: flex; align-items: center; justify-content: center; padding: 22px; }
@@ -1094,6 +1112,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="mini-btn hidden" id="btn-menu-open">📖 メニュー</button>
             <button class="mini-btn" id="btn-share">QR・招待</button>
             <button class="mini-btn" id="btn-sound" aria-label="音のオン・オフ">🔊</button>
+            <button class="mini-btn" id="btn-voice-open" aria-label="声ボイス設定">🎤</button>
           </div>
         </div>
         <div class="goal-bar hidden" id="goal-bar">
@@ -1113,6 +1132,14 @@ https://ksbshiba.github.io/bakunomi/
               <button class="btn qr-btn" id="btn-qr-open" style="display:none">開く</button>
               <button class="btn sub qr-btn" id="btn-qr-scan">📷 QR読み取り</button>
             </span>
+          </div>
+          <div style="text-align:right;margin-top:6px"><button class="mini-btn" id="btn-qr-manual-toggle">URLを貼って登録</button></div>
+          <div id="qr-manual" class="hidden" style="margin-top:8px">
+            <div style="display:flex;gap:8px">
+              <input type="url" id="qr-url-input" placeholder="https://…" inputmode="url" style="flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface);color:var(--ink);font-size:16px" />
+              <button class="btn sub qr-btn" id="btn-qr-url-set" style="flex:none">登録</button>
+            </div>
+            <div class="err" id="qr-url-err"></div>
           </div>
           <div id="qr-scan-box" class="hidden" style="margin-top:12px">
             <video id="qr-video" playsinline muted style="width:100%;border-radius:12px;background:#000"></video>
@@ -1178,6 +1205,9 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: ranking -->
       <section class="tab hidden" id="tab-rank">
         <h2>🏆 飲酒ランキング</h2>
+        <h3 style="margin-top:0">🏅 今夜のアワード</h3>
+        <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
+        <h3>🍺 飲んだ杯数</h3>
         <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
         <h3>⭐ ないすぅランキング</h3>
         <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
@@ -1187,13 +1217,16 @@ https://ksbshiba.github.io/bakunomi/
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
-          <button class="game-menu-item" data-open-game="chinchiro"><span class="gm-ic">🎲</span><span class="gm-main"><span class="gm-name">チンチロ</span><span class="gm-desc">長押しでパワーを溜めて投げる。役なしはチャンスに挑むか選べる</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="roulette"><span class="gm-ic">🎡</span><span class="gm-main"><span class="gm-name">指名ルーレット</span><span class="gm-desc">次に一杯いく人・次の曲を歌う人をランダム指名</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="mission"><span class="gm-ic">🎴</span><span class="gm-main"><span class="gm-name">全員ミッション</span><span class="gm-desc">引いたミッションを全員でクリアしよう</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="cards"><span class="gm-ic">🃏</span><span class="gm-main"><span class="gm-name">飲み会カード（試作版）</span><span class="gm-desc">引いて読み上げて遊ぶオリジナルカード。飲まない人ver付き</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ ルール</span><span class="gm-desc">ゼロワン／カウントアップ／クリケットの遊び方</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード ルール</span><span class="gm-desc">ナインボール／エイトボールの遊び方</span></span><span class="gm-arrow">›</span></button>
-          <button class="game-menu-item" data-open-game="karaoke"><span class="gm-ic">🎤</span><span class="gm-main"><span class="gm-name">カラオケ</span><span class="gm-desc">コール曲・映像遊び・採点遊び・ライブライト</span></span><span class="gm-arrow">›</span></button>
+          <div class="game-grid">
+            <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
+            <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
+            <button class="game-tile" data-open-game="mission"><span class="gt-ic">🎴</span><span class="gt-name">全員ミッション</span></button>
+            <button class="game-tile" data-open-game="cards"><span class="gt-ic">🃏</span><span class="gt-name">飲み会カード</span></button>
+            <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
+          </div>
+          <div class="game-rules-head">📖 ルールを見る</div>
+          <button class="game-menu-item" data-open-game="darts"><span class="gm-ic">🎯</span><span class="gm-main"><span class="gm-name">ダーツ</span></span><span class="gm-arrow">›</span></button>
+          <button class="game-menu-item" data-open-game="billiards"><span class="gm-ic">🎱</span><span class="gm-main"><span class="gm-name">ビリヤード</span></span><span class="gm-arrow">›</span></button>
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
@@ -1333,6 +1366,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="game-menu-item" data-kview="call"><span class="gm-ic">📣</span><span class="gm-main"><span class="gm-name">飲み会コール曲</span><span class="gm-desc">曲を選ぶとコール全文と入れる場所が見られる</span></span><span class="gm-arrow">›</span></button>
             <button class="game-menu-item" data-kview="video"><span class="gm-ic">🎬</span><span class="gm-main"><span class="gm-name">映像遊び</span><span class="gm-desc">MVや歌詞テロップに反応して飲むルール</span></span><span class="gm-arrow">›</span></button>
             <button class="game-menu-item" data-kview="score"><span class="gm-ic">🏆</span><span class="gm-main"><span class="gm-name">採点遊び</span><span class="gm-desc">採点バトル記録と、カラオケの遊び方・マナー</span></span><span class="gm-arrow">›</span></button>
+            <button class="game-menu-item" data-kview="setlist"><span class="gm-ic">🎵</span><span class="gm-main"><span class="gm-name">歌った曲メモ</span><span class="gm-desc">今夜歌った曲をみんなで記録（セットリスト）</span></span><span class="gm-arrow">›</span></button>
             <button class="game-menu-item" id="btn-light-open"><span class="gm-ic">✨</span><span class="gm-main"><span class="gm-name">ライブライト</span><span class="gm-desc">画面を光らせてライブみたいに盛り上げる</span></span><span class="gm-arrow">›</span></button>
           </div>
           <div id="kview-call" class="hidden">
@@ -1430,6 +1464,21 @@ https://ksbshiba.github.io/bakunomi/
               <li>撮影・録音は本人の許可を取ってから。</li>
             </ul>
           </div>
+          <div id="kview-setlist" class="hidden">
+            <button class="btn sub" data-kback style="margin-bottom:10px">← カラオケメニューにもどる</button>
+            <h4>🎵 歌った曲メモ</h4>
+            <div class="field">
+              <label for="setlist-song">曲名</label>
+              <input type="text" id="setlist-song" maxlength="50" placeholder="例：マリーゴールド" />
+            </div>
+            <div class="field">
+              <label for="setlist-member">歌った人</label>
+              <select id="setlist-member"></select>
+            </div>
+            <button class="btn block" id="btn-setlist-add">メモする（全員に共有）</button>
+            <div id="setlist-list" style="margin-top:12px"></div>
+            <button class="btn sub block" id="setlist-clear" style="margin-top:10px">曲メモを全部消す</button>
+          </div>
         </div>
       </section>
 
@@ -1461,32 +1510,6 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
         </div>
 
-        <h3>📖 お店メニュー</h3>
-        <div class="card" style="margin-top:0">
-          <p class="desc">お店のQRメニューのURLを登録しておくと、全員がこのアプリからいつでも開き直せます（タブを閉じても迷子になりません）。</p>
-          <div class="field">
-            <label for="menu-name">店名（任意）</label>
-            <input type="text" id="menu-name" maxlength="30" placeholder="例：鳥貴族 ○○店" />
-          </div>
-          <div class="field">
-            <label for="menu-url">メニューのURL</label>
-            <input type="url" id="menu-url" placeholder="https://…" inputmode="url" />
-          </div>
-          <button class="btn block" id="btn-menu-set">メニューを登録（全員に共有）</button>
-          <div class="err" id="menu-err"></div>
-          <div id="menu-current" class="note hidden"></div>
-        </div>
-
-        <h3>🎤 自分の声ボイス（この端末だけ）</h3>
-        <div class="card" style="margin-top:0">
-          <p class="desc">自分の「乾杯！」などの声を録音しておくと、<b>この端末でだけ</b>、自分が飲んだとき・ないすぅをもらったときに流れます。公開版では声は他の人の端末には同期されません。</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn sub" id="btn-voice-rec">● 録音する（最大10秒）</button>
-            <button class="btn sub hidden" id="btn-voice-play">▶ 再生</button>
-            <button class="btn sub hidden" id="btn-voice-del">削除</button>
-          </div>
-          <div class="err" id="voice-err"></div>
-        </div>
 
         <div class="card" id="kanpai-video-card">
           <h3>🎥 乾杯動画（この端末だけ）</h3>
@@ -1531,36 +1554,38 @@ https://ksbshiba.github.io/bakunomi/
             <label for="warikan-total">合計金額（円）</label>
             <input type="number" id="warikan-total" min="0" step="1" placeholder="例：24800" />
           </div>
-          <div class="field">
-            <label for="warikan-scope">対象（杯数按分の範囲）</label>
-            <select id="warikan-scope" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="all">今夜の合計</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="warikan-mode">割り方</label>
-            <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="equal">均等に割る</option>
-              <option value="cups">飲んだ杯数で按分する</option>
-            </select>
-          </div>
-          <div class="field" id="warikan-gender-field">
-            <label for="warikan-gender">女性の負担</label>
-            <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="none">調整なし（全員同じ）</option>
-              <option value="half">女性は半額（差額は他のメンバーで按分）</option>
-              <option value="free">女性は¥0にする（抜く）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="warikan-unit">端数の単位</label>
-            <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="1">1円単位（端数なし）</option>
-              <option value="10">10円単位で切り上げ</option>
-              <option value="100" selected>100円単位で切り上げ</option>
-              <option value="500">500円単位で切り上げ</option>
-              <option value="1000">1000円単位で切り上げ</option>
-            </select>
+          <div class="w-grid">
+            <div class="field">
+              <label for="warikan-scope">対象</label>
+              <select id="warikan-scope" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+                <option value="all">今夜の合計</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="warikan-mode">割り方</label>
+              <select id="warikan-mode" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+                <option value="equal">均等に割る</option>
+                <option value="cups">杯数で按分</option>
+              </select>
+            </div>
+            <div class="field" id="warikan-gender-field">
+              <label for="warikan-gender">女性の負担</label>
+              <select id="warikan-gender" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+                <option value="none">調整なし</option>
+                <option value="half">女性は半額</option>
+                <option value="free">女性は¥0</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="warikan-unit">単位</label>
+              <select id="warikan-unit" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+                <option value="1">1円（端数なし）</option>
+                <option value="10">10円切り上げ</option>
+                <option value="100" selected>100円切り上げ</option>
+                <option value="500">500円切り上げ</option>
+                <option value="1000">1000円切り上げ</option>
+              </select>
+            </div>
           </div>
           <button class="btn block" id="btn-warikan-calc">割り勘を計算する</button>
           <div class="err" id="warikan-err"></div>
@@ -1629,6 +1654,27 @@ https://ksbshiba.github.io/bakunomi/
             <button class="mini-btn" id="btn-kanpe-flip">上下反転</button>
             <button class="mini-btn" id="btn-kanpe-back">もどる</button>
           </div>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="voice-overlay">
+        <div class="info-sheet">
+          <div class="info-title">🎤 声ボイス設定（この端末だけ）</div>
+          <p class="desc" style="margin:0 0 10px">録音した声はこの端末の中にだけ保存され、他の人の端末には同期されません。</p>
+          <div class="mini-head">🍻 乾杯のとき</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button class="btn sub" id="btn-voice-kanpai-rec">● 録音する（最大10秒）</button>
+            <button class="btn sub hidden" id="btn-voice-kanpai-play">▶ 再生</button>
+            <button class="btn sub hidden" id="btn-voice-kanpai-del">削除</button>
+          </div>
+          <div class="mini-head">👍 いいねをもらったとき</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sub" id="btn-voice-nice-rec">● 録音する（最大10秒）</button>
+            <button class="btn sub hidden" id="btn-voice-nice-play">▶ 再生</button>
+            <button class="btn sub hidden" id="btn-voice-nice-del">削除</button>
+          </div>
+          <div class="err" id="voice-err"></div>
+          <button class="btn block" id="btn-voice-close" style="margin-top:14px">閉じる</button>
         </div>
       </div>
 
@@ -1982,7 +2028,6 @@ https://ksbshiba.github.io/bakunomi/
         state.drinks[ev.m].push({ d: String(ev.d || '').slice(0, 20), ts: ev.ts || Date.now() });
         state.seq++;
         if (remote) {
-          if (ev.m === me.id) { playMyVoice(); }
           sndDrink();
         }
         checkGoal();
@@ -2020,6 +2065,8 @@ https://ksbshiba.github.io/bakunomi/
           state.karaoke = {};
           state.chat = [];
           state.photos = [];
+          state.setlist = [];
+          state.chinStats = {};
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
@@ -2060,6 +2107,21 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'setsong': {
+        if (!state.setlist) state.setlist = [];
+        var ssong = String(ev.song || '').slice(0, 50);
+        if (ssong && ev.id && !state.setlist.some(function (s) { return s.id === ev.id; })) {
+          state.setlist.push({ id: ev.id, song: ssong, by: ev.by, ts: ev.ts || Date.now() });
+          if (state.setlist.length > 100) state.setlist = state.setlist.slice(-100);
+        }
+        state.seq++;
+        break;
+      }
+      case 'setclear': {
+        state.setlist = [];
+        state.seq++;
+        break;
+      }
       case 'photogood': {
         var ph = (state.photos || []).filter(function (p) { return p.id === ev.photo; })[0];
         if (ph) {
@@ -2081,7 +2143,7 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         if (remote && ev.to === me.id) {
           toast('⭐ ' + memberName(ev.from) + ' さんから「ないすぅ！（' + ev.tag + '）」', true);
-          sndNice(); playMyVoice();
+          sndNice(); playVoice('nice');
         } else if (remote) {
           toast('⭐ ' + memberName(ev.to) + ' さんに ないすぅ！（' + ev.tag + '）');
         }
@@ -2111,6 +2173,7 @@ https://ksbshiba.github.io/bakunomi/
         state.kanpai++;
         state.kvotes = {};
         state.seq++;
+        playVoice('kanpai');
         if (remote) sndKanpai();
         showKanpaiCelebration();
         break;
@@ -2119,6 +2182,12 @@ https://ksbshiba.github.io/bakunomi/
         var fcb = $('chin-free-choice');
         if (fcb) fcb.classList.add('hidden');
         var cfin = chinchiroFinal(ev);
+        if (!state.chinStats) state.chinStats = {};
+        var cst = state.chinStats[ev.who] || { best: 0, label: '', peka: 0 };
+        var csc = chinScore(cfin.dice, cfin.result);
+        if (csc > cst.best) { cst.best = csc; cst.label = cfin.result; }
+        if (cfin.dice[0] === cfin.dice[1] && cfin.dice[1] === cfin.dice[2]) cst.peka++;
+        state.chinStats[ev.who] = cst;
         chinchiroFeed.unshift({ who: ev.who, dice: cfin.dice, result: cfin.result, ts: ev.ts || Date.now() });
         chinchiroFeed = chinchiroFeed.slice(0, 8);
         playChinchiroFx(ev);
@@ -2303,6 +2372,7 @@ https://ksbshiba.github.io/bakunomi/
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
     renderQrMenu(); renderClose(); renderChat();
+    if (window.renderSetlist) window.renderSetlist();
   }
   /* Room-only photo board (photos only, per user 2026-12-04). Photos live
      in shared state (latest 10); cleared when a new night starts. */
@@ -2407,7 +2477,7 @@ https://ksbshiba.github.io/bakunomi/
         if (longPressed) { longPressed = false; return; }
         var id = b.getAttribute('data-drink-for');
         publish({ t: 'drink', m: id, d: myDrink, ts: Date.now() });
-        if (id === me.id) { sndDrink(); playMyVoice(); }
+        if (id === me.id) { sndDrink(); }
       });
       b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
@@ -2438,6 +2508,25 @@ https://ksbshiba.github.io/bakunomi/
     var maxN = byNice.length ? niceCount(byNice[0]) : 0;
     $('rank-drinks').innerHTML = rankRows(byDrink, drinkCount, ' 杯', maxD, false);
     $('rank-nice').innerHTML = rankRows(byNice, niceCount, ' 件', maxN, true);
+    renderAwards();
+  }
+  function renderAwards() {
+    var box = $('rank-awards');
+    if (!box) return;
+    var rows = [];
+    var stats = state.chinStats || {};
+    var bestId = null, bestScore = 0, bestLabel = '', bestPeka = 0;
+    Object.keys(stats).forEach(function (id) {
+      var s = stats[id];
+      if (s.best > bestScore || (s.best === bestScore && s.best > 0 && (s.peka || 0) > bestPeka)) { bestId = id; bestScore = s.best; bestLabel = s.label; bestPeka = s.peka || 0; }
+    });
+    if (bestId && bestScore > 0) rows.push('<div class="voice-row"><span>🎲 チンチロ賞</span><b>' + esc(memberName(bestId)) + ' さん</b><span class="song-artist">' + esc(bestLabel) + '</span></div>');
+    var goods = {};
+    (state.photos || []).forEach(function (p) { var n = p.goods ? Object.keys(p.goods).length : 0; if (n) goods[p.by] = (goods[p.by] || 0) + n; });
+    var gId = null, gN = 0;
+    Object.keys(goods).forEach(function (id) { if (goods[id] > gN) { gN = goods[id]; gId = id; } });
+    if (gId) rows.push('<div class="voice-row"><span>📸 写真いいね賞</span><b>' + esc(memberName(gId)) + ' さん</b><span class="song-artist">👍 合計' + gN + '</span></div>');
+    box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。チンチロで役を作るか、写真に👍がつくと決まります。</div>';
   }
   function renderHistory() {
     /* nice feed */
@@ -2473,13 +2562,6 @@ https://ksbshiba.github.io/bakunomi/
   function renderMenu() {
     var has = !!state.menu;
     $('btn-menu-open').classList.toggle('hidden', !has);
-    var cur = $('menu-current');
-    if (has) {
-      cur.classList.remove('hidden');
-      cur.innerHTML = '現在の登録：<b>' + esc(state.menu.name || 'お店メニュー') + '</b><br>' + esc(state.menu.url);
-    } else {
-      cur.classList.add('hidden');
-    }
   }
   function kanpaiVoters() {
     return Object.keys(state.kvotes || {}).filter(function (id) { return state.members[id]; });
@@ -2832,8 +2914,8 @@ https://ksbshiba.github.io/bakunomi/
     var key = currentHistId || 'none';
     var checks = all[key] || [];
     box.innerHTML = CLOSE_STEPS.map(function (s, i) {
-      return '<label class="voice-row" style="cursor:pointer"><span>' + (i + 1) + '. ' + esc(s) + '</span>' +
-        '<input type="checkbox" data-close-check="' + i + '"' + (checks[i] ? ' checked' : '') + ' style="width:20px;height:20px;flex:none"></label>';
+      return '<label class="check-row' + (checks[i] ? ' done' : '') + '"><span class="ck-num">' + (i + 1) + '</span><span class="ck-label">' + esc(s) + '</span>' +
+        '<input type="checkbox" data-close-check="' + i + '"' + (checks[i] ? ' checked' : '') + '></label>';
     }).join('');
     box.querySelectorAll('[data-close-check]').forEach(function (cb) {
       cb.addEventListener('change', function () {
@@ -2843,6 +2925,7 @@ https://ksbshiba.github.io/bakunomi/
         arr[Number(cb.getAttribute('data-close-check'))] = cb.checked;
         saved[key] = arr;
         try { localStorage.setItem('bakunomi_close_checks_v1', JSON.stringify(saved)); } catch (e) {}
+        renderCloseChecks();
       });
     });
   }
@@ -2944,85 +3027,99 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-nice-cancel').addEventListener('click', function () { $('nice-modal').classList.add('hidden'); });
 
-  /* ================= local voice (this device only) ================= */
-  var voiceUrl = null, mediaRecorder = null, voiceChunks = [], recording = false;
-  function playMyVoice() {
-    if (!voiceUrl || !soundOn) return;
-    try { var a = new Audio(voiceUrl); a.play().catch(function () {}); } catch (e) {}
+  /* ================= local voices (this device only) =================
+     Two slots: 'kanpai' plays when a kanpai lands, 'nice' when someone
+     gives you a nice. Stored as data URLs in localStorage; never synced.
+     Settings live in the header (🎤 button) -> voice overlay. */
+  var voices = { kanpai: null, nice: null };
+  var voiceRec = { slot: null, recorder: null, chunks: [], recording: false };
+  function saveVoices() { try { localStorage.setItem('bakunomi_voices_v2', JSON.stringify(voices)); } catch (e) {} }
+  function refreshVoiceUI() {
+    ['kanpai', 'nice'].forEach(function (slot) {
+      var has = !!voices[slot];
+      var play = $('btn-voice-' + slot + '-play'), del = $('btn-voice-' + slot + '-del');
+      if (play) play.classList.toggle('hidden', !has);
+      if (del) del.classList.toggle('hidden', !has);
+    });
   }
-  $('btn-voice-rec').addEventListener('click', function () {
+  function playVoice(slot) {
+    var url = voices[slot] || voices.kanpai || voices.nice;
+    if (!url || !soundOn) return;
+    try { var a = new Audio(url); a.play().catch(function () {}); } catch (e) {}
+  }
+  function startVoiceRec(slot) {
     var errEl = $('voice-err');
-    if (recording) { if (mediaRecorder) mediaRecorder.stop(); return; }
-    if (!navigator.mediaDevices || !window.MediaRecorder) {
-      errEl.textContent = 'このブラウザは録音に対応していません。';
-      return;
-    }
+    if (voiceRec.recording) { if (voiceRec.recorder) voiceRec.recorder.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { errEl.textContent = 'このブラウザは録音に対応していません。'; return; }
     errEl.textContent = '';
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      voiceChunks = [];
+      voiceRec.chunks = [];
       /* iOS Safari records as audio/mp4, Chrome as audio/webm — always use
          the recorder's real format, otherwise playback silently fails. */
       var recMime = '';
-      if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+      if (MediaRecorder.isTypeSupported) {
         ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].some(function (t) {
           if (MediaRecorder.isTypeSupported(t)) { recMime = t; return true; }
           return false;
         });
       }
-      try { mediaRecorder = recMime ? new MediaRecorder(stream, { mimeType: recMime }) : new MediaRecorder(stream); }
-      catch (e) { mediaRecorder = new MediaRecorder(stream); }
-      mediaRecorder.ondataavailable = function (e) { if (e.data.size) voiceChunks.push(e.data); };
-      mediaRecorder.onstop = function () {
+      try { voiceRec.recorder = recMime ? new MediaRecorder(stream, { mimeType: recMime }) : new MediaRecorder(stream); }
+      catch (e) { voiceRec.recorder = new MediaRecorder(stream); }
+      voiceRec.slot = slot;
+      voiceRec.recorder.ondataavailable = function (e) { if (e.data.size) voiceRec.chunks.push(e.data); };
+      voiceRec.recorder.onstop = function () {
         stream.getTracks().forEach(function (t) { t.stop(); });
-        recording = false;
-        $('btn-voice-rec').textContent = '● 録音する（最大10秒）';
-        if (voiceUrl && voiceUrl.indexOf('blob:') === 0) URL.revokeObjectURL(voiceUrl);
-        var blob = new Blob(voiceChunks, { type: mediaRecorder.mimeType || recMime || 'audio/mp4' });
-        voiceUrl = URL.createObjectURL(blob);
-        /* keep the voice on this device so it survives reloads */
+        voiceRec.recording = false;
+        var recBtn = $('btn-voice-' + slot + '-rec');
+        if (recBtn) recBtn.textContent = '● 録音する（最大10秒）';
+        var blob = new Blob(voiceRec.chunks, { type: voiceRec.recorder.mimeType || recMime || 'audio/mp4' });
         try {
           var reader = new FileReader();
-          reader.onload = function () { try { localStorage.setItem('bakunomi_voice_v1', String(reader.result)); } catch (e) {} };
+          reader.onload = function () { voices[slot] = String(reader.result); saveVoices(); refreshVoiceUI(); };
           reader.readAsDataURL(blob);
         } catch (e) {}
-        $('btn-voice-play').classList.remove('hidden');
-        $('btn-voice-del').classList.remove('hidden');
         toast('🎤 声を登録しました（この端末だけ）');
       };
-      mediaRecorder.start();
-      recording = true;
-      $('btn-voice-rec').textContent = '■ 録音中…タップで停止';
-      setTimeout(function () { if (recording && mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }, 10000);
+      voiceRec.recorder.start();
+      voiceRec.recording = true;
+      var recBtn2 = $('btn-voice-' + slot + '-rec');
+      if (recBtn2) recBtn2.textContent = '■ 録音中…タップで停止';
+      setTimeout(function () { if (voiceRec.recording && voiceRec.recorder && voiceRec.recorder.state === 'recording') voiceRec.recorder.stop(); }, 10000);
     }).catch(function () {
       errEl.textContent = 'マイクの許可が必要です。ブラウザの設定でマイクを許可してください。';
     });
+  }
+  ['kanpai', 'nice'].forEach(function (slot) {
+    $('btn-voice-' + slot + '-rec').addEventListener('click', function () { startVoiceRec(slot); });
+    $('btn-voice-' + slot + '-play').addEventListener('click', function () {
+      if (!voices[slot]) return;
+      var errEl = $('voice-err');
+      try {
+        var a = new Audio(voices[slot]);
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { errEl.textContent = '再生できませんでした。録音し直してみてください。'; });
+      } catch (e) { errEl.textContent = '再生できませんでした。録音し直してみてください。'; }
+    });
+    $('btn-voice-' + slot + '-del').addEventListener('click', function () {
+      voices[slot] = null;
+      saveVoices();
+      refreshVoiceUI();
+    });
   });
-  $('btn-voice-play').addEventListener('click', function () {
-    if (!voiceUrl) return;
-    var errEl = $('voice-err');
+  $('btn-voice-open').addEventListener('click', function () { $('voice-overlay').classList.remove('hidden'); });
+  $('btn-voice-close').addEventListener('click', function () { $('voice-overlay').classList.add('hidden'); });
+  $('voice-overlay').addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); });
+  /* restore voices saved on this device (with migration from v1) */
+  (function restoreVoices() {
     try {
-      var a = new Audio(voiceUrl);
-      var p = a.play();
-      if (p && p.catch) p.catch(function () { errEl.textContent = '再生できませんでした。録音し直してみてください。'; });
-    } catch (e) { errEl.textContent = '再生できませんでした。録音し直してみてください。'; }
-  });
-  $('btn-voice-del').addEventListener('click', function () {
-    if (voiceUrl && voiceUrl.indexOf('blob:') === 0) URL.revokeObjectURL(voiceUrl);
-    voiceUrl = null;
-    try { localStorage.removeItem('bakunomi_voice_v1'); } catch (e) {}
-    $('btn-voice-play').classList.add('hidden');
-    $('btn-voice-del').classList.add('hidden');
-  });
-  /* restore a voice saved on this device */
-  (function restoreVoice() {
-    try {
-      var saved = localStorage.getItem('bakunomi_voice_v1');
-      if (saved && saved.indexOf('data:audio') === 0) {
-        voiceUrl = saved;
-        $('btn-voice-play').classList.remove('hidden');
-        $('btn-voice-del').classList.remove('hidden');
+      var j = JSON.parse(localStorage.getItem('bakunomi_voices_v2') || 'null');
+      if (j) { voices.kanpai = j.kanpai || null; voices.nice = j.nice || null; }
+      if (!voices.kanpai) {
+        var old = localStorage.getItem('bakunomi_voice_v1');
+        if (old && old.indexOf('data:audio') === 0) voices.kanpai = old;
       }
     } catch (e) {}
+    refreshVoiceUI();
   })();
 
   /* ================= saved history (localStorage, this device only) =================
@@ -3742,11 +3839,12 @@ https://ksbshiba.github.io/bakunomi/
     ], note: '' }
   };
   function showKaraokeView(v) {
-    ['menu', 'call', 'song', 'video', 'score'].forEach(function (k) {
+    ['menu', 'call', 'song', 'video', 'score', 'setlist'].forEach(function (k) {
       var el = $('kview-' + k);
       if (el) el.classList.toggle('hidden', k !== v);
     });
     if (v === 'score' && window.refreshKaraoke) window.refreshKaraoke();
+    if (v === 'setlist') renderSetlist();
   }
   function openSongDetail(key) {
     var s = KSONGS[key];
@@ -3774,6 +3872,36 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () { openSongDetail(b.getAttribute('data-song')); });
   });
   window.showKaraokeView = showKaraokeView;
+  /* Sung-song memo (setlist), shared with the whole room. */
+  function renderSetlist() {
+    var sel = $('setlist-member'), list = $('setlist-list');
+    if (!sel || !list) return;
+    var cur = sel.value;
+    var ids = memberIdsSorted();
+    sel.innerHTML = ids.map(function (id) { return '<option value="' + id + '">' + esc(memberName(id)) + '</option>'; }).join('');
+    if (ids.indexOf(cur) >= 0) sel.value = cur;
+    else if (me && ids.indexOf(me.id) >= 0) sel.value = me.id;
+    var arr = state.setlist || [];
+    if (!arr.length) {
+      list.innerHTML = '<div style="color:var(--ink-soft);font-size:13.5px">まだ曲メモがありません。歌ったら曲名をメモしてみて。</div>';
+      return;
+    }
+    list.innerHTML = arr.map(function (s, i) {
+      return '<div class="voice-row"><span>' + (i + 1) + '. ' + esc(s.song) + '</span><span class="song-artist">' + esc(memberName(s.by) || '') + '</span></div>';
+    }).join('');
+  }
+  window.renderSetlist = renderSetlist;
+  $('btn-setlist-add').addEventListener('click', function () {
+    var v = ($('setlist-song').value || '').trim();
+    if (!v) { toast('曲名を入れてね'); return; }
+    var who = $('setlist-member').value || me.id;
+    publish({ t: 'setsong', id: 's-' + Date.now().toString(36) + Math.floor(Math.random() * 999), song: v, by: who, ts: Date.now() });
+    $('setlist-song').value = '';
+    toast('🎵 曲メモに追加しました');
+  });
+  $('setlist-clear').addEventListener('click', function () {
+    publish({ t: 'setclear', ts: Date.now() });
+  });
   /* Nomikai cards (original deck for this app, modelled on the common
      categories of commercial drinking-party card games: nominate /
      self / everyone / chain / reflex / wordplay / confessional /
@@ -6697,7 +6825,7 @@ https://ksbshiba.github.io/bakunomi/
       $('soft-popup').classList.add('hidden');
       publish({ t: 'drink', m: id, d: d, ts: Date.now() });
       if (id === me.id) {
-        sndDrink(); playMyVoice();
+        sndDrink();
         myDrink = d;
         buildDrinkPicker();
         renderMemberGrid();
@@ -6887,7 +7015,7 @@ https://ksbshiba.github.io/bakunomi/
     var err = $('qr-err');
     err.textContent = '';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      err.textContent = 'このブラウザではカメラが使えません。思い出タブの「お店メニュー」からURLを貼って登録できます。';
+      err.textContent = 'このブラウザではカメラが使えません。「URLを貼って登録」から登録できます。';
       return;
     }
     function begin() {
@@ -7197,6 +7325,8 @@ https://ksbshiba.github.io/bakunomi/
     }
     var bp = (state.photos || []).filter(function (p) { return p.id === bestPhotoId(); })[0];
     if (bp) lines.push('📸 ベストショット賞：' + memberName(bp.by) + ' さん（👍 ' + (bp.goods ? Object.keys(bp.goods).length : 0) + '）');
+    var sl = state.setlist || [];
+    if (sl.length) lines.push('🎵 歌った曲（' + sl.length + '曲）：' + sl.map(function (s) { return s.song; }).join('／'));
     lines.push('みんなおつかれさま！');
     var text = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -7267,7 +7397,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   function transformInfoEl(el) {
     if (el.dataset.infoDone || !el.textContent.trim()) return;
-    if (el.closest('#qr-scan-box, #info-overlay, #kanpe-overlay, #light-stage')) return;
+    if (el.closest('#qr-scan-box, #info-overlay, #kanpe-overlay, #light-stage, #voice-overlay')) return;
     el.dataset.infoDone = '1';
     var idx = INFO_TEXTS.length;
     INFO_TEXTS.push({ title: infoTitleFor(el), html: el.innerHTML });
@@ -7388,16 +7518,18 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'goal', goal: { type: state.goal.type, target: state.goal.target, done: true } });
   });
   $('btn-goal-clear').addEventListener('click', function () { publish({ t: 'goal', goal: null }); });
-  $('btn-menu-set').addEventListener('click', function () {
-    var url = ($('menu-url').value || '').trim();
-    var name = ($('menu-name').value || '').trim();
-    if (!/^https?:\/\//i.test(url)) { $('menu-err').textContent = 'http:// または https:// で始まるURLを入力してください。'; return; }
-    $('menu-err').textContent = '';
-    publish({ t: 'menu', menu: { url: url, name: name } });
-    toast('📖 メニューを登録しました。全員が開けるようになりました');
-  });
   $('btn-qr-scan').addEventListener('click', startQrScan);
   $('btn-qr-cancel').addEventListener('click', stopQrScan);
+  $('btn-qr-manual-toggle').addEventListener('click', function () { $('qr-manual').classList.toggle('hidden'); });
+  $('btn-qr-url-set').addEventListener('click', function () {
+    var url = ($('qr-url-input').value || '').trim();
+    if (!/^https?:\/\//i.test(url)) { $('qr-url-err').textContent = 'http:// または https:// で始まるURLを入力してください。'; return; }
+    $('qr-url-err').textContent = '';
+    publish({ t: 'menu', menu: { url: url, name: '' } });
+    $('qr-url-input').value = '';
+    $('qr-manual').classList.add('hidden');
+    toast('📖 メニューを登録しました。全員が開けるようになりました');
+  });
   $('btn-qr-open').addEventListener('click', function () {
     if (state.menu && state.menu.url) window.open(state.menu.url, '_blank', 'noopener');
   });
