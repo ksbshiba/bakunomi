@@ -4135,6 +4135,24 @@ https://ksbshiba.github.io/bakunomi/
         dlBtn = $('btn-memory-download');
     if (!buildBtn || !fileEl) return;
     var photos = [];
+    var photosManual = false;
+    function loadRoomPhotos(done) {
+      var rp = ((typeof state !== 'undefined' && state.photos) || []).slice(-4);
+      if (!rp.length) { if (done) done(0); return; }
+      photosManual = false;
+      var slots = new Array(rp.length), loaded = 0;
+      function finish() {
+        if (loaded !== rp.length) return;
+        photos = slots.filter(function (x) { return !!x; });
+        if (done) done(photos.length);
+      }
+      rp.forEach(function (p, i) {
+        var img = new Image();
+        img.onload = function () { slots[i] = img; loaded++; finish(); };
+        img.onerror = function () { loaded++; finish(); };
+        img.src = p.data;
+      });
+    }
     function latestSession() {
       try {
         var arr = JSON.parse(localStorage.getItem('baonmi_pub_sessions_v1') || '[]');
@@ -4161,22 +4179,13 @@ https://ksbshiba.github.io/bakunomi/
       if (kanpaiEl && !kanpaiEl.value) kanpaiEl.value = rec.kanpai || 0;
       if (membersEl && !membersEl.value) membersEl.value = (rec.members || []).length;
       if (mvpEl && !mvpEl.value && mvp) mvpEl.value = mvp.name + '（' + (mvp.cups || 0) + '杯）';
-      if (status) status.textContent = 'この端末の最新の飲み会記録から自動で入れました。写真を選んで「思い出画像を作る」を押してください。';
+      if (status) status.textContent = 'この端末の最新の飲み会記録から自動で入れました。「思い出画像を作る」を押すと、この会で撮った部屋写真（最大4枚）が自動で入ります。';
     }
     var roomBtn = $('btn-memory-room-photos');
     if (roomBtn) roomBtn.addEventListener('click', function () {
-      var rp = ((typeof state !== 'undefined' && state.photos) || []).slice(-4);
-      if (!rp.length) { if (status) status.textContent = '部屋写真はまだありません。のむタブの「みんなの写真」に投稿されると、ここで使えます。'; return; }
-      photos = [];
-      var loaded2 = 0;
-      rp.forEach(function (p) {
-        var img = new Image();
-        img.onload = function () {
-          photos.push(img); loaded2++;
-          if (loaded2 === rp.length && status) status.textContent = '部屋写真を' + photos.length + '枚読み込みました。「思い出画像を作る」を押してください。';
-        };
-        img.onerror = function () { loaded2++; };
-        img.src = p.data;
+      loadRoomPhotos(function (n) {
+        if (!n) { if (status) status.textContent = '部屋写真はまだありません。のむタブの「みんなの写真」に投稿されると、ここで使えます。'; return; }
+        if (status) status.textContent = '部屋写真を' + n + '枚読み込みました。「思い出画像を作る」を押してください。';
       });
     });
     var shareBtn = $('btn-memory-share'), lastBlob = null;
@@ -4191,8 +4200,10 @@ https://ksbshiba.github.io/bakunomi/
     });
     fileEl.addEventListener('change', function () {
       photos = [];
+      photosManual = false;
       var files = Array.prototype.slice.call(fileEl.files || []).slice(0, 4);
-      if (!files.length) { if (status) status.textContent = '写真が選ばれていません（写真なしでも作れます）。'; return; }
+      if (!files.length) { if (status) status.textContent = '写真が選ばれていません（この会の部屋写真が自動で入ります）。'; return; }
+      photosManual = true;
       var loaded = 0;
       files.forEach(function (f) {
         var reader = new FileReader();
@@ -4300,7 +4311,7 @@ https://ksbshiba.github.io/bakunomi/
         }
       });
     }
-    buildBtn.addEventListener('click', function () {
+    function doBuild() {
       var W = 1080, H = 1350;
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       var ctx = cv.getContext('2d');
@@ -4498,6 +4509,13 @@ https://ksbshiba.github.io/bakunomi/
         try { localStorage.setItem('bakunomi_memory_v1', JSON.stringify({ builtAt: Date.now(), pattern: pattern })); } catch (e) {}
         toast('思い出画像を作りました（' + NAMES[pattern] + '）');
       }, 'image/png');
+    }
+    buildBtn.addEventListener('click', function () {
+      if (!photosManual && !photos.length) {
+        loadRoomPhotos(function () { doBuild(); });
+      } else {
+        doBuild();
+      }
     });
   })();
   /* Feature vote (kanji-plan prototype): local-only, one changeable vote
