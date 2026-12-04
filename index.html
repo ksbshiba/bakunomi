@@ -1130,7 +1130,6 @@ https://ksbshiba.github.io/bakunomi/
 
       <!-- TAB: counter -->
       <section class="tab" id="tab-drink">
-        <h2>いま何を飲む？</h2>
         <div class="card qr-card" style="margin-bottom:14px">
           <div class="qr-row">
             <span class="qr-label">📖 お店メニュー</span>
@@ -1155,18 +1154,19 @@ https://ksbshiba.github.io/bakunomi/
           </div>
           <div class="err" id="qr-err"></div>
         </div>
-        <h3 style="margin-top:18px">🎯 セッション目標</h3>
+        <h3 style="margin-top:18px">🎯 飲み会目標</h3>
         <div class="card" style="margin-top:0">
           <div class="field">
             <label for="goal-type">目標の種類</label>
             <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
               <option value="total">全員で合計 ○杯</option>
+              <option value="kanpai">全員で乾杯 ○回</option>
               <option value="each">各自 ○杯ずつ</option>
               <option value="manners">全員潰れずに帰る（マナー目標）</option>
             </select>
           </div>
           <div class="field" id="goal-num-field">
-            <label for="goal-num">杯数</label>
+            <label for="goal-num" id="goal-num-label">杯数</label>
             <input type="number" id="goal-num" min="1" max="999" value="30" />
           </div>
           <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
@@ -1555,9 +1555,11 @@ https://ksbshiba.github.io/bakunomi/
           <div class="field"><label for="memory-members">参加人数</label><input type="number" id="memory-members" min="0" max="999" inputmode="numeric" /></div>
           <div class="field"><label for="memory-mvp">MVP（任意）</label><input type="text" id="memory-mvp" maxlength="40" placeholder="例：たろう（12杯）" autocomplete="off" /></div>
           <div class="field"><label for="memory-photos">写真（最大4枚・任意）</label><input type="file" id="memory-photos" accept="image/*" multiple /></div>
+          <button class="btn sub block" id="btn-memory-room-photos" style="margin-bottom:10px">📷 今日の部屋写真を使う（この会で投稿された写真）</button>
           <button class="btn sub block" id="btn-memory-build">思い出画像を作る（試作版）</button>
           <img id="memory-preview" alt="思い出画像のプレビュー" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px" />
           <a class="btn block" id="btn-memory-download" download="bakunomi-memory.png" style="display:none;margin-top:12px;text-align:center">思い出画像を保存する</a>
+          <button class="btn sub block" id="btn-memory-share" style="display:none;margin-top:10px">📤 共有する（Instagramなど）</button>
           <p class="premium-status" id="memory-status" aria-live="polite"></p>
         </div>
 
@@ -1578,6 +1580,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
           <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
           <button class="btn sub block" id="btn-night-copy" style="margin-top:10px">📋 今夜のまとめをコピー（案内・お礼に使えます）</button>
+          <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
         </div>
 
         <h3>📋 締めのワークフロー</h3>
@@ -2423,7 +2426,10 @@ https://ksbshiba.github.io/bakunomi/
     var g = state.goal;
     if (g.type === 'total') {
       var tot = totalDrinks();
-      return { label: '🎯 全員で ' + g.target + ' 杯', now: tot, target: g.target, remain: Math.max(0, g.target - tot) };
+      return { label: '🎯 全員で ' + g.target + ' 杯', now: tot, target: g.target, remain: Math.max(0, g.target - tot), unit: ' 杯' };
+    }
+    if (g.type === 'kanpai') {
+      return { label: '🍻 全員で乾杯 ' + g.target + ' 回', now: state.kanpai, target: g.target, remain: Math.max(0, g.target - state.kanpai), unit: ' 回' };
     }
     if (g.type === 'each') {
       var ids = Object.keys(state.members);
@@ -2512,7 +2518,7 @@ https://ksbshiba.github.io/bakunomi/
     $('goal-label').textContent = p.label;
     $('goal-remain').textContent = p.manners
       ? (state.goal.done ? '達成！🎉' : 'みんな無事に帰ろう')
-      : (p.remain > 0 ? 'あと ' + p.remain + (p.each ? ' 人' : ' 杯') : '達成！🎉');
+      : (p.remain > 0 ? 'あと ' + p.remain + (p.each ? ' 人' : (p.unit || ' 杯')) : '達成！🎉');
     $('goal-fill').style.width = Math.min(100, p.target ? (p.now / p.target) * 100 : 0) + '%';
     $('goal-track').className = 'track' + (p.remain === 0 ? ' done' : '');
     $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
@@ -4153,6 +4159,32 @@ https://ksbshiba.github.io/bakunomi/
       if (mvpEl && !mvpEl.value && mvp) mvpEl.value = mvp.name + '（' + (mvp.cups || 0) + '杯）';
       if (status) status.textContent = 'この端末の最新の飲み会記録から自動で入れました。写真を選んで「思い出画像を作る」を押してください。';
     }
+    var roomBtn = $('btn-memory-room-photos');
+    if (roomBtn) roomBtn.addEventListener('click', function () {
+      var rp = ((typeof state !== 'undefined' && state.photos) || []).slice(-4);
+      if (!rp.length) { if (status) status.textContent = '部屋写真はまだありません。のむタブの「みんなの写真」に投稿されると、ここで使えます。'; return; }
+      photos = [];
+      var loaded2 = 0;
+      rp.forEach(function (p) {
+        var img = new Image();
+        img.onload = function () {
+          photos.push(img); loaded2++;
+          if (loaded2 === rp.length && status) status.textContent = '部屋写真を' + photos.length + '枚読み込みました。「思い出画像を作る」を押してください。';
+        };
+        img.onerror = function () { loaded2++; };
+        img.src = p.data;
+      });
+    });
+    var shareBtn = $('btn-memory-share'), lastBlob = null;
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      if (!lastBlob) return;
+      var file = new File([lastBlob], 'bakunomi-memory.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '今宵はお酒とともに。' }).catch(function () {});
+      } else {
+        toast('このブラウザでは共有できないので「保存する」を使ってください');
+      }
+    });
     fileEl.addEventListener('change', function () {
       photos = [];
       var files = Array.prototype.slice.call(fileEl.files || []).slice(0, 4);
@@ -4456,6 +4488,8 @@ https://ksbshiba.github.io/bakunomi/
         var url = URL.createObjectURL(blob);
         if (preview) { preview.src = url; preview.style.display = ''; }
         if (dlBtn) { dlBtn.href = url; dlBtn.style.display = ''; }
+        lastBlob = blob;
+        if (shareBtn) shareBtn.style.display = '';
         if (status) status.textContent = '思い出画像ができました（' + NAMES[pattern] + '）。もう一度押すと、別のデザインになることがあります。下のボタンから保存して、みんなに送れます。';
         try { localStorage.setItem('bakunomi_memory_v1', JSON.stringify({ builtAt: Date.now(), pattern: pattern })); } catch (e) {}
         toast('思い出画像を作りました（' + NAMES[pattern] + '）');
@@ -7460,7 +7494,7 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-phase-new').addEventListener('click', function () {
     publish({ t: 'tonight', by: me.id, action: 'new', ts: Date.now() });
   });
-  $('btn-night-copy').addEventListener('click', function () {
+  function nightSummaryText() {
     var totals = phaseTotals();
     var lines = ['🍻 今夜の記録'];
     totals.forEach(function (t) { lines.push('・' + phaseName(t.phase) + '：合計 ' + t.cups + ' 杯（乾杯 ' + t.kanpai + ' 回）'); });
@@ -7476,10 +7510,21 @@ https://ksbshiba.github.io/bakunomi/
     var sl = state.setlist || [];
     if (sl.length) lines.push('🎵 歌った曲（' + sl.length + '曲）：' + sl.map(function (s) { return s.song; }).join('／'));
     lines.push('みんなおつかれさま！');
-    var text = lines.join('\n');
+    return lines.join('\n');
+  }
+  $('btn-night-copy').addEventListener('click', function () {
+    var text = nightSummaryText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { toast('今夜のまとめをコピーしました'); }, function () { toast('コピーできませんでした'); });
     } else toast('このブラウザではコピーできませんでした');
+  });
+  $('btn-night-share').addEventListener('click', function () {
+    var text = nightSummaryText();
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('共有できないブラウザなので、代わりにコピーしました'); }, function () { toast('コピーできませんでした'); });
+    } else toast('このブラウザでは共有できませんでした');
   });
   $('btn-close-memo').addEventListener('click', function () {
     publish({ t: 'closememo', by: me.id, text: $('close-memo').value, ts: Date.now() });
@@ -7654,11 +7699,12 @@ https://ksbshiba.github.io/bakunomi/
   /* ================= goal / menu settings ================= */
   $('goal-type').addEventListener('change', function () {
     $('goal-num-field').style.display = $('goal-type').value === 'manners' ? 'none' : '';
+    $('goal-num-label').textContent = $('goal-type').value === 'kanpai' ? '回数' : '杯数';
   });
   $('btn-goal-set').addEventListener('click', function () {
     var type = $('goal-type').value;
     var target = parseInt($('goal-num').value, 10) || 0;
-    if (type !== 'manners' && (target < 1 || target > 999)) { toast('杯数は1〜999で入れてください'); return; }
+    if (type !== 'manners' && (target < 1 || target > 999)) { toast('数字は1〜999で入れてください'); return; }
     publish({ t: 'goal', goal: { type: type, target: type === 'manners' ? 0 : target, done: false } });
     toast('🎯 目標を設定しました');
   });
