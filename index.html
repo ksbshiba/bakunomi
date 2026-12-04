@@ -244,6 +244,10 @@
       .game-tile .gt-ic { font-size: 34px; line-height: 1; }
       .game-tile .gt-name { font-weight: 800; font-size: 14.5px; text-align: center; }
       .game-rules-head { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 16px 0 8px; }
+      .nice-star { font-size: 15px; }
+      .nice-star.mid { font-size: 21px; filter: drop-shadow(0 0 6px rgba(255,214,10,.85)); }
+      .nice-star.big { font-size: 27px; display: inline-block; filter: drop-shadow(0 0 10px rgba(255,214,10,.95)); animation: starPulse 1.2s ease-in-out infinite; }
+      @keyframes starPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18) rotate(6deg); } }
       .info-btn { width: 16px !important; height: 16px !important; min-width: 16px; min-height: 16px !important; max-width: 16px; max-height: 16px !important; flex: none; align-self: flex-start; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); background: var(--chip); font-size: 10px; font-weight: 700; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; box-sizing: border-box; }
       .info-slot { margin: 2px 0 6px; line-height: 1; height: 16px; overflow: visible; }
       .info-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(3, 3, 12, .72); display: flex; align-items: center; justify-content: center; padding: 22px; }
@@ -1931,6 +1935,12 @@ https://ksbshiba.github.io/bakunomi/
   function niceCount(id) {
     return state.nice.filter(function (n) { return n.to === id; }).length;
   }
+  function niceTier(count) { return count >= 10 ? 2 : count >= 5 ? 1 : 0; }
+  function niceStarHtml(count) {
+    if (count >= 10) return '<span class="nice-star big">🌟</span>';
+    if (count >= 5) return '<span class="nice-star mid">⭐</span>';
+    return '<span class="nice-star">⭐</span>';
+  }
   function isOnline(m) { return m && (Date.now() - (m.lastSeen || 0) < 50000); }
 
   /* ================= MQTT ================= */
@@ -2143,7 +2153,15 @@ https://ksbshiba.github.io/bakunomi/
         state.nice.push({ from: ev.from, to: ev.to, tag: String(ev.tag || '').slice(0, 20), ts: ev.ts || Date.now() });
         if (state.nice.length > 300) state.nice = state.nice.slice(-300);
         state.seq++;
-        if (remote && ev.to === me.id) {
+        var ncnt = niceCount(ev.to);
+        var tierUp = niceTier(ncnt) > niceTier(ncnt - 1);
+        if (tierUp) {
+          toast(ncnt >= 10
+            ? '🌟🌟 ' + memberName(ev.to) + ' さんの星が《でかい星》になった！（' + ncnt + '個目）'
+            : '⭐ ' + memberName(ev.to) + ' さんの星が大きくなった！（' + ncnt + '個目）', true);
+          sndFanfare();
+          if (ev.to === me.id) playVoice('nice');
+        } else if (remote && ev.to === me.id) {
           toast('⭐ ' + memberName(ev.from) + ' さんから「ないすぅ！（' + ev.tag + '）」', true);
           sndNice(); playVoice('nice');
         } else if (remote) {
@@ -2448,7 +2466,7 @@ https://ksbshiba.github.io/bakunomi/
           '<div style="min-width:0"><div class="m-name">' + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
-          ' <span class="nice-count">⭐ ' + nc + '</span></div></div>' +
+          ' <span class="nice-count">' + niceStarHtml(nc) + ' ' + nc + '</span></div></div>' +
           '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
         '</div>' +
         '<div class="alc-row"><span class="alc-label">🍶 純アルコール約 ' + grams + 'g ・ ' + stage.label + '</span>' +
@@ -2534,7 +2552,7 @@ https://ksbshiba.github.io/bakunomi/
     /* nice feed */
     var feed = state.nice.slice(-30).reverse();
     $('nice-feed').innerHTML = feed.length ? feed.map(function (n) {
-      return '<li><b>' + esc(memberName(n.to)) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(memberName(n.from)) + ' さんから</li>';
+      return '<li>' + niceStarHtml(niceCount(n.to)) + ' <b>' + esc(memberName(n.to)) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(memberName(n.from)) + ' さんから</li>';
     }).join('') : '<li>まだ「ないすぅ」はありません。誰かのいい呑みっぷりに送ってみよう。</li>';
     /* per-member history */
     var ids = memberIdsSorted();
@@ -2545,21 +2563,11 @@ https://ksbshiba.github.io/bakunomi/
       var summary = Object.keys(counts).map(function (k) { return k + '×' + counts[k]; }).join('、') || 'まだ何も飲んでいません';
       var songs = state.karaoke[id] || [];
       return '<div class="hist-member"><span class="hname">' + esc(memberName(id)) + '</span>' +
-        ' <span class="hist-drinks">合計 ' + drinks.length + ' 杯 ／ ⭐ ' + niceCount(id) + ' 件</span>' +
+        ' <span class="hist-drinks">合計 ' + drinks.length + ' 杯 ／ ' + niceStarHtml(niceCount(id)) + ' ' + niceCount(id) + ' 件</span>' +
         '<div class="hist-drinks">🍺 ' + esc(summary) + '</div>' +
         (songs.length ? '<div class="song-list">🎤 カラオケ：' + songs.map(esc).join(' ／ ') + '</div>' : '') +
-        '<div class="song-row"><input type="text" maxlength="60" placeholder="歌った曲をメモ（例：○○／△△）" data-song-input="' + id + '">' +
-        '<button data-song-add="' + id + '">追加</button></div></div>';
+        '</div>';
     }).join('') : '<p style="color:var(--ink-soft)">メンバーがいません。</p>';
-    $('history-list').querySelectorAll('[data-song-add]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var id = b.getAttribute('data-song-add');
-        var input = $('history-list').querySelector('[data-song-input="' + id + '"]');
-        var v = (input.value || '').trim();
-        if (!v) return;
-        publish({ t: 'karaoke', m: id, song: v });
-      });
-    });
   }
   function renderMenu() {
     var has = !!state.menu;
