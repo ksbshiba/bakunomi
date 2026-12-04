@@ -174,6 +174,18 @@
       .goal-bar { margin-top: 8px; }
       .goal-bar .glabel { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
       .goal-bar .glabel .remain { color: var(--accent); }
+      .boss-stage { position: relative; text-align: center; padding: 8px 0 2px; }
+      .boss-emoji { font-size: 92px; line-height: 1.15; display: inline-block; animation: bossIdle 2.2s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,46,136,.45)); }
+      @keyframes bossIdle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      .boss-emoji.hit { animation: bossHit .45s ease; }
+      @keyframes bossHit { 0% { transform: translateX(0); } 20% { transform: translateX(-9px) rotate(-5deg); } 45% { transform: translateX(8px) rotate(4deg); } 70% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+      .boss-emoji.dead { animation: none; filter: grayscale(.5); transform: rotate(-10deg); }
+      .boss-name { font-size: 19px; font-weight: 800; margin-top: 2px; }
+      .boss-hpbar { height: 20px; border-radius: 999px; background: #23234a; border: 2px solid var(--line); overflow: hidden; margin-top: 10px; }
+      .boss-hpbar > div { height: 100%; background: linear-gradient(90deg, #ff4d5e, #ff7a1a); transition: width .5s ease; }
+      .boss-hptext { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-top: 6px; text-align: center; }
+      .boss-dmg { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); font-size: 30px; font-weight: 900; color: #ffd60a; text-shadow: 0 2px 0 rgba(0,0,0,.45); pointer-events: none; animation: dmgFloat 1s ease-out forwards; z-index: 3; }
+      @keyframes dmgFloat { 0% { opacity: 0; margin-top: 12px; } 15% { opacity: 1; } 100% { opacity: 0; margin-top: -48px; } }
       .track { height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); margin-top: 4px; }
       .track > div { height: 100%; background: var(--amber); border-radius: 999px; transition: width .5s ease; }
       .track.done > div { background: var(--green); }
@@ -191,7 +203,7 @@
       }
       .tabbar button .ic { font-size: 21px; line-height: 1; }
       .tabbar button.on { color: var(--accent); }
-      .tabbar { display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: end; }
+      .tabbar { display: grid; grid-template-columns: 1fr 1fr 1fr auto 1fr 1fr; align-items: end; }
       .tabbar button.center-tab {
         width: 70px; height: 70px; min-height: 70px; border-radius: 50%;
         margin: -26px 4px 8px; padding: 8px 2px 6px; justify-content: center;
@@ -1173,25 +1185,6 @@ https://ksbshiba.github.io/bakunomi/
           </div>
           <div class="err" id="qr-err"></div>
         </div>
-        <h3 style="margin-top:18px">🎯 飲み会目標</h3>
-        <div class="card" style="margin-top:0">
-          <div class="field">
-            <label for="goal-type">目標の種類</label>
-            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="total">全員で合計 ○杯</option>
-              <option value="kanpai">全員で乾杯 ○回</option>
-              <option value="each">各自 ○杯ずつ</option>
-              <option value="manners">全員潰れずに帰る（マナー目標）</option>
-            </select>
-          </div>
-          <div class="field" id="goal-num-field">
-            <label for="goal-num" id="goal-num-label">杯数</label>
-            <input type="number" id="goal-num" min="1" max="999" value="30" />
-          </div>
-          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
-          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
-          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
-        </div>
 
         <button class="btn block" id="btn-kanpe-open" style="margin-bottom:14px">📣 カンペを出す（声に出さず大きな文字で伝える）</button>
         <div class="drink-select">
@@ -1575,6 +1568,40 @@ https://ksbshiba.github.io/bakunomi/
         </div>
       </section>
 
+
+      <!-- TAB: goal / boss battle -->
+      <section class="tab hidden" id="tab-goal">
+        <h2>🎯 目標ボスバトル</h2>
+        <div class="card" id="boss-card" style="margin-top:0">
+          <div class="boss-stage" id="boss-stage">
+            <div id="boss-fx"></div>
+            <div class="boss-emoji" id="boss-emoji">🥚</div>
+            <div class="boss-name" id="boss-name">まだ敵はいない</div>
+          </div>
+          <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
+          <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
+        </div>
+        <h3 style="margin-top:18px">🎯 目標を設定する</h3>
+        <div class="card" style="margin-top:0">
+          <div class="field">
+            <label for="goal-type">目標の種類</label>
+            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="total">全員で合計 ○杯</option>
+              <option value="kanpai">全員で乾杯 ○回</option>
+              <option value="each">各自 ○杯ずつ</option>
+              <option value="manners">全員潰れずに帰る（マナー目標）</option>
+            </select>
+          </div>
+          <div class="field" id="goal-num-field">
+            <label for="goal-num" id="goal-num-label">杯数</label>
+            <input type="number" id="goal-num" min="1" max="999" value="30" />
+          </div>
+          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
+          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
+        </div>
+      </section>
+
       <!-- TAB: record / settings -->
       <section class="tab hidden" id="tab-record">
         <h2>🖼️ 思い出</h2>
@@ -1829,6 +1856,7 @@ https://ksbshiba.github.io/bakunomi/
       <nav class="tabbar" id="tabbar">
         <button data-tab="rank"><span class="ic">🏆</span>ランキング</button>
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
+        <button data-tab="goal"><span class="ic">🎯</span>目標</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
         <button data-tab="record"><span class="ic">🖼️</span>思い出</button>
         <button data-tab="close"><span class="ic">🧾</span>締め</button>
@@ -2594,7 +2622,7 @@ https://ksbshiba.github.io/bakunomi/
       if (state.goal && !state.goal.done && state.goal.type !== 'manners') { /* display only */ }
       $('celebrate-text').textContent = state.goal.type === 'manners'
         ? '全員潰れずに帰れました！えらい！'
-        : '目標の ' + (state.goal.type === 'total' ? '合計' + state.goal.target + '杯' : '各自' + state.goal.target + '杯') + ' を達成しました！';
+        : (state.goal.type === 'kanpai' ? '乾杯 ' + state.goal.target + ' 回' : state.goal.type === 'total' ? '合計 ' + state.goal.target + ' 杯' : '各自 ' + state.goal.target + ' 杯') + ' 達成！ボスをたおしました！';
       $('celebrate-modal').classList.remove('hidden');
       sndKanpai();
     }
@@ -2661,7 +2689,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   function renderGoal() {
     var bar = $('goal-bar'), p = goalProgress();
-    if (!p) { bar.classList.add('hidden'); return; }
+    if (!p) { bar.classList.add('hidden'); renderBoss(); return; }
     bar.classList.remove('hidden');
     $('goal-label').textContent = p.label;
     $('goal-remain').textContent = p.manners
@@ -2671,6 +2699,75 @@ https://ksbshiba.github.io/bakunomi/
     $('goal-track').className = 'track' + (p.remain === 0 ? ' done' : '');
     $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
     $('btn-goal-clear').classList.toggle('hidden', !state.goal);
+    renderBoss();
+  }
+
+  /* ================= goal boss battle ================= */
+  var BOSS_TIERS = [
+    { max: 10, emoji: '🦠', name: 'ザコばいきん' },
+    { max: 20, emoji: '👾', name: 'スペースモンスター' },
+    { max: 35, emoji: '🐙', name: '大ダコ船長' },
+    { max: 50, emoji: '👹', name: '酒飲みオニ' },
+    { max: 80, emoji: '👺', name: 'テング大王' },
+    { max: 999999, emoji: '🐲', name: 'ドラゴンキング' }
+  ];
+  var lastBossDmg = -1, lastBossKey = '';
+  function bossInfo() {
+    if (!state.goal) return null;
+    var g = state.goal;
+    if (g.type === 'manners') return { manners: true };
+    var maxHP, dmg;
+    if (g.type === 'total') { maxHP = g.target; dmg = totalDrinks(); }
+    else if (g.type === 'kanpai') { maxHP = g.target; dmg = state.kanpai; }
+    else {
+      var ids = Object.keys(state.members);
+      maxHP = Math.max(1, g.target * Math.max(1, ids.length));
+      dmg = ids.reduce(function (s, id) { return s + Math.min(drinkCount(id), g.target); }, 0);
+    }
+    var tier = BOSS_TIERS[BOSS_TIERS.length - 1];
+    for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
+    return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name };
+  }
+  function bossHitFx(amount) {
+    var emojiEl = $('boss-emoji'); if (!emojiEl) return;
+    emojiEl.classList.remove('hit'); void emojiEl.offsetWidth; emojiEl.classList.add('hit');
+    var fx = document.createElement('div');
+    fx.className = 'boss-dmg'; fx.textContent = '-' + amount;
+    var host = $('boss-fx'); if (host) host.appendChild(fx);
+    setTimeout(function () { fx.remove(); }, 1000);
+    beep(160, 0.09);
+  }
+  function renderBoss() {
+    var emojiEl = $('boss-emoji'); if (!emojiEl) return;
+    var nameEl = $('boss-name'), hpText = $('boss-hp-text'), fill = $('boss-hp-fill');
+    var b = bossInfo();
+    if (!b) {
+      emojiEl.textContent = '🥚'; emojiEl.className = 'boss-emoji';
+      nameEl.textContent = 'まだ敵はいない';
+      hpText.textContent = '下で目標を設定すると、目標に合わせた敵が現れるよ';
+      fill.style.width = '100%';
+      lastBossDmg = -1; lastBossKey = '';
+      return;
+    }
+    if (b.manners) {
+      emojiEl.textContent = '🛡️'; emojiEl.className = 'boss-emoji';
+      nameEl.textContent = 'マナー目標';
+      hpText.textContent = state.goal.done ? '全員無事に帰れた！達成🎉' : '敵はいない。みんな無事に帰るのが勝利条件！';
+      fill.style.width = state.goal.done ? '0%' : '100%';
+      lastBossDmg = -1; lastBossKey = '';
+      return;
+    }
+    var key = state.goal.type + ':' + b.maxHP;
+    var dead = b.remain === 0;
+    if (lastBossKey === key && lastBossDmg >= 0 && b.dmg > lastBossDmg) bossHitFx(b.dmg - lastBossDmg);
+    lastBossKey = key; lastBossDmg = b.dmg;
+    emojiEl.textContent = dead ? '💀' : b.emoji;
+    emojiEl.className = 'boss-emoji' + (dead ? ' dead' : '');
+    nameEl.textContent = dead ? b.name + ' をたおした！🎉' : b.name + ' が あらわれた！';
+    hpText.textContent = dead
+      ? 'HP 0 ／ ' + b.maxHP + ' ― 撃破！おつかれさま🎉'
+      : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（' + (state.goal.type === 'kanpai' ? '乾杯1回' : '1杯') + ' = 1ダメージ）';
+    fill.style.width = (b.maxHP ? (b.remain / b.maxHP) * 100 : 0) + '%';
   }
   function renderMemberGrid() {
     var grid = $('member-grid');
@@ -7357,10 +7454,11 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () {
       var tab = b.getAttribute('data-tab');
       $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['drink', 'rank', 'game', 'record', 'close'].forEach(function (t) {
+      ['drink', 'rank', 'game', 'goal', 'record', 'close'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'game') showGameMenu();
+      if (tab === 'goal') renderBoss();
       if (tab === 'record') { renderSavedHistory(); if (window.refreshMemoryPicker) window.refreshMemoryPicker(); }
       if (tab === 'close') {
         if (window.refreshWarikanGender) window.refreshWarikanGender();
