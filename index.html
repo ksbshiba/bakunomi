@@ -1148,15 +1148,10 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="member-grid" id="member-grid"></div>
         <div class="card" style="margin-top:14px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💬 みんなのチャット（この部屋だけ）</h3>
-          <p class="desc">連絡先を交換してなくても、この部屋のメンバーとだけ話せます。騒がしくて声が届かないときにも。</p>
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📷 みんなの写真（この部屋だけ）</h3>
+          <p class="desc">この部屋のメンバーだけが見られる写真置き場。連絡先を交換してなくても大丈夫。</p>
           <div class="chat-list" id="chat-list"></div>
-          <div class="chat-stamps" id="chat-stamps"></div>
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn sub" id="btn-chat-photo" style="flex:none">📷 写真</button>
-            <input type="text" id="chat-input" maxlength="100" placeholder="メッセージを書く" />
-            <button class="btn" id="btn-chat-send" style="flex:none">送信</button>
-          </div>
+          <button class="btn block" id="btn-chat-photo" style="margin-top:8px">📷 写真を投稿する</button>
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
@@ -2284,8 +2279,8 @@ https://ksbshiba.github.io/bakunomi/
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
     renderQrMenu(); renderClose(); renderChat();
   }
-  /* Room-only light chat + stamps. Lives in shared state (latest 50),
-     so late joiners can catch up; cleared when a new night starts. */
+  /* Room-only photo board (photos only, per user 2026-12-04). Photos live
+     in shared state (latest 10); cleared when a new night starts. */
   var CHAT_STAMPS = ['🍻 乾杯！', '👏 ないすぅ！', '😂 笑', '🍺 つぎ注文しよ', '🚻 トイレ行ってくる', '📸 写真撮ろ', '⏰ 終電やばい', '🎤 歌って！'];
   function bestPhotoId() {
     var ps = state.photos || [];
@@ -2296,16 +2291,12 @@ https://ksbshiba.github.io/bakunomi/
   function renderChat() {
     var list = $('chat-list');
     if (!list) return;
-    var msgs = state.chat || [];
     var photos = state.photos || [];
-    if (!msgs.length && !photos.length) {
-      list.innerHTML = '<p class="chat-empty">まだメッセージがありません。スタンプや写真を送ってみて。</p>';
+    if (!photos.length) {
+      list.innerHTML = '<p class="chat-empty">まだ写真がありません。「📷 写真を投稿する」から送ってみて。</p>';
     } else {
       var best = bestPhotoId();
-      var items = msgs.map(function (m) {
-        return { ts: m.ts || 0, html: '<div class="chat-msg' + (m.stamp ? ' stamp' : '') + '"><span class="c-av" style="background:' + avatarColor(m.by) + '">' + esc((memberName(m.by) || '?').slice(0, 1)) + '</span>' +
-          '<div class="c-body"><div class="c-name">' + esc(memberName(m.by)) + '</div>' + esc(m.text) + '</div></div>' };
-      }).concat(photos.map(function (p) {
+      var items = photos.map(function (p) {
         var n = p.goods ? Object.keys(p.goods).length : 0;
         var mine = p.goods && p.goods[me.id];
         return { ts: p.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(p.by) + '">' + esc((memberName(p.by) || '?').slice(0, 1)) + '</span>' +
@@ -2313,22 +2304,12 @@ https://ksbshiba.github.io/bakunomi/
           '<div class="c-name">' + esc(memberName(p.by)) + '</div>' +
           '<img class="chat-photo" src="' + p.data + '" alt="投稿写真">' +
           '<button class="mini-btn good-btn' + (mine ? ' on' : '') + '" data-good="' + p.id + '">👍 グッド ' + n + '</button></div></div>' };
-      })).sort(function (a, b) { return a.ts - b.ts; });
+      }).sort(function (a, b) { return a.ts - b.ts; });
       list.innerHTML = items.map(function (i) { return i.html; }).join('');
       list.scrollTop = list.scrollHeight;
       list.querySelectorAll('[data-good]').forEach(function (b) {
         b.addEventListener('click', function () {
           publish({ t: 'photogood', photo: b.getAttribute('data-good'), by: me.id, ts: Date.now() });
-        });
-      });
-    }
-    var st = $('chat-stamps');
-    if (st && !st.dataset.built) {
-      st.dataset.built = '1';
-      st.innerHTML = CHAT_STAMPS.map(function (s) { return '<button data-stamp="' + esc(s) + '">' + esc(s) + '</button>'; }).join('');
-      st.querySelectorAll('[data-stamp]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          publish({ t: 'chat', by: me.id, text: b.getAttribute('data-stamp'), stamp: true, ts: Date.now() });
         });
       });
     }
@@ -7223,15 +7204,6 @@ https://ksbshiba.github.io/bakunomi/
       });
     });
   })();
-  function sendChat() {
-    var inp = $('chat-input');
-    var v = inp.value.trim();
-    if (!v) return;
-    publish({ t: 'chat', by: me.id, text: v, ts: Date.now() });
-    inp.value = '';
-  }
-  $('btn-chat-send').addEventListener('click', sendChat);
-  $('chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
   $('btn-chat-photo').addEventListener('click', function () { $('chat-photo-input').click(); });
   $('chat-photo-input').addEventListener('change', function () {
     var file = this.files && this.files[0];
