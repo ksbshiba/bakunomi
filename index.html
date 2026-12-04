@@ -133,6 +133,12 @@
         background: var(--surface-2); border-radius: 12px; padding: 12px 14px;
         font-size: 13px; color: var(--ink-soft); margin-top: 14px;
       }
+      .qr-card { padding: 10px 12px; }
+      .qr-row { display: flex; align-items: center; gap: 8px; }
+      .qr-label { font-weight: 800; font-size: 14px; white-space: nowrap; }
+      .qr-state { font-size: 11px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+      .qr-actions { display: flex; gap: 6px; margin-left: auto; flex: none; }
+      .btn.qr-btn { min-height: 36px; padding: 6px 14px; font-size: 13px; box-shadow: none; }
       .note b { color: var(--ink); }
       .err { color: var(--red); font-weight: 700; font-size: 14px; min-height: 1.4em; margin-top: 8px; }
 
@@ -1091,12 +1097,15 @@ https://ksbshiba.github.io/bakunomi/
       <!-- TAB: counter -->
       <section class="tab" id="tab-drink">
         <h2>いま何を飲む？</h2>
-        <div class="card" style="margin-bottom:14px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📖 お店のQRメニュー</h3>
-          <p class="desc">お店にあるQRコードを読み取ると、そのメニューのURLをルーム全員で保存できます。タブを閉じても、ここからいつでも開き直せます。</p>
-          <div id="qr-menu-current" class="note hidden"></div>
-          <button class="btn block" id="btn-qr-open" style="display:none;margin-bottom:10px">メニューを開く</button>
-          <button class="btn sub block" id="btn-qr-scan">📷 QRコードを読み取る</button>
+        <div class="card qr-card" style="margin-bottom:14px">
+          <div class="qr-row">
+            <span class="qr-label">📖 お店メニュー</span>
+            <span id="qr-menu-current" class="qr-state hidden"></span>
+            <span class="qr-actions">
+              <button class="btn qr-btn" id="btn-qr-open" style="display:none">開く</button>
+              <button class="btn sub qr-btn" id="btn-qr-scan">📷 QR読み取り</button>
+            </span>
+          </div>
           <div id="qr-scan-box" class="hidden" style="margin-top:12px">
             <video id="qr-video" playsinline muted style="width:100%;border-radius:12px;background:#000"></video>
             <p class="desc" style="margin:8px 0 0">QRコードをカメラに映してください…</p>
@@ -6844,7 +6853,7 @@ https://ksbshiba.github.io/bakunomi/
     if (!cur || !openBtn) return;
     if (state.menu && state.menu.url) {
       cur.classList.remove('hidden');
-      cur.textContent = '登録済み：' + (state.menu.name || state.menu.url);
+      cur.textContent = state.menu.name || state.menu.url;
       openBtn.style.display = '';
     } else {
       cur.classList.add('hidden');
