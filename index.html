@@ -258,6 +258,16 @@
       .oji-grid.g16 { grid-template-columns: repeat(4, 1fr); }
       .oji-grid.g25 { grid-template-columns: repeat(5, 1fr); }
       .oji-grid.g36 { grid-template-columns: repeat(6, 1fr); }
+      .oji-grid.g8 { grid-template-columns: repeat(4, 1fr); }
+      .oji-grid.g12 { grid-template-columns: repeat(4, 1fr); }
+      .oji-grid.g8 .oji-cell { font-size: 36px; }
+      .oji-grid.g12 .oji-cell { font-size: 30px; }
+      .omakase-overlay { position: fixed; inset: 0; z-index: 140; display: flex; align-items: center; justify-content: center; background: rgba(6,6,20,.88); }
+      .omakase-overlay.hidden { display: none; }
+      .omakase-box { text-align: center; padding: 24px; }
+      .omakase-title { color: var(--ink-soft); font-weight: 700; margin-bottom: 10px; }
+      .omakase-name { font-size: 44px; font-weight: 900; color: #fff; text-shadow: 0 0 18px var(--neon-cyan), 0 0 42px var(--accent); min-height: 60px; }
+      .omakase-sub { color: var(--gold); font-weight: 800; margin-top: 10px; min-height: 1.4em; }
       .oji-cell { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; padding: 0; }
       .oji-grid.g9 .oji-cell { font-size: 44px; }
       .oji-grid.g16 .oji-cell { font-size: 34px; }
@@ -1252,12 +1262,16 @@ https://ksbshiba.github.io/bakunomi/
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
+          <button class="btn block" id="btn-omakase" style="margin-bottom:12px">🎰 おまかせで次のゲームを決める</button>
           <div class="game-grid">
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
             <button class="game-tile" data-open-game="mission"><span class="gt-ic">🎴</span><span class="gt-name">全員ミッション</span></button>
             <button class="game-tile" data-open-game="cards"><span class="gt-ic">🃏</span><span class="gt-name">飲み会カード</span></button>
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
+            <button class="game-tile" data-open-game="kokon"><span class="gt-ic">🗣️</span><span class="gt-name">古今東西</span></button>
+            <button class="game-tile" data-open-game="yubisuma"><span class="gt-ic">👆</span><span class="gt-name">指スマ</span></button>
+            <button class="game-tile" data-open-game="wani"><span class="gt-ic">🐊</span><span class="gt-name">ワニワニ</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1356,6 +1370,35 @@ https://ksbshiba.github.io/bakunomi/
           <div id="oji-status" style="margin-top:12px;font-weight:700"></div>
           <div id="oji-grid" class="oji-grid g9"></div>
           <div id="oji-stats" style="margin-top:12px"></div>
+        </div>
+        <div class="game-card" data-game="kokon">
+          <h3>🗣️ 古今東西</h3>
+          <p class="desc">お題に合うものを順番に言っていく定番ゲーム。リズムよく回して、詰まった人・被った人が負け。お題は全員の画面に同じものが出ます。</p>
+          <div class="mission-box" id="kokon-box">まだ引いていません</div>
+          <button class="btn block" id="btn-kokon" style="margin-top:12px">お題を引く（全員に共有）</button>
+        </div>
+        <div class="game-card" data-game="yubisuma">
+          <h3>👆 指スマ</h3>
+          <p class="desc">「いっせーのせ」で親指を出す定番ゲーム。宣言する人が合計本数を当てたら勝ち抜け。まずスタートを押して、宣言→全員が自分の本数（0・1・2本）をタップ。</p>
+          <button class="btn block" id="btn-yubi-start">▶ スタート（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-yubi-end" style="margin-top:10px">やめる</button>
+          <div id="yubi-status" style="margin-top:12px;font-weight:700"></div>
+          <div id="yubi-controls" style="margin-top:10px"></div>
+          <div id="yubi-stats" style="margin-top:12px"></div>
+        </div>
+        <div class="game-card" data-game="wani">
+          <h3>🐊 ワニワニ</h3>
+          <p class="desc">ワニの歯が並んでいます。この中の1本だけ、触るとワニが目覚める「当たりの歯」。順番に1本ずつタップして、噛まれた人が負け。安全な歯は消えていきます。</p>
+          <div class="field"><label>歯の数</label>
+            <div class="seg" id="wani-count-seg">
+              <button data-wani-count="8" class="on">8</button><button data-wani-count="12">12</button><button data-wani-count="16">16</button>
+            </div>
+          </div>
+          <button class="btn block" id="btn-wani-start">▶ スタート（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-wani-end" style="margin-top:10px">やめる</button>
+          <div id="wani-status" style="margin-top:12px;font-weight:700"></div>
+          <div id="wani-grid" class="oji-grid g8"></div>
+          <div id="wani-stats" style="margin-top:12px"></div>
         </div>
         <div class="game-card" data-game="darts">
           <h3>🎯 ダーツ ルール</h3>
@@ -1678,6 +1721,21 @@ https://ksbshiba.github.io/bakunomi/
           </div>
         </div>
       </div>
+      <div id="wani-overlay" class="oji-overlay hidden">
+        <div class="kc-inner">
+          <div class="oji-zoom">🐊</div>
+          <div class="kc-text">ガブッ！ワニが目覚めた！</div>
+          <div class="kc-count" id="wani-loser"></div>
+          <div class="kc-btns"><button class="btn sub" id="btn-wani-overlay-close">閉じる</button></div>
+        </div>
+      </div>
+      <div id="omakase-overlay" class="omakase-overlay hidden">
+        <div class="omakase-box">
+          <div class="omakase-title">🎰 おまかせ中…次のゲームは</div>
+          <div class="omakase-name" id="omakase-name">？？？</div>
+          <div class="omakase-sub" id="omakase-sub"></div>
+        </div>
+      </div>
       <div id="oji-overlay" class="oji-overlay hidden">
         <div class="kc-inner">
           <div class="oji-zoom">😡</div>
@@ -1932,6 +1990,10 @@ https://ksbshiba.github.io/bakunomi/
       chin: null,       // chinchiro match {order, turn, attempt, scores, pending, done}
       ojisan: null,     // angry-ojisan game {count, faces, bomb, opened, order, turn, done, loser}
       ojiStats: {},     // id -> times lost at ojisan
+      wani: null,       // crocodile teeth game {count, trap, opened, order, turn, done, loser}
+      waniStats: {},    // id -> times bitten
+      yubi: null,       // yubisuma {order, callerIdx, call, hands, result}
+      yubiStats: {},    // id -> times the caller guessed right
       seq: 0
     };
   }
@@ -2136,6 +2198,10 @@ https://ksbshiba.github.io/bakunomi/
           state.chinStats = {};
           state.ojisan = null;
           state.ojiStats = {};
+          state.wani = null;
+          state.waniStats = {};
+          state.yubi = null;
+          state.yubiStats = {};
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
@@ -2371,6 +2437,78 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'ojiend': {
         state.ojisan = null;
+        state.seq++;
+        break;
+      }
+      case 'omakase': {
+        playOmakaseFx(ev.game, ev.by === (me && me.id));
+        state.seq++;
+        break;
+      }
+      case 'kokon': {
+        var kb = $('kokon-box'); if (kb) kb.textContent = ev.text;
+        if (remote) toast('🗣️ 古今東西のお題が出ました');
+        state.seq++;
+        break;
+      }
+      case 'wanistart': {
+        state.wani = { count: ev.count, trap: ev.trap, opened: {}, order: ev.order, turn: 0, done: false, loser: null };
+        state.seq++;
+        if (remote) toast('🐊 ワニワニ スタート！');
+        break;
+      }
+      case 'wanitap': {
+        var WG = state.wani;
+        if (!WG || WG.done || WG.opened[ev.idx]) break;
+        if (ev.idx === WG.trap) {
+          WG.done = true; WG.loser = ev.by;
+          state.waniStats[ev.by] = (state.waniStats[ev.by] || 0) + 1;
+          showWaniBite(ev.by);
+        } else {
+          WG.opened[ev.idx] = 1;
+          WG.turn++;
+          if (remote) sndDrink();
+        }
+        state.seq++;
+        break;
+      }
+      case 'waniend': {
+        state.wani = null;
+        state.seq++;
+        break;
+      }
+      case 'yubistart': {
+        state.yubi = { order: ev.order, callerIdx: 0, call: null, hands: {}, result: null };
+        state.seq++;
+        if (remote) toast('👆 指スマ スタート！');
+        break;
+      }
+      case 'yubicall': {
+        var YC = state.yubi;
+        if (!YC || YC.result) break;
+        YC.call = ev.n;
+        yubiMaybeFinish();
+        state.seq++;
+        break;
+      }
+      case 'yubihand': {
+        var YH = state.yubi;
+        if (!YH || YH.result) break;
+        YH.hands[ev.by] = ev.n;
+        yubiMaybeFinish();
+        state.seq++;
+        break;
+      }
+      case 'yubinext': {
+        var YN = state.yubi;
+        if (!YN) break;
+        YN.callerIdx = ((YN.callerIdx || 0) + 1) % Math.max(1, YN.order.length);
+        YN.call = null; YN.hands = {}; YN.result = null;
+        state.seq++;
+        break;
+      }
+      case 'yubiend': {
+        state.yubi = null;
         state.seq++;
         break;
       }
@@ -2636,6 +2774,12 @@ https://ksbshiba.github.io/bakunomi/
     var oId = null, oN = 0;
     Object.keys(state.ojiStats || {}).forEach(function (id) { if (state.members[id] && state.ojiStats[id] > oN) { oN = state.ojiStats[id]; oId = id; } });
     if (oId) rows.push('<div class="voice-row"><span>👴 怒られ王</span><b>' + esc(memberName(oId)) + ' さん</b><span class="song-artist">😡 ' + oN + ' 回</span></div>');
+    var wId = null, wN = 0;
+    Object.keys(state.waniStats || {}).forEach(function (id) { if (state.members[id] && state.waniStats[id] > wN) { wN = state.waniStats[id]; wId = id; } });
+    if (wId) rows.push('<div class="voice-row"><span>🐊 噛まれ王</span><b>' + esc(memberName(wId)) + ' さん</b><span class="song-artist">🦷 ' + wN + ' 回</span></div>');
+    var yId = null, yN = 0;
+    Object.keys(state.yubiStats || {}).forEach(function (id) { if (state.members[id] && state.yubiStats[id] > yN) { yN = state.yubiStats[id]; yId = id; } });
+    if (yId) rows.push('<div class="voice-row"><span>👆 指スマ王</span><b>' + esc(memberName(yId)) + ' さん</b><span class="song-artist">🎯 ' + yN + ' 回的中</span></div>');
     box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。チンチロで役を作るか、写真に👍がつくと決まります。</div>';
   }
   function renderHistory() {
@@ -2714,6 +2858,8 @@ https://ksbshiba.github.io/bakunomi/
     renderKanpaiFab();
     renderChinMatch();
     renderOjisan();
+    renderWani();
+    renderYubi();
     if ($('roulette-wheel') && memberIdsSorted().join(',') !== wheelSig) buildWheel();
     $('chinchiro-feed').innerHTML = chinchiroFeed.map(function (f) {
       return '<li><b>' + esc(memberName(f.who)) + '</b>：' + f.dice.map(diceFace).join(' ') + ' → ' + esc(f.result) + '</li>';
@@ -7282,6 +7428,206 @@ https://ksbshiba.github.io/bakunomi/
     if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
   }
   $('btn-oji-overlay-close').addEventListener('click', function () { $('oji-overlay').classList.add('hidden'); });
+
+  /* ================= omakase: the app picks the next game ================= */
+  var OMAKASE_POOL = [
+    { id: 'chinchiro', name: '🎲 チンチロ' },
+    { id: 'roulette', name: '🎡 指名ルーレット' },
+    { id: 'mission', name: '🎴 全員ミッション' },
+    { id: 'cards', name: '🃏 飲み会カード' },
+    { id: 'ojisan', name: '👴 怒るおじさん' },
+    { id: 'kokon', name: '🗣️ 古今東西' },
+    { id: 'yubisuma', name: '👆 指スマ' },
+    { id: 'wani', name: '🐊 ワニワニ' },
+    { id: 'karaoke', name: '🎤 カラオケ' }
+  ];
+  var omakaseTimer = null;
+  function playOmakaseFx(gameId, isMine) {
+    var pick = OMAKASE_POOL.filter(function (g) { return g.id === gameId; })[0];
+    if (!pick) return;
+    var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
+    if (!ov || !nm) { openGame(gameId); return; }
+    if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
+    ov.classList.remove('hidden');
+    sb.textContent = '';
+    var started = Date.now();
+    omakaseTimer = setInterval(function () {
+      var el = Date.now() - started;
+      if (el < 1400) {
+        nm.textContent = OMAKASE_POOL[Math.floor(Math.random() * OMAKASE_POOL.length)].name;
+        if (Math.random() < 0.5) sndDrink();
+      } else {
+        clearInterval(omakaseTimer); omakaseTimer = null;
+        nm.textContent = pick.name;
+        sb.textContent = 'に決定！';
+        sndFanfare();
+        if (navigator.vibrate) navigator.vibrate(120);
+        setTimeout(function () {
+          ov.classList.add('hidden');
+          openGame(gameId);
+          if (gameId === 'mission' && isMine) $('btn-mission').click();
+          window.scrollTo(0, 0);
+        }, 1100);
+      }
+    }, 90);
+  }
+  $('btn-omakase').addEventListener('click', function () {
+    var pick = OMAKASE_POOL[Math.floor(Math.random() * OMAKASE_POOL.length)];
+    publish({ t: 'omakase', game: pick.id, by: me.id, ts: Date.now() });
+  });
+
+  /* ================= kokon-tozai (category naming game) ================= */
+  var KOKON_TOPICS = [
+    '都道府県の名前', 'コンビニで買えるもの', '寿司ネタ', '色の名前', '動物の名前',
+    '駅の名前', '国の名前', '野菜の名前', '果物の名前', 'スポーツの名前',
+    '楽器の名前', '車のメーカー', '花の名前', '山の名前', 'お菓子の名前',
+    '都道府県庁所在地', '調味料の名前', '犬の品種', 'プロ野球の球団', 'ラーメンの種類'
+  ];
+  $('btn-kokon').addEventListener('click', function () {
+    var text = KOKON_TOPICS[Math.floor(Math.random() * KOKON_TOPICS.length)];
+    $('kokon-box').textContent = text;
+    publish({ t: 'kokon', text: text, ts: Date.now() });
+  });
+
+  /* ================= wani (crocodile teeth) ================= */
+  var waniCountSel = 8;
+  document.querySelectorAll('[data-wani-count]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      waniCountSel = +b.getAttribute('data-wani-count');
+      document.querySelectorAll('[data-wani-count]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  function waniTurnId() {
+    var W = state.wani;
+    if (!W || !W.order.length) return null;
+    return W.order[W.turn % W.order.length];
+  }
+  function renderWani() {
+    var grid = $('wani-grid'); if (!grid) return;
+    var W = state.wani;
+    var stats = $('wani-stats');
+    var sKeys = Object.keys(state.waniStats || {}).filter(function (id) { return state.members[id] && state.waniStats[id] > 0; });
+    stats.innerHTML = sKeys.length ? '<div class="hist-drinks">🐊 噛まれた回数：' + sKeys.map(function (id) { return esc(memberName(id)) + ' ' + state.waniStats[id] + '回'; }).join(' ／ ') + '</div>' : '';
+    $('btn-wani-end').classList.toggle('hidden', !W);
+    if (!W) {
+      $('wani-status').textContent = 'スタートを押すと、全員の画面にワニの歯が並びます。';
+      grid.innerHTML = '';
+      return;
+    }
+    grid.className = 'oji-grid g' + W.count;
+    var remain = W.count - Object.keys(W.opened).length - (W.done ? 1 : 0);
+    if (W.done) {
+      $('wani-status').innerHTML = '🐊 ' + esc(memberName(W.loser)) + ' さんが噛まれた！ もう一回やるならスタート';
+    } else {
+      var tid = waniTurnId();
+      $('wani-status').innerHTML = (tid === me.id ? '👉 あなたの番！ 歯を1本タップ' : '👉 ' + esc(memberName(tid)) + ' さんの番') + '（残り ' + remain + ' 本）';
+    }
+    var cells = '';
+    for (var i = 0; i < W.count; i++) {
+      if (W.opened[i]) cells += '<button class="oji-cell opened" disabled></button>';
+      else if (W.done && i === W.trap) cells += '<button class="oji-cell bomb" disabled>🐊</button>';
+      else cells += '<button class="oji-cell" data-wani-cell="' + i + '">🦷</button>';
+    }
+    grid.innerHTML = cells;
+    grid.querySelectorAll('[data-wani-cell]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var W2 = state.wani;
+        if (!W2 || W2.done) return;
+        if (waniTurnId() !== me.id) { toast('今は ' + memberName(waniTurnId()) + ' さんの番だよ'); return; }
+        publish({ t: 'wanitap', idx: +b.getAttribute('data-wani-cell'), by: me.id });
+      });
+    });
+  }
+  function showWaniBite(loserId) {
+    $('wani-loser').textContent = memberName(loserId) + ' さんの負け！';
+    $('wani-overlay').classList.remove('hidden');
+    sndGloom();
+    if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+  }
+  $('btn-wani-overlay-close').addEventListener('click', function () { $('wani-overlay').classList.add('hidden'); });
+  $('btn-wani-start').addEventListener('click', function () {
+    var order = memberIdsSorted();
+    if (!order.length) return;
+    publish({ t: 'wanistart', count: waniCountSel, trap: Math.floor(Math.random() * waniCountSel), order: order, by: me.id, ts: Date.now() });
+  });
+  $('btn-wani-end').addEventListener('click', function () { publish({ t: 'waniend', by: me.id }); });
+
+  /* ================= yubisuma (thumb guessing game) ================= */
+  function yubiCallerId() {
+    var Y = state.yubi;
+    if (!Y || !Y.order.length) return null;
+    return Y.order[(Y.callerIdx || 0) % Y.order.length];
+  }
+  function yubiMaybeFinish() {
+    var Y = state.yubi;
+    if (!Y || Y.result || Y.call === null || Y.call === undefined) return;
+    var ids = Object.keys(state.members);
+    if (!ids.length) return;
+    var allIn = ids.every(function (id) { return Y.hands[id] !== undefined; });
+    if (!allIn) return;
+    var total = ids.reduce(function (s, id) { return s + (Y.hands[id] || 0); }, 0);
+    var caller = yubiCallerId();
+    var win = total === Y.call;
+    Y.result = { total: total, win: win, caller: caller };
+    if (win && caller) {
+      state.yubiStats[caller] = (state.yubiStats[caller] || 0) + 1;
+      sndFanfare();
+    } else {
+      sndGloom();
+    }
+  }
+  function renderYubi() {
+    var status = $('yubi-status'), controls = $('yubi-controls'), stats = $('yubi-stats');
+    if (!status || !controls) return;
+    var Y = state.yubi;
+    var sKeys = Object.keys(state.yubiStats || {}).filter(function (id) { return state.members[id] && state.yubiStats[id] > 0; });
+    stats.innerHTML = sKeys.length ? '<div class="hist-drinks">👆 的中回数：' + sKeys.map(function (id) { return esc(memberName(id)) + ' ' + state.yubiStats[id] + '回'; }).join(' ／ ') + '</div>' : '';
+    $('btn-yubi-end').classList.toggle('hidden', !Y);
+    $('btn-yubi-start').classList.toggle('hidden', !!Y);
+    if (!Y) {
+      status.textContent = 'スタートを押すと、全員で指スマが始まります。';
+      controls.innerHTML = '';
+      return;
+    }
+    var caller = yubiCallerId();
+    var ids = Object.keys(state.members);
+    var maxCall = ids.length * 2;
+    if (Y.result) {
+      var r = Y.result;
+      status.innerHTML = r.win
+        ? '🎯 合計 ' + r.total + ' 本！ ' + esc(memberName(r.caller)) + ' さんの宣言が的中、勝ち抜け！'
+        : '合計 ' + r.total + ' 本（宣言 ' + Y.call + '）… ハズレ！';
+      controls.innerHTML = ids.map(function (id) { return '<div class="voice-row"><span>' + esc(memberName(id)) + '</span><b>' + (Y.hands[id] || 0) + ' 本</b></div>'; }).join('') +
+        '<button class="btn block" id="btn-yubi-next" style="margin-top:10px">次のラウンドへ</button>';
+      $('btn-yubi-next').addEventListener('click', function () { publish({ t: 'yubinext', by: me.id }); });
+      return;
+    }
+    var inCount = ids.filter(function (id) { return Y.hands[id] !== undefined; }).length;
+    status.innerHTML = '宣言：' + esc(memberName(caller)) + ' さん' + (Y.call === null || Y.call === undefined ? '（宣言待ち）' : '「' + Y.call + ' 本！」') + ' ／ 手を出した人 ' + inCount + '/' + ids.length;
+    var html = '';
+    if (caller === me.id && (Y.call === null || Y.call === undefined)) {
+      html += '<div class="field"><label>合計本数を宣言する</label><div class="seg" style="flex-wrap:wrap">';
+      for (var n = 0; n <= maxCall; n++) html += '<button data-yubi-call="' + n + '">' + n + '</button>';
+      html += '</div></div>';
+    }
+    html += '<div class="field"><label>あなたの手（親指の本数）</label><div class="seg">' +
+      [0, 1, 2].map(function (n) { return '<button data-yubi-hand="' + n + '"' + (Y.hands[me.id] === n ? ' class="on"' : '') + '>' + n + ' 本</button>'; }).join('') +
+      '</div></div>';
+    html += ids.map(function (id) { return '<div class="voice-row"><span>' + esc(memberName(id)) + '</span><b>' + (Y.hands[id] !== undefined ? '✔ 出した' : '… まだ') + '</b></div>'; }).join('');
+    controls.innerHTML = html;
+    controls.querySelectorAll('[data-yubi-call]').forEach(function (b) {
+      b.addEventListener('click', function () { publish({ t: 'yubicall', n: +b.getAttribute('data-yubi-call'), by: me.id }); });
+    });
+    controls.querySelectorAll('[data-yubi-hand]').forEach(function (b) {
+      b.addEventListener('click', function () { publish({ t: 'yubihand', n: +b.getAttribute('data-yubi-hand'), by: me.id }); });
+    });
+  }
+  $('btn-yubi-start').addEventListener('click', function () {
+    var order = memberIdsSorted();
+    if (!order.length) return;
+    publish({ t: 'yubistart', order: order, by: me.id, ts: Date.now() });
+  });
+  $('btn-yubi-end').addEventListener('click', function () { publish({ t: 'yubiend', by: me.id }); });
   document.querySelectorAll('[data-oji-count]').forEach(function (b) {
     b.addEventListener('click', function () {
       ojiCountSel = +b.getAttribute('data-oji-count');
