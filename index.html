@@ -271,6 +271,17 @@
       .game-tile .gt-name { font-weight: 800; font-size: 14.5px; text-align: center; }
       .game-rules-head { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); margin: 16px 0 8px; }
       .oji-grid { display: grid; gap: 8px; margin-top: 12px; }
+      .yoi-box { border-radius: 14px; padding: 22px 10px; text-align: center; font-weight: 900; font-size: 20px; margin-top: 10px; cursor: pointer; user-select: none; -webkit-user-select: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+      .yoi-box.wait { background: #5b2333; color: #ffd7e0; }
+      .yoi-box.go { background: #14532d; color: #bbf7d0; }
+      .yoi-meter { height: 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 10px; }
+      .yoi-meter > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--neon-cyan), var(--green), var(--gold)); transition: width .12s linear; }
+      .yoi-track { position: relative; height: 34px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); margin-top: 10px; overflow: hidden; }
+      .yoi-zone { position: absolute; top: 0; bottom: 0; left: 44%; width: 12%; background: rgba(255,214,10,.35); border-left: 1px dashed var(--gold); border-right: 1px dashed var(--gold); }
+      .yoi-dot { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: translate(-50%, -50%); left: 0%; }
+      .yoi-test { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 14px; }
+      .yoi-test h4 { margin: 0 0 4px; font-size: 15.5px; }
+      .yoi-done { color: var(--green); font-weight: 800; }
       .oji-grid.g9 { grid-template-columns: repeat(3, 1fr); }
       .oji-grid.g16 { grid-template-columns: repeat(4, 1fr); }
       .oji-grid.g25 { grid-template-columns: repeat(5, 1fr); }
@@ -1291,6 +1302,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="game-tile" data-open-game="kokon"><span class="gt-ic">🗣️</span><span class="gt-name">古今東西</span></button>
             <button class="game-tile" data-open-game="yubisuma"><span class="gt-ic">👆</span><span class="gt-name">指スマ</span></button>
             <button class="game-tile" data-open-game="wani"><span class="gt-ic">🐊</span><span class="gt-name">ワニワニ</span></button>
+            <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1418,6 +1430,47 @@ https://ksbshiba.github.io/bakunomi/
           <div id="wani-status" style="margin-top:6px;font-weight:700;text-align:center"></div>
           <div id="wani-grid" class="oji-grid g8"></div>
           <div id="wani-stats" style="margin-top:12px"></div>
+        </div>
+        <div class="game-card" data-game="yoi">
+          <h3>🍺 酔い度チェッカー</h3>
+          <p class="desc">4つのミニテストで「今の酔いっぷり」をいろんな角度からチェックして、酔い度（％）を出します。①反応速度：緑になったら即タップ。②ふーっとブレス：マイクに3秒以上ふーっと息を吹き続ける（マイクが使えない時は長押しボタンで代わり）。③早口言葉：声に出して3回続けて言って、正直に自己申告。④まっすぐタップ：動くボールを真ん中のゾーンで止める。全部やると結果が出ます。あくまでゲームの目安なので、帰りの判断は自分の体調で。</p>
+          <div id="yoi-progress" style="font-weight:700;margin-top:4px"></div>
+          <div class="yoi-test">
+            <h4>⚡ ① 反応速度 <span id="yoi-react-done"></span></h4>
+            <div class="yoi-box" id="yoi-react-box">下のボタンでスタート</div>
+            <button class="btn block" id="btn-yoi-react" style="margin-top:10px">スタート</button>
+            <div id="yoi-react-status" style="margin-top:8px;font-weight:700"></div>
+          </div>
+          <div class="yoi-test">
+            <h4>🌬️ ② ふーっとブレス <span id="yoi-blow-done"></span></h4>
+            <button class="btn block" id="btn-yoi-blow">🎤 マイクで ふーっと する</button>
+            <div class="yoi-meter"><div id="yoi-blow-fill"></div></div>
+            <div id="yoi-blow-status" style="margin-top:8px;font-weight:700"></div>
+            <button class="btn sub block hidden" id="btn-yoi-blow-hold" style="margin-top:10px">👆 マイクの代わり：ボタンを長押しし続ける</button>
+          </div>
+          <div class="yoi-test">
+            <h4>🗣️ ③ 早口言葉 <span id="yoi-tt-done"></span></h4>
+            <div class="mission-box" id="yoi-tt-text">―</div>
+            <button class="btn sub block" id="btn-yoi-tt-new" style="margin-top:10px">🎲 別の早口言葉にする</button>
+            <div class="field" style="margin-top:10px"><label>声に出して3回続けて言えた？（正直に）</label>
+              <div class="seg" id="yoi-tt-seg">
+                <button data-yoi-tt="0">完璧！</button><button data-yoi-tt="12">1回噛んだ</button><button data-yoi-tt="25">ボロボロ…</button>
+              </div>
+            </div>
+          </div>
+          <div class="yoi-test">
+            <h4>🎯 ④ まっすぐタップ <span id="yoi-aim-done"></span></h4>
+            <div class="yoi-track"><div class="yoi-zone"></div><div class="yoi-dot" id="yoi-dot"></div></div>
+            <button class="btn block" id="btn-yoi-aim" style="margin-top:10px">▶ ボールを動かす</button>
+            <div id="yoi-aim-status" style="margin-top:8px;font-weight:700"></div>
+          </div>
+          <div class="yoi-test">
+            <button class="btn block" id="btn-yoi-result">🍺 酔い度を見る！</button>
+            <div id="yoi-result" style="margin-top:12px;text-align:center"></div>
+            <button class="btn block hidden" id="btn-yoi-share" style="margin-top:10px">📣 結果をみんなに共有</button>
+            <button class="btn sub block hidden" id="btn-yoi-reset" style="margin-top:10px">もう一回チェックする</button>
+          </div>
+          <div id="yoi-results" style="margin-top:14px"></div>
         </div>
         <div class="game-card" data-game="darts">
           <h3>🎯 ダーツ ルール</h3>
@@ -1700,6 +1753,13 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
           <button class="btn sub block" id="btn-night-copy" style="margin-top:10px">📋 今夜のまとめをコピー（案内・お礼に使えます）</button>
           <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
+        </div>
+
+        <div class="card" id="note-crosspromo-card">
+          <h3 style="margin-top:4px">🌅 飲んだ翌朝は、こっちの戦場</h3>
+          <p class="desc">飲み会は今日で終わり。でも、食べすぎた・飲んだ翌朝の立て直しは、別の連載で毎日記録しています。大阪在住の会社員が159cm・72kgから65kgを目指す実録「細マッチョ挑戦記」（note・無料で読めます）。翌朝の合言葉は「記録する／その日は少しだけ絞る／たんぱく質は削らない／歩数を少し足す／負けた場面を1行残す」。自分を責めるためじゃなく、翌日に戻ってくるための5つです。</p>
+          <a class="btn sub block" href="https://note.com/yudai_159/n/nf0f44859b1ce" target="_blank" rel="noopener" style="text-align:center">📖 連載を読む（note・無料）</a>
+          <p class="desc">リンク先はnoteの連載記事です。爆飲みアプリの記録がnoteへ送信されることはありません。</p>
         </div>
 
         <h3>📋 締めのワークフロー</h3>
@@ -2075,6 +2135,7 @@ https://ksbshiba.github.io/bakunomi/
       waniStats: {},    // id -> times bitten
       yubi: null,       // yubisuma {order, callerIdx, call, hands, result}
       yubiStats: {},    // id -> times the caller guessed right
+      yoiResults: [],   // shared drunkenness-check results {by, score, label, ts}
       seq: 0
     };
   }
@@ -2283,6 +2344,7 @@ https://ksbshiba.github.io/bakunomi/
           state.waniStats = {};
           state.yubi = null;
           state.yubiStats = {};
+          state.yoiResults = [];
           state.kanpai = 0;
           state.kvotes = {};
           state.goal = null;
@@ -2340,6 +2402,16 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'setclear': {
         state.setlist = [];
+        state.seq++;
+        break;
+      }
+      case 'yoicheck': {
+        if (!state.yoiResults) state.yoiResults = [];
+        var ysc = Math.max(0, Math.min(100, Math.round(Number(ev.score) || 0)));
+        state.yoiResults.push({ by: ev.by, score: ysc, label: String(ev.label || ''), ts: ev.ts || Date.now() });
+        if (state.yoiResults.length > 20) state.yoiResults = state.yoiResults.slice(-20);
+        if (!me || ev.by !== me.id) toast('🍺 ' + memberName(ev.by) + 'さんの酔い度は ' + ysc + '％（' + String(ev.label || '') + '）でした！');
+        if (window.renderYoiResults) window.renderYoiResults();
         state.seq++;
         break;
       }
@@ -2725,6 +2797,7 @@ https://ksbshiba.github.io/bakunomi/
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
     renderQrMenu(); renderClose(); renderChat();
     if (window.renderSetlist) window.renderSetlist();
+    if (window.renderYoiResults) window.renderYoiResults();
   }
   /* Room-only photo board (photos only, per user 2026-12-04). Photos live
      in shared state (latest 10); cleared when a new night starts. */
@@ -7704,6 +7777,7 @@ https://ksbshiba.github.io/bakunomi/
     { id: 'kokon', name: '🗣️ 古今東西' },
     { id: 'yubisuma', name: '👆 指スマ' },
     { id: 'wani', name: '🐊 ワニワニ' },
+    { id: 'yoi', name: '🍺 酔い度チェッカー' },
     { id: 'karaoke', name: '🎤 カラオケ' }
   ];
   var omakaseTimer = null;
@@ -7903,6 +7977,217 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'ojistart', count: ojiCountSel, faces: faces, bomb: Math.floor(Math.random() * ojiCountSel), order: memberIdsSorted() });
   });
   $('btn-oji-end').addEventListener('click', function () { publish({ t: 'ojiend' }); });
+
+  /* ---- 酔い度チェッカー: 4つのミニテストは端末ローカル、結果だけ共有 ---- */
+  var YOI_TT = ['生麦 生米 生卵', '東京特許許可局', 'バス ガス 爆発', '赤巻紙 青巻紙 黄巻紙', '隣の客は よく柿食う客だ', 'カエルぴょこぴょこ 三ぴょこぴょこ', '李も桃も 桃のうち', '肩が凝ったら 肩たたき機', '生なまず 生なまこ 生なまご', '魔術師 修行中'];
+  var yoiScore = { react: null, blow: null, tt: null, aim: null };
+  var yoiFinal = null;
+  function yoiStage(pct) {
+    if (pct <= 10) return { e: '😐', label: 'まだ素面', comment: 'ぜんぜん大丈夫。まだまだこれから！' };
+    if (pct <= 30) return { e: '🙂', label: 'ほろ酔い', comment: 'いい感じに回ってきた頃。' };
+    if (pct <= 55) return { e: '😊', label: 'いい気分', comment: 'ノッてます。水分も挟んでいこ。' };
+    if (pct <= 80) return { e: '🥴', label: '酔っ払い', comment: 'だいぶ来てる。ペース落とそ。' };
+    return { e: '🤪', label: 'ベロベロ注意！', comment: '今日はもうお水の時間かも。終電チェック！' };
+  }
+  function yoiProgress() {
+    if (!$('yoi-progress')) return;
+    var names = { react: '反応', blow: 'ブレス', tt: '早口', aim: 'タップ' };
+    var done = 0, parts = [];
+    Object.keys(names).forEach(function (k) { var d = yoiScore[k] !== null; if (d) done++; parts.push(names[k] + (d ? ' ✅' : ' ・未')); });
+    $('yoi-progress').textContent = '進み具合：' + parts.join('　') + '（' + done + '/4）';
+    $('yoi-react-done').innerHTML = yoiScore.react !== null ? '<span class="yoi-done">✅ 済</span>' : '';
+    $('yoi-blow-done').innerHTML = yoiScore.blow !== null ? '<span class="yoi-done">✅ 済</span>' : '';
+    $('yoi-tt-done').innerHTML = yoiScore.tt !== null ? '<span class="yoi-done">✅ 済</span>' : '';
+    $('yoi-aim-done').innerHTML = yoiScore.aim !== null ? '<span class="yoi-done">✅ 済</span>' : '';
+  }
+  function renderYoiResults() {
+    var box = $('yoi-results');
+    if (!box) return;
+    var list = state.yoiResults || [];
+    if (!list.length) { box.innerHTML = ''; return; }
+    var rows = list.slice().reverse().map(function (r) {
+      return '<div class="voice-row"><span>' + esc(memberName(r.by)) + '</span><span style="margin-left:auto;font-weight:800">' + r.score + '％ ' + esc(r.label) + '</span></div>';
+    }).join('');
+    box.innerHTML = '<h4 style="margin:0 0 6px">🍺 みんなの酔い度</h4>' + rows;
+  }
+  window.renderYoiResults = renderYoiResults;
+
+  var yoiReact = { st: 'idle', t0: 0, timer: 0 };
+  $('btn-yoi-react').addEventListener('click', function () {
+    var box = $('yoi-react-box');
+    clearTimeout(yoiReact.timer);
+    yoiReact.st = 'wait';
+    box.className = 'yoi-box wait'; box.textContent = '待って…（緑になったらタップ）';
+    $('yoi-react-status').textContent = '';
+    yoiReact.timer = setTimeout(function () {
+      yoiReact.st = 'go'; yoiReact.t0 = performance.now();
+      box.className = 'yoi-box go'; box.textContent = 'タップ！';
+    }, 1200 + Math.random() * 2300);
+  });
+  $('yoi-react-box').addEventListener('click', function () {
+    var box = $('yoi-react-box');
+    if (yoiReact.st === 'wait') {
+      clearTimeout(yoiReact.timer); yoiReact.st = 'idle';
+      yoiScore.react = 20;
+      box.className = 'yoi-box'; box.textContent = '早すぎ！フライング';
+      $('yoi-react-status').textContent = 'フライング…酔い度ポイント +20';
+      yoiProgress();
+    } else if (yoiReact.st === 'go') {
+      var ms = Math.round(performance.now() - yoiReact.t0);
+      yoiReact.st = 'idle';
+      var pts = ms <= 250 ? 0 : ms <= 300 ? 5 : ms <= 350 ? 10 : ms <= 450 ? 17 : 25;
+      yoiScore.react = pts;
+      box.className = 'yoi-box'; box.textContent = ms + ' ms';
+      $('yoi-react-status').textContent = '反応速度 ' + ms + 'ms（酔い度ポイント +' + pts + '）';
+      beep(880, .07);
+      yoiProgress();
+    }
+  });
+
+  var yoiBlow = { running: false, stream: null, ctx: null, raf: 0 };
+  function yoiBlowFinish(secs, via) {
+    var pts = secs >= 3 ? 0 : secs >= 2.2 ? 8 : secs >= 1.4 ? 16 : 25;
+    yoiScore.blow = pts;
+    $('yoi-blow-status').textContent = 'ふーっと ' + secs.toFixed(1) + '秒 続いた！（' + via + '・酔い度ポイント +' + pts + '）';
+    $('btn-yoi-blow').textContent = '🌬️ もう一回 ふーっと する';
+    yoiProgress();
+  }
+  function yoiBlowStop() {
+    yoiBlow.running = false;
+    if (yoiBlow.raf) cancelAnimationFrame(yoiBlow.raf);
+    if (yoiBlow.stream) { yoiBlow.stream.getTracks().forEach(function (t) { t.stop(); }); yoiBlow.stream = null; }
+    if (yoiBlow.ctx) { try { yoiBlow.ctx.close(); } catch (e) {} yoiBlow.ctx = null; }
+  }
+  $('btn-yoi-blow').addEventListener('click', function () {
+    if (yoiBlow.running) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('btn-yoi-blow-hold').classList.remove('hidden');
+      $('yoi-blow-status').textContent = 'この端末はマイクが使えないみたい。下の長押しボタンでどうぞ。';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      yoiBlow.stream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC(); yoiBlow.ctx = ctx;
+      var src = ctx.createMediaStreamSource(stream);
+      var an = ctx.createAnalyser(); an.fftSize = 512;
+      src.connect(an);
+      var buf = new Uint8Array(an.fftSize);
+      var start = performance.now(), above = 0, last = start;
+      yoiBlow.running = true;
+      $('yoi-blow-status').textContent = 'いま！マイクに向かって ふーーっと！（3秒続くと満点）';
+      function loop() {
+        if (!yoiBlow.running) return;
+        var now = performance.now();
+        an.getByteTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / buf.length);
+        if (rms > 0.10) above += (now - last) / 1000;
+        last = now;
+        $('yoi-blow-fill').style.width = Math.min(100, above / 3 * 100) + '%';
+        if (above >= 3 || now - start > 6000) { yoiBlowStop(); yoiBlowFinish(Math.min(above, 3), 'マイク'); return; }
+        yoiBlow.raf = requestAnimationFrame(loop);
+      }
+      loop();
+    }).catch(function () {
+      $('btn-yoi-blow-hold').classList.remove('hidden');
+      $('yoi-blow-status').textContent = 'マイクが使えなかった…下の長押しボタンで代わりにチェック！';
+    });
+  });
+  var yoiHold = { t0: 0, raf: 0, on: false };
+  function yoiHoldLoop() {
+    if (!yoiHold.on) return;
+    var secs = (performance.now() - yoiHold.t0) / 1000;
+    $('yoi-blow-fill').style.width = Math.min(100, secs / 3 * 100) + '%';
+    if (secs >= 3) { yoiHold.on = false; yoiBlowFinish(3, '長押し'); return; }
+    yoiHold.raf = requestAnimationFrame(yoiHoldLoop);
+  }
+  var yoiHoldBtn = $('btn-yoi-blow-hold');
+  yoiHoldBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); yoiHold.on = true; yoiHold.t0 = performance.now(); $('yoi-blow-status').textContent = 'そのまま長押しし続けて…（3秒で満点）'; yoiHoldLoop(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evn) {
+    yoiHoldBtn.addEventListener(evn, function () {
+      if (!yoiHold.on) return;
+      yoiHold.on = false; cancelAnimationFrame(yoiHold.raf);
+      yoiBlowFinish((performance.now() - yoiHold.t0) / 1000, '長押し');
+    });
+  });
+
+  function yoiTtNew() { $('yoi-tt-text').textContent = YOI_TT[Math.floor(Math.random() * YOI_TT.length)]; }
+  yoiTtNew();
+  $('btn-yoi-tt-new').addEventListener('click', yoiTtNew);
+  document.querySelectorAll('#yoi-tt-seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#yoi-tt-seg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      yoiScore.tt = Number(b.getAttribute('data-yoi-tt'));
+      yoiProgress();
+    });
+  });
+
+  var yoiAim = { running: false, pos: 0, dir: 1, raf: 0, last: 0 };
+  function yoiAimLoop(ts) {
+    if (!yoiAim.running) return;
+    if (!yoiAim.last) yoiAim.last = ts;
+    var dt = (ts - yoiAim.last) / 1000; yoiAim.last = ts;
+    yoiAim.pos += yoiAim.dir * 95 * dt;
+    if (yoiAim.pos >= 100) { yoiAim.pos = 100; yoiAim.dir = -1; }
+    if (yoiAim.pos <= 0) { yoiAim.pos = 0; yoiAim.dir = 1; }
+    $('yoi-dot').style.left = yoiAim.pos + '%';
+    yoiAim.raf = requestAnimationFrame(yoiAimLoop);
+  }
+  $('btn-yoi-aim').addEventListener('click', function () {
+    var btn = $('btn-yoi-aim');
+    if (!yoiAim.running) {
+      yoiAim.running = true; yoiAim.last = 0;
+      btn.textContent = '🎯 ここだ！（真ん中で止める）';
+      $('yoi-aim-status').textContent = '';
+      yoiAim.raf = requestAnimationFrame(yoiAimLoop);
+    } else {
+      yoiAim.running = false; cancelAnimationFrame(yoiAim.raf);
+      var dist = Math.abs(yoiAim.pos - 50);
+      var pts = dist <= 3 ? 0 : dist <= 8 ? 8 : dist <= 15 ? 16 : 25;
+      yoiScore.aim = pts;
+      btn.textContent = '▶ もう一回動かす';
+      $('yoi-aim-status').textContent = '真ん中から ' + dist.toFixed(0) + '％ ズレ（酔い度ポイント +' + pts + '）';
+      yoiProgress();
+    }
+  });
+
+  $('btn-yoi-result').addEventListener('click', function () {
+    var keys = ['react', 'blow', 'tt', 'aim'];
+    if (keys.some(function (k) { return yoiScore[k] === null; })) {
+      $('yoi-result').innerHTML = '<div style="font-weight:800">まだ全部終わってないよ。上の進み具合で残りをチェック！</div>';
+      return;
+    }
+    var pct = yoiScore.react + yoiScore.blow + yoiScore.tt + yoiScore.aim;
+    var st = yoiStage(pct);
+    yoiFinal = { score: pct, label: st.label };
+    $('yoi-result').innerHTML = '<div style="font-size:56px">' + st.e + '</div><div style="font-size:34px;font-weight:900">酔い度 ' + pct + '％</div><div style="font-size:19px;font-weight:800;margin-top:2px">' + st.label + '</div><div style="margin-top:6px">' + st.comment + '</div>';
+    $('btn-yoi-share').classList.remove('hidden');
+    $('btn-yoi-reset').classList.remove('hidden');
+    if (pct >= 56) sndGloom(); else sndFanfare();
+  });
+  $('btn-yoi-share').addEventListener('click', function () {
+    if (!yoiFinal) return;
+    publish({ t: 'yoicheck', score: yoiFinal.score, label: yoiFinal.label });
+    toast('📣 結果を共有しました');
+  });
+  $('btn-yoi-reset').addEventListener('click', function () {
+    yoiScore = { react: null, blow: null, tt: null, aim: null };
+    yoiFinal = null;
+    $('yoi-result').innerHTML = '';
+    $('btn-yoi-share').classList.add('hidden');
+    $('btn-yoi-reset').classList.add('hidden');
+    $('yoi-react-box').className = 'yoi-box'; $('yoi-react-box').textContent = '下のボタンでスタート';
+    $('yoi-react-status').textContent = ''; $('yoi-blow-status').textContent = ''; $('yoi-aim-status').textContent = '';
+    $('yoi-blow-fill').style.width = '0%';
+    $('btn-yoi-blow').textContent = '🎤 マイクで ふーっと する';
+    document.querySelectorAll('#yoi-tt-seg button').forEach(function (x) { x.classList.remove('on'); });
+    yoiTtNew();
+    yoiProgress();
+  });
+  yoiProgress();
 
   function openGame(id) {
     $('game-menu').classList.add('hidden');
