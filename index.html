@@ -282,6 +282,7 @@
       .yoi-test { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 14px; }
       .yoi-test h4 { margin: 0 0 4px; font-size: 15.5px; }
       .yoi-done { color: var(--green); font-weight: 800; }
+      .yoi-video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; transform: scaleX(-1); }
       .oji-grid.g9 { grid-template-columns: repeat(3, 1fr); }
       .oji-grid.g16 { grid-template-columns: repeat(4, 1fr); }
       .oji-grid.g25 { grid-template-columns: repeat(5, 1fr); }
@@ -1433,7 +1434,7 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="yoi">
           <h3>🍺 酔い度チェッカー</h3>
-          <p class="desc">4つのミニテストで「今の酔いっぷり」をいろんな角度からチェックして、酔い度（％）を出します。①反応速度：緑になったら即タップ。②ふーっとブレス：マイクに3秒以上ふーっと息を吹き続ける（マイクが使えない時は長押しボタンで代わり）。③早口言葉：声に出して3回続けて言って、正直に自己申告。④まっすぐタップ：動くボールを真ん中のゾーンで止める。全部やると結果が出ます。あくまでゲームの目安なので、帰りの判断は自分の体調で。</p>
+          <p class="desc">5つのミニテストで「今の酔いっぷり」をいろんな角度からチェックして、酔い度（％）を出します。①反応速度：緑になったら即タップ。②ふーっとブレス：マイクに3秒以上ふーっと息を吹き続ける（マイクが使えない時は長押しボタンで代わり）。③早口言葉：声に出して3回続けて言って、正直に自己申告。④まっすぐタップ：動くボールを真ん中のゾーンで止める。⑤真面目な顔：インカメラ（反転プレビュー）で5秒動画を撮って、真面目な顔をキープできるかチェック。酔ってる人は真面目な顔ができない説、検証です。全部やると結果が出ます。あくまでゲームの目安なので、帰りの判断は自分の体調で。</p>
           <div id="yoi-progress" style="font-weight:700;margin-top:4px"></div>
           <div class="yoi-test">
             <h4>⚡ ① 反応速度 <span id="yoi-react-done"></span></h4>
@@ -1454,7 +1455,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="btn sub block" id="btn-yoi-tt-new" style="margin-top:10px">🎲 別の早口言葉にする</button>
             <div class="field" style="margin-top:10px"><label>声に出して3回続けて言えた？（正直に）</label>
               <div class="seg" id="yoi-tt-seg">
-                <button data-yoi-tt="0">完璧！</button><button data-yoi-tt="12">1回噛んだ</button><button data-yoi-tt="25">ボロボロ…</button>
+                <button data-yoi-tt="0">完璧！</button><button data-yoi-tt="10">1回噛んだ</button><button data-yoi-tt="20">ボロボロ…</button>
               </div>
             </div>
           </div>
@@ -1463,6 +1464,18 @@ https://ksbshiba.github.io/bakunomi/
             <div class="yoi-track"><div class="yoi-zone"></div><div class="yoi-dot" id="yoi-dot"></div></div>
             <button class="btn block" id="btn-yoi-aim" style="margin-top:10px">▶ ボールを動かす</button>
             <div id="yoi-aim-status" style="margin-top:8px;font-weight:700"></div>
+          </div>
+          <div class="yoi-test">
+            <h4>😐 ⑤ 真面目な顔チャレンジ <span id="yoi-face-done"></span></h4>
+            <button class="btn block" id="btn-yoi-face">🎥 インカメラで5秒撮る（真面目な顔で！）</button>
+            <input type="file" id="yoi-face-input" accept="video/*" capture="user" class="hidden">
+            <video id="yoi-face-video" class="yoi-video hidden" playsinline></video>
+            <div id="yoi-face-status" style="margin-top:8px;font-weight:700"></div>
+            <div class="field hidden" id="yoi-face-seg-wrap" style="margin-top:10px"><label>動画を見返して、真面目な顔キープできた？（正直に）</label>
+              <div class="seg" id="yoi-face-seg">
+                <button data-yoi-face="0">真顔キープ！</button><button data-yoi-face="10">ちょっとニヤけた</button><button data-yoi-face="20">爆笑した…</button>
+              </div>
+            </div>
           </div>
           <div class="yoi-test">
             <button class="btn block" id="btn-yoi-result">🍺 酔い度を見る！</button>
@@ -7980,7 +7993,7 @@ https://ksbshiba.github.io/bakunomi/
 
   /* ---- 酔い度チェッカー: 4つのミニテストは端末ローカル、結果だけ共有 ---- */
   var YOI_TT = ['生麦 生米 生卵', '東京特許許可局', 'バス ガス 爆発', '赤巻紙 青巻紙 黄巻紙', '隣の客は よく柿食う客だ', 'カエルぴょこぴょこ 三ぴょこぴょこ', '李も桃も 桃のうち', '肩が凝ったら 肩たたき機', '生なまず 生なまこ 生なまご', '魔術師 修行中'];
-  var yoiScore = { react: null, blow: null, tt: null, aim: null };
+  var yoiScore = { react: null, blow: null, tt: null, aim: null, face: null };
   var yoiFinal = null;
   function yoiStage(pct) {
     if (pct <= 10) return { e: '😐', label: 'まだ素面', comment: 'ぜんぜん大丈夫。まだまだこれから！' };
@@ -7991,14 +8004,15 @@ https://ksbshiba.github.io/bakunomi/
   }
   function yoiProgress() {
     if (!$('yoi-progress')) return;
-    var names = { react: '反応', blow: 'ブレス', tt: '早口', aim: 'タップ' };
+    var names = { react: '反応', blow: 'ブレス', tt: '早口', aim: 'タップ', face: '真顔' };
     var done = 0, parts = [];
     Object.keys(names).forEach(function (k) { var d = yoiScore[k] !== null; if (d) done++; parts.push(names[k] + (d ? ' ✅' : ' ・未')); });
-    $('yoi-progress').textContent = '進み具合：' + parts.join('　') + '（' + done + '/4）';
+    $('yoi-progress').textContent = '進み具合：' + parts.join('　') + '（' + done + '/5）';
     $('yoi-react-done').innerHTML = yoiScore.react !== null ? '<span class="yoi-done">✅ 済</span>' : '';
     $('yoi-blow-done').innerHTML = yoiScore.blow !== null ? '<span class="yoi-done">✅ 済</span>' : '';
     $('yoi-tt-done').innerHTML = yoiScore.tt !== null ? '<span class="yoi-done">✅ 済</span>' : '';
     $('yoi-aim-done').innerHTML = yoiScore.aim !== null ? '<span class="yoi-done">✅ 済</span>' : '';
+    $('yoi-face-done').innerHTML = yoiScore.face !== null ? '<span class="yoi-done">✅ 済</span>' : '';
   }
   function renderYoiResults() {
     var box = $('yoi-results');
@@ -8028,14 +8042,14 @@ https://ksbshiba.github.io/bakunomi/
     var box = $('yoi-react-box');
     if (yoiReact.st === 'wait') {
       clearTimeout(yoiReact.timer); yoiReact.st = 'idle';
-      yoiScore.react = 20;
+      yoiScore.react = 16;
       box.className = 'yoi-box'; box.textContent = '早すぎ！フライング';
-      $('yoi-react-status').textContent = 'フライング…酔い度ポイント +20';
+      $('yoi-react-status').textContent = 'フライング…酔い度ポイント +16';
       yoiProgress();
     } else if (yoiReact.st === 'go') {
       var ms = Math.round(performance.now() - yoiReact.t0);
       yoiReact.st = 'idle';
-      var pts = ms <= 250 ? 0 : ms <= 300 ? 5 : ms <= 350 ? 10 : ms <= 450 ? 17 : 25;
+      var pts = ms <= 250 ? 0 : ms <= 300 ? 4 : ms <= 350 ? 8 : ms <= 450 ? 14 : 20;
       yoiScore.react = pts;
       box.className = 'yoi-box'; box.textContent = ms + ' ms';
       $('yoi-react-status').textContent = '反応速度 ' + ms + 'ms（酔い度ポイント +' + pts + '）';
@@ -8046,7 +8060,7 @@ https://ksbshiba.github.io/bakunomi/
 
   var yoiBlow = { running: false, stream: null, ctx: null, raf: 0 };
   function yoiBlowFinish(secs, via) {
-    var pts = secs >= 3 ? 0 : secs >= 2.2 ? 8 : secs >= 1.4 ? 16 : 25;
+    var pts = secs >= 3 ? 0 : secs >= 2.2 ? 6 : secs >= 1.4 ? 13 : 20;
     yoiScore.blow = pts;
     $('yoi-blow-status').textContent = 'ふーっと ' + secs.toFixed(1) + '秒 続いた！（' + via + '・酔い度ポイント +' + pts + '）';
     $('btn-yoi-blow').textContent = '🌬️ もう一回 ふーっと する';
@@ -8146,7 +8160,7 @@ https://ksbshiba.github.io/bakunomi/
     } else {
       yoiAim.running = false; cancelAnimationFrame(yoiAim.raf);
       var dist = Math.abs(yoiAim.pos - 50);
-      var pts = dist <= 3 ? 0 : dist <= 8 ? 8 : dist <= 15 ? 16 : 25;
+      var pts = dist <= 3 ? 0 : dist <= 8 ? 6 : dist <= 15 ? 13 : 20;
       yoiScore.aim = pts;
       btn.textContent = '▶ もう一回動かす';
       $('yoi-aim-status').textContent = '真ん中から ' + dist.toFixed(0) + '％ ズレ（酔い度ポイント +' + pts + '）';
@@ -8154,13 +8168,82 @@ https://ksbshiba.github.io/bakunomi/
     }
   });
 
+  var yoiFace = { stream: null, rec: null, chunks: [], url: null, recording: false };
+  function yoiFaceShowSeg() {
+    $('yoi-face-status').textContent = '撮れた！再生してチェック：真面目な顔、キープできた？下で正直に申告してね';
+    $('yoi-face-seg-wrap').classList.remove('hidden');
+  }
+  function yoiFaceStopStream() {
+    if (yoiFace.stream) { yoiFace.stream.getTracks().forEach(function (t) { t.stop(); }); yoiFace.stream = null; }
+  }
+  $('btn-yoi-face').addEventListener('click', function () {
+    if (yoiFace.recording) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { $('yoi-face-input').click(); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then(function (stream) {
+      yoiFace.stream = stream;
+      var vid = $('yoi-face-video');
+      vid.classList.remove('hidden');
+      vid.removeAttribute('src'); vid.controls = false;
+      vid.srcObject = stream; vid.muted = true;
+      vid.play();
+      $('yoi-face-status').textContent = '真面目な顔の準備はいい？ 3秒後に撮影スタート！';
+      setTimeout(function () {
+        if (!yoiFace.stream) return;
+        yoiFace.chunks = [];
+        try { yoiFace.rec = new MediaRecorder(yoiFace.stream); } catch (e) { yoiFaceStopStream(); $('yoi-face-input').click(); return; }
+        yoiFace.rec.ondataavailable = function (e) { if (e.data && e.data.size) yoiFace.chunks.push(e.data); };
+        yoiFace.rec.onstop = function () {
+          yoiFace.recording = false;
+          yoiFaceStopStream();
+          var vid2 = $('yoi-face-video');
+          vid2.srcObject = null;
+          if (yoiFace.url) URL.revokeObjectURL(yoiFace.url);
+          var blob = new Blob(yoiFace.chunks, { type: yoiFace.chunks[0] ? yoiFace.chunks[0].type : 'video/mp4' });
+          yoiFace.url = URL.createObjectURL(blob);
+          vid2.src = yoiFace.url; vid2.muted = false; vid2.controls = true;
+          vid2.play();
+          yoiFaceShowSeg();
+        };
+        yoiFace.recording = true;
+        yoiFace.rec.start();
+        var left = 5;
+        $('yoi-face-status').textContent = '🔴 撮影中… 真面目な顔キープ！ あと ' + left + '秒';
+        var iv = setInterval(function () {
+          left--;
+          if (left > 0) { $('yoi-face-status').textContent = '🔴 撮影中… 真面目な顔キープ！ あと ' + left + '秒'; }
+          else { clearInterval(iv); if (yoiFace.rec && yoiFace.rec.state !== 'inactive') yoiFace.rec.stop(); }
+        }, 1000);
+      }, 3000);
+    }).catch(function () { $('yoi-face-input').click(); });
+  });
+  $('yoi-face-input').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var vid = $('yoi-face-video');
+    vid.classList.remove('hidden');
+    vid.srcObject = null;
+    if (yoiFace.url) URL.revokeObjectURL(yoiFace.url);
+    yoiFace.url = URL.createObjectURL(f);
+    vid.src = yoiFace.url; vid.muted = false; vid.controls = true;
+    vid.play();
+    yoiFaceShowSeg();
+  });
+  document.querySelectorAll('#yoi-face-seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#yoi-face-seg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      yoiScore.face = Number(b.getAttribute('data-yoi-face'));
+      yoiProgress();
+    });
+  });
+
   $('btn-yoi-result').addEventListener('click', function () {
-    var keys = ['react', 'blow', 'tt', 'aim'];
+    var keys = ['react', 'blow', 'tt', 'aim', 'face'];
     if (keys.some(function (k) { return yoiScore[k] === null; })) {
       $('yoi-result').innerHTML = '<div style="font-weight:800">まだ全部終わってないよ。上の進み具合で残りをチェック！</div>';
       return;
     }
-    var pct = yoiScore.react + yoiScore.blow + yoiScore.tt + yoiScore.aim;
+    var pct = yoiScore.react + yoiScore.blow + yoiScore.tt + yoiScore.aim + yoiScore.face;
     var st = yoiStage(pct);
     yoiFinal = { score: pct, label: st.label };
     $('yoi-result').innerHTML = '<div style="font-size:56px">' + st.e + '</div><div style="font-size:34px;font-weight:900">酔い度 ' + pct + '％</div><div style="font-size:19px;font-weight:800;margin-top:2px">' + st.label + '</div><div style="margin-top:6px">' + st.comment + '</div>';
@@ -8174,7 +8257,7 @@ https://ksbshiba.github.io/bakunomi/
     toast('📣 結果を共有しました');
   });
   $('btn-yoi-reset').addEventListener('click', function () {
-    yoiScore = { react: null, blow: null, tt: null, aim: null };
+    yoiScore = { react: null, blow: null, tt: null, aim: null, face: null };
     yoiFinal = null;
     $('yoi-result').innerHTML = '';
     $('btn-yoi-share').classList.add('hidden');
@@ -8183,6 +8266,11 @@ https://ksbshiba.github.io/bakunomi/
     $('yoi-react-status').textContent = ''; $('yoi-blow-status').textContent = ''; $('yoi-aim-status').textContent = '';
     $('yoi-blow-fill').style.width = '0%';
     $('btn-yoi-blow').textContent = '🎤 マイクで ふーっと する';
+    $('yoi-face-status').textContent = '';
+    $('yoi-face-seg-wrap').classList.add('hidden');
+    var fvid = $('yoi-face-video');
+    fvid.classList.add('hidden'); fvid.removeAttribute('src'); fvid.srcObject = null;
+    document.querySelectorAll('#yoi-face-seg button').forEach(function (x) { x.classList.remove('on'); });
     document.querySelectorAll('#yoi-tt-seg button').forEach(function (x) { x.classList.remove('on'); });
     yoiTtNew();
     yoiProgress();
