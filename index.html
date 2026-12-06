@@ -690,6 +690,7 @@
           <li>幹事テンプレ：集合時刻・店・会費メモを1枚の案内文に（試作版が使えます：下のフォームで保存・コピー）</li>
           <li>リピート幹事向け：よく行くメンバーと店の呼び出し（試作版が使えます：下の「リピート呼び出し」で前回の店・メンバーから呼び出し文を作成）</li>
           <li>月次サマリー：直近の飲み会があった月の回数・合計杯数・乾杯回数を、みんなに送れる1枚文に（試作版が使えます：下の「今月の飲み会サマリー」で作成）</li>
+          <li>写真の保存（直近3回分）：飲み会で共有した写真が、直近3回分の飲み会までこの端末に残り、履歴から見返せます（トライアル中・正式版で有効。無料のままだと写真は当日の宴だけです）</li>
           <li>割り勘・精算メモ：合計金額と人数から1人あたりを切り上げ計算し、集金額と端数まで入れた精算文に（試作版が使えます：下の「割り勘・精算メモ」で作成）</li>
           <li>出欠確認：飲み会名・日時・回答締切から、出欠確認文と締切前のリマインド文の2本をまとめて作成（試作版が使えます：下の「出欠確認」で作成）</li>
           <li>出欠集計メモ：参加・未定・不参加・未返信の人数から、集計文とお店への予約人数の目安をまとめて作成（試作版が使えます：下の「出欠集計メモ」で作成）</li>
@@ -1954,43 +1955,6 @@ https://ksbshiba.github.io/bakunomi/
         </div>
       </div>
 
-      <div class="info-overlay hidden" id="install-overlay">
-        <div class="info-sheet">
-          <div class="info-title">📲 ホーム画面に追加しとこ</div>
-          <div class="info-body">
-            <p style="margin:0 0 10px">このまま閉じると、次に開くのが大変になります。ホーム画面にアイコンを置いておくと、タップ1つで宴に戻れます。</p>
-            <div id="install-inapp" class="hidden">
-              <p style="margin:0 0 6px"><b>⚠️ このブラウザでは追加できません</b></p>
-              <p style="margin:0">LINEなどのアプリ内ブラウザでは、ホーム画面追加もカメラも使えません。下のボタンでURLをコピーして、<b>Safari</b>に貼って開き直してください（ルームはそのまま引き継がれます）。</p>
-              <button class="btn block" id="btn-install-copy" style="margin-top:10px">🔗 URLをコピーする</button>
-            </div>
-            <div id="install-ios" class="hidden">
-              <p style="margin:0 0 6px"><b>iPhone（Safari）の場合</b></p>
-              <p style="margin:0">① この画面のまま、画面いちばん下の「共有」ボタン（□↑）をタップ<br />②「ホーム画面に追加」を選ぶ<br />③ 右上の「追加」をタップ</p>
-            </div>
-            <div id="install-android" class="hidden">
-              <p style="margin:0 0 6px"><b>Android（Chrome）の場合</b></p>
-              <p style="margin:0">下のボタンか、メニュー（︙）の「アプリをインストール」／「ホーム画面に追加」から追加できます。</p>
-            </div>
-            <div id="install-other" class="hidden">
-              <p style="margin:0">ブラウザのメニューから「ホーム画面に追加」を選んでください。</p>
-            </div>
-            <div id="install-roomcode" class="hidden" style="margin-top:12px">戻るときのルームコード：<b id="install-code" style="font-size:18px;letter-spacing:2px"></b></div>
-          </div>
-          <button class="btn block hidden" id="btn-install-do" style="margin-top:14px">📲 ホーム画面に追加する</button>
-          <button class="btn block" id="btn-install-done" style="margin-top:14px">追加できた！</button>
-          <button class="btn sub block" id="btn-install-later" style="margin-top:8px">あとで</button>
-          <div id="install-arrow" class="install-arrow hidden">⬇️</div>
-        </div>
-      </div>
-
-      <div class="info-overlay hidden" id="info-overlay">
-        <div class="info-sheet">
-          <div class="info-title" id="info-title">説明</div>
-          <div class="info-body" id="info-body"></div>
-          <button class="btn block" id="btn-info-close" style="margin-top:14px">閉じる</button>
-        </div>
-      </div>
 
       <div id="light-stage" class="light-stage hidden">
         <div class="light-controls">
@@ -2033,6 +1997,55 @@ https://ksbshiba.github.io/bakunomi/
         <div class="history-root"></div>
       </div>
     </main>
+
+      <div class="info-overlay hidden" id="photo-save-overlay">
+        <div class="info-sheet">
+          <div class="info-title">📷 写真を投稿します</div>
+          <img id="photo-save-preview" alt="投稿する写真" style="width:100%;border-radius:12px;margin-top:6px" />
+          <div class="info-body"><p style="margin:10px 0 0">自分の端末にも保存しますか？保存する場合は、共有用より大きめの画質でダウンロードします（iPhoneではダウンロード後に写真へ保存できます）。</p></div>
+          <button class="btn block" id="btn-photo-both" style="margin-top:14px">💾 端末にも保存して共有</button>
+          <button class="btn block" id="btn-photo-share" style="margin-top:8px">共有だけ</button>
+          <button class="btn sub block" id="btn-photo-cancel" style="margin-top:8px">やめる</button>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="install-overlay">
+        <div class="info-sheet">
+          <div class="info-title">📲 ホーム画面に追加しとこ</div>
+          <div class="info-body">
+            <p style="margin:0 0 10px">このまま閉じると、次に開くのが大変になります。ホーム画面にアイコンを置いておくと、タップ1つで宴に戻れます。</p>
+            <div id="install-inapp" class="hidden">
+              <p style="margin:0 0 6px"><b>⚠️ このブラウザでは追加できません</b></p>
+              <p style="margin:0">LINEなどのアプリ内ブラウザでは、ホーム画面追加もカメラも使えません。下のボタンでURLをコピーして、<b>Safari</b>に貼って開き直してください（ルームはそのまま引き継がれます）。</p>
+              <button class="btn block" id="btn-install-copy" style="margin-top:10px">🔗 URLをコピーする</button>
+            </div>
+            <div id="install-ios" class="hidden">
+              <p style="margin:0 0 6px"><b>iPhone（Safari）の場合</b></p>
+              <p style="margin:0">① この画面のまま、画面いちばん下の「共有」ボタン（□↑）をタップ<br />②「ホーム画面に追加」を選ぶ<br />③ 右上の「追加」をタップ</p>
+            </div>
+            <div id="install-android" class="hidden">
+              <p style="margin:0 0 6px"><b>Android（Chrome）の場合</b></p>
+              <p style="margin:0">下のボタンか、メニュー（︙）の「アプリをインストール」／「ホーム画面に追加」から追加できます。</p>
+            </div>
+            <div id="install-other" class="hidden">
+              <p style="margin:0">ブラウザのメニューから「ホーム画面に追加」を選んでください。</p>
+            </div>
+            <div id="install-roomcode" class="hidden" style="margin-top:12px">戻るときのルームコード：<b id="install-code" style="font-size:18px;letter-spacing:2px"></b></div>
+          </div>
+          <button class="btn block hidden" id="btn-install-do" style="margin-top:14px">📲 ホーム画面に追加する</button>
+          <button class="btn block" id="btn-install-done" style="margin-top:14px">追加できた！</button>
+          <button class="btn sub block" id="btn-install-later" style="margin-top:8px">あとで</button>
+          <div id="install-arrow" class="install-arrow hidden">⬇️</div>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="info-overlay">
+        <div class="info-sheet">
+          <div class="info-title" id="info-title">説明</div>
+          <div class="info-body" id="info-body"></div>
+          <button class="btn block" id="btn-info-close" style="margin-top:14px">閉じる</button>
+        </div>
+      </div>
 
     <!-- ============ SHARE MODAL ============ -->
     <div class="modal-bg hidden" id="share-modal">
@@ -3830,6 +3843,15 @@ https://ksbshiba.github.io/bakunomi/
     if (goal.type === 'each') return ids.length > 0 && ids.every(function (id) { return drinkCount(id) >= goal.target; });
     return false;
   }
+  /* Premium entitlement for photo retention: the free trial (this page
+     session) or the premium flag reserved for when billing goes live. */
+  function premiumActive() {
+    try {
+      if (sessionStorage.getItem('bakunomi_trial_active_v1') === '1') return true;
+      if (localStorage.getItem('bakunomi_premium_v1') === '1') return true;
+    } catch (e) {}
+    return false;
+  }
   function buildRecord() {
     var ids = memberIdsSorted();
     var members = ids.map(function (id) {
@@ -3850,11 +3872,19 @@ https://ksbshiba.github.io/bakunomi/
       type: state.goal.type, target: state.goal.target, done: !!state.goal.done,
       achieved: goalAchievedOf(state.goal, ids)
     } : null;
+    /* Premium: keep this session's shared photos in the on-device history
+       (retention limited to the newest 3 sessions in saveHistory). */
+    var photos = null;
+    if (premiumActive() && state.photos && state.photos.length) {
+      photos = state.photos.slice(-10).map(function (p) {
+        return { by: memberName(p.by), data: p.data, ts: p.ts || 0, goods: p.goods ? Object.keys(p.goods).length : 0 };
+      });
+    }
     return {
       id: currentHistId, room: room, phase: state.phase || 1, marks: (state.phaseMarks || []).slice(-20), startedAt: sessionStartedAt, updatedAt: Date.now(),
       shop: state.menu ? (state.menu.name || '') : '',
       menuUrl: state.menu ? state.menu.url : '',
-      kanpai: state.kanpai, goal: goal, members: members,
+      kanpai: state.kanpai, goal: goal, members: members, photos: photos,
       niceFeed: state.nice.slice(-100).map(function (n) {
         return { from: memberName(n.from), to: memberName(n.to), tag: n.tag, ts: n.ts };
       })
@@ -3870,6 +3900,14 @@ https://ksbshiba.github.io/bakunomi/
     if (idx >= 0) { if (arr[idx].endedAt && !ended) rec.endedAt = arr[idx].endedAt; arr[idx] = rec; }
     else arr.unshift(rec);
     arr.sort(function (a, b) { return (b.startedAt || 0) - (a.startedAt || 0); });
+    /* Photo retention (premium): only the newest 3 sessions keep photos. */
+    var photoSessions = 0;
+    arr.forEach(function (r) {
+      if (r.photos && r.photos.length) {
+        photoSessions++;
+        if (photoSessions > 3) r.photos = null;
+      }
+    });
     if (arr.length > 60) arr = arr.slice(0, 60);
     if (!persistSessions(arr)) {
       /* storage full: keep only the newest half and retry once */
@@ -4032,6 +4070,12 @@ https://ksbshiba.github.io/bakunomi/
         body += '<div class="mini-head">🍶 部ごとの記録</div><div class="hist-drinks">' + segLines.map(esc).join('<br>') + '</div>';
       }
       if (s.menuUrl) body += '<div class="mini-head">📖 お店メニュー</div><div class="hist-drinks">' + esc(s.menuUrl) + '</div>';
+      if (s.photos && s.photos.length) {
+        body += '<div class="mini-head">📸 この飲み会の写真（プレミアム保存）</div><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+          s.photos.map(function (p) {
+            return '<img src="' + p.data + '" alt="' + esc(p.by || '') + 'さんの写真" loading="lazy" style="width:31%;border-radius:10px;object-fit:cover;aspect-ratio:1" />';
+          }).join('') + '</div>';
+      }
       body += '<button class="btn block" data-report="' + esc(s.id) + '" style="margin-top:16px">📸 レポート画像を作る（幹事プラン試作）</button>' +
         '<p class="desc">杯数ランキング・合計・乾杯回数を1枚の画像（PNG）にして、この端末にダウンロードします。画像は端末内で生成され、外部に送信されません。</p>';
       body += '<button class="btn danger-ghost block" data-hist-del="' + esc(s.id) + '" style="margin-top:16px">この飲み会の履歴を削除</button>';
@@ -8701,6 +8745,39 @@ https://ksbshiba.github.io/bakunomi/
     });
   })();
   $('btn-chat-photo').addEventListener('click', function () { $('chat-photo-input').click(); });
+  /* After picking a photo, the poster chooses: share only, or also save a
+     larger copy to their own device (user request 2026-12-06). */
+  var pendingPhoto = null;
+  function downloadDataUrl(data, name) {
+    try {
+      var parts = data.split(',');
+      var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      var bin = atob(parts[1]);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {}
+  }
+  function closePhotoSave() { $('photo-save-overlay').classList.add('hidden'); pendingPhoto = null; }
+  $('btn-photo-both').addEventListener('click', function () {
+    if (!pendingPhoto) return;
+    downloadDataUrl(pendingPhoto.saveData, pendingPhoto.name);
+    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, ts: Date.now() });
+    toast('📷 端末に保存して投稿しました');
+    closePhotoSave();
+  });
+  $('btn-photo-share').addEventListener('click', function () {
+    if (!pendingPhoto) return;
+    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, ts: Date.now() });
+    toast('📷 写真を投稿しました');
+    closePhotoSave();
+  });
+  $('btn-photo-cancel').addEventListener('click', closePhotoSave);
   $('chat-photo-input').addEventListener('change', function () {
     var file = this.files && this.files[0];
     this.value = '';
@@ -8709,15 +8786,22 @@ https://ksbshiba.github.io/bakunomi/
     var img = new Image();
     img.onload = function () {
       URL.revokeObjectURL(url);
-      var max = 512;
-      var scale = Math.min(1, max / Math.max(img.width, img.height));
-      var cv = document.createElement('canvas');
-      cv.width = Math.round(img.width * scale);
-      cv.height = Math.round(img.height * scale);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      var data = cv.toDataURL('image/jpeg', 0.68);
-      publish({ t: 'photo', by: me.id, id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999), data: data, ts: Date.now() });
-      toast('📷 写真を投稿しました');
+      function scaled(max, q) {
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        return cv.toDataURL('image/jpeg', q);
+      }
+      pendingPhoto = {
+        id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999),
+        shareData: scaled(512, 0.68),
+        saveData: scaled(1600, 0.85),
+        name: 'bakunomi-' + new Date().toISOString().slice(0, 10) + '-' + Date.now().toString(36) + '.jpg'
+      };
+      $('photo-save-preview').src = pendingPhoto.shareData;
+      $('photo-save-overlay').classList.remove('hidden');
     };
     img.onerror = function () { URL.revokeObjectURL(url); toast('写真を読み込めませんでした'); };
     img.src = url;
