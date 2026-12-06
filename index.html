@@ -636,6 +636,13 @@
         <p>幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
       </div>
 
+      <div class="card hidden" id="resume-card" style="border:2px solid #ffd166">
+        <h2>🍶 さっきの宴に戻る</h2>
+        <div style="font-size:14px;line-height:1.6">ルーム <b id="resume-code" style="letter-spacing:2px"></b> に参加中でした。閉じてしまっても、そのまま戻れます（同じ人として数えるので2人にはなりません）。</div>
+        <button class="btn block" id="btn-resume" style="margin-top:10px">この宴に戻る</button>
+        <button class="btn sub block" id="btn-resume-clear" style="margin-top:8px">戻らない（記録を消す）</button>
+      </div>
+
       <div class="card">
         <h2>🍻 宴を始める（幹事）</h2>
         <p class="desc">ルームコードと参加用QRコードが発行されます。みんなに読み取ってもらうだけ。</p>
@@ -2346,6 +2353,15 @@ https://ksbshiba.github.io/bakunomi/
         var isNew = !state.members[m.id];
         state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, gender: (m.gender === 'm' || m.gender === 'f') ? m.gender : '', joinedAt: m.joinedAt || Date.now(), lastSeen: Date.now() };
         if (!state.drinks[m.id]) state.drinks[m.id] = [];
+        /* the same person rejoining under a new id (old sessions, cleared
+           storage, another browser) leaves an offline same-name ghost:
+           fold it in, drinks included, so nobody is counted twice */
+        Object.keys(state.members).forEach(function (oid) {
+          if (oid !== m.id && state.members[oid].name === state.members[m.id].name && !isOnline(state.members[oid])) {
+            if (state.drinks[oid] && state.drinks[oid].length) { state.drinks[m.id] = state.drinks[oid].concat(state.drinks[m.id]); delete state.drinks[oid]; }
+            delete state.members[oid];
+          }
+        });
         if (remote && isNew && m.id !== me.id) toast('👋 ' + state.members[m.id].name + ' さんが参加しました');
         state.seq++;
         break;
@@ -2395,6 +2411,7 @@ https://ksbshiba.github.io/bakunomi/
       case 'tonight': {
         if (ev.action === 'close' && !state.closed) {
           state.closed = true;
+          clearSession();
           saveHistory(true);
           renderSavedHistory();
           toast('🌙 お開きにしました。おつかれさま！');
@@ -7463,6 +7480,15 @@ https://ksbshiba.github.io/bakunomi/
     });
     render();
   })();
+  /* ================= session persistence (resume / no duplicates) =================
+     The device remembers the last room + this member's id for 12h:
+     reopening the app offers a one-tap return, and rejoining reuses the
+     same member id instead of spawning a second copy of the person. */
+  var SESSION_KEY = 'bakunomi_session_v1';
+  function saveSession() { try { if (me && room) localStorage.setItem(SESSION_KEY, JSON.stringify({ memberId: me.id, room: room, ts: Date.now() })); } catch (e) {} }
+  function loadSession() { try { var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); if (s && s.memberId && s.room && (Date.now() - (s.ts || 0) < 12 * 3600 * 1000)) return s; } catch (e) {} return null; }
+  function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
   var pendingRoom = null;
   function goProfile(code, host) {
     pendingRoom = code; isHost = !!host;
@@ -7500,9 +7526,11 @@ https://ksbshiba.github.io/bakunomi/
     var alcBtn = $('alc-seg').querySelector('button.on');
     var gBtn = $('gender-seg').querySelector('button.on');
     var gender = gBtn ? gBtn.getAttribute('data-gender') : '';
-    me = { id: uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', gender: gender, joinedAt: Date.now() };
+    var savedSess = loadSession();
+    me = { id: (savedSess && savedSess.room === pendingRoom) ? savedSess.memberId : uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', gender: gender, joinedAt: Date.now() };
     try { localStorage.setItem('bakunomi_profile_v1', JSON.stringify({ name: me.name, alc: me.alc, gender: me.gender })); } catch (e) {}
     room = pendingRoom;
+    saveSession();
     state = freshState();
     /* register myself locally right away: my card must appear even before
        (or without) a broker connection; the join event still goes out on connect */
@@ -7529,6 +7557,8 @@ https://ksbshiba.github.io/bakunomi/
 
   $('btn-leave').addEventListener('click', function () {
     saveHistory(true);
+    clearSession();
+    var rc = $('resume-card'); if (rc) rc.classList.add('hidden');
     currentHistId = null; sessionStartedAt = null;
     if (client && connected) { try { client.publish(topic(), JSON.stringify({ t: 'leave', from: me.id })); } catch (e) {} }
     if (client) { try { client.end(true); } catch (e) {} client = null; }
@@ -8972,6 +9002,23 @@ https://ksbshiba.github.io/bakunomi/
         });
       }
     } catch (e) {}
+  })();
+
+  /* ================= resume last room ================= */
+  (function () {
+    var s = loadSession();
+    var card = $('resume-card');
+    if (!s || !card) return;
+    $('resume-code').textContent = s.room;
+    card.classList.remove('hidden');
+    $('btn-resume').addEventListener('click', function () {
+      goProfile(s.room, false);
+      if (($('my-name').value || '').trim()) $('btn-enter').click();
+    });
+    $('btn-resume-clear').addEventListener('click', function () {
+      clearSession();
+      card.classList.add('hidden');
+    });
   })();
 
   /* ================= install guide (add to home screen) =================
