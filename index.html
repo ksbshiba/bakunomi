@@ -1299,11 +1299,8 @@ https://ksbshiba.github.io/bakunomi/
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
             <button class="game-tile" data-open-game="mission"><span class="gt-ic">🎴</span><span class="gt-name">全員ミッション</span></button>
-            <button class="game-tile" data-open-game="cards"><span class="gt-ic">🃏</span><span class="gt-name">飲み会カード</span></button>
+            <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
-            <button class="game-tile" data-open-game="kokon"><span class="gt-ic">🗣️</span><span class="gt-name">古今東西</span></button>
-            <button class="game-tile" data-open-game="yubisuma"><span class="gt-ic">👆</span><span class="gt-name">指スマ</span></button>
-            <button class="game-tile" data-open-game="wani"><span class="gt-ic">🐊</span><span class="gt-name">ワニワニ</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
@@ -1370,6 +1367,21 @@ https://ksbshiba.github.io/bakunomi/
           <p class="desc">引いたミッションを全員でクリアしよう。ノンアルでも参加できる内容です。</p>
           <div class="mission-box" id="mission-box">まだ引いていません</div>
           <button class="btn block" id="btn-mission" style="margin-top:12px">ミッションを引く</button>
+        </div>
+        <div class="game-card" data-game="pack">
+          <h3>🎁 ミニゲーパック</h3>
+          <p class="desc">軽いゲーム4つをひとまとめにしたパックです。「ランダムで開ける」で1つが全員に選ばれます。直接選んで開くこともできます。ゲームに勝ったら「🏆 勝った！」を押して、ごほうびの持ち物カードを引きましょう（目標タブで使えます）。ワニワニで逃げ切ったときも、自動でブーストカードがもらえます。</p>
+          <button class="btn block" id="btn-pack-open">🎁 ランダムで開ける</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn sub" data-open-game="cards">🃏 飲み会カード</button>
+            <button class="btn sub" data-open-game="wani">🐊 ワニワニ</button>
+            <button class="btn sub" data-open-game="kokon">🗣️ 古今東西</button>
+            <button class="btn sub" data-open-game="yubisuma">👆 指スマ</button>
+          </div>
+          <div style="margin-top:14px">
+            <button class="btn block" id="btn-pack-win">🏆 勝った！ごほうびカードを引く</button>
+            <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">リアルでやるゲーム（古今東西・指スマなど）は、勝った本人が押してください。休憩カードかブーストカードがランダムで1枚もらえます。</div>
+          </div>
         </div>
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
@@ -2673,6 +2685,18 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'packopen': {
+        playPackFx(ev.game, ev.by === (me && me.id));
+        state.seq++;
+        break;
+      }
+      case 'packwin': {
+        grantCard(ev.by, ev.kind === 'boost' ? 'boost' : 'rest', 'ミニゲーパックで勝利');
+        if (remote) toast('🏆 ' + memberName(ev.by) + ' さんがミニゲーパックで勝ってカードを引いた！');
+        scheduleSave();
+        state.seq++;
+        break;
+      }
       case 'kokon': {
         var kb = $('kokon-box'); if (kb) kb.textContent = ev.text;
         if (remote) toast('🗣️ 古今東西のお題が出ました');
@@ -2704,6 +2728,8 @@ https://ksbshiba.github.io/bakunomi/
         var WS = state.wani;
         if (!WS || WS.done || ev.by !== WS.challenger) break;
         WS.done = true; WS.result = 'stop';
+        grantCard(ev.by, 'boost', 'ワニワニ逃げ切り');
+        scheduleSave();
         if (remote) { sndFanfare(); toast('✨ ' + memberName(ev.by) + ' さん、' + Object.keys(WS.opened).length + '本で逃げ切り！'); }
         state.seq++;
         break;
@@ -7866,6 +7892,52 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-omakase').addEventListener('click', function () {
     var pick = OMAKASE_POOL[Math.floor(Math.random() * OMAKASE_POOL.length)];
     publish({ t: 'omakase', game: pick.id, by: me.id, ts: Date.now() });
+  });
+
+  /* Mini game pack: cards / wani / kokon / yubisuma bundled. Opening is
+     random (publisher picks, everyone plays the same slot animation);
+     winning any pack game lets the winner draw an item card. */
+  var PACK_POOL = [
+    { id: 'cards', name: '🃏 飲み会カード' },
+    { id: 'wani', name: '🐊 ワニワニ' },
+    { id: 'kokon', name: '🗣️ 古今東西' },
+    { id: 'yubisuma', name: '👆 指スマ' }
+  ];
+  function playPackFx(gameId, isMine) {
+    var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
+    if (!pick) return;
+    var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
+    if (!ov || !nm) { openGame(gameId); return; }
+    if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
+    ov.classList.remove('hidden');
+    sb.textContent = '🎁 ミニゲーパック';
+    var started = Date.now();
+    omakaseTimer = setInterval(function () {
+      var el = Date.now() - started;
+      if (el < 1400) {
+        nm.textContent = PACK_POOL[Math.floor(Math.random() * PACK_POOL.length)].name;
+        if (Math.random() < 0.5) sndDrink();
+      } else {
+        clearInterval(omakaseTimer); omakaseTimer = null;
+        nm.textContent = pick.name;
+        sb.textContent = 'がパックから出ました！';
+        sndFanfare();
+        if (navigator.vibrate) navigator.vibrate(120);
+        setTimeout(function () {
+          ov.classList.add('hidden');
+          openGame(gameId);
+          window.scrollTo(0, 0);
+        }, 1100);
+      }
+    }, 90);
+  }
+  $('btn-pack-open').addEventListener('click', function () {
+    var pick = PACK_POOL[Math.floor(Math.random() * PACK_POOL.length)];
+    publish({ t: 'packopen', game: pick.id, by: me.id, ts: Date.now() });
+  });
+  $('btn-pack-win').addEventListener('click', function () {
+    var kind = Math.random() < 0.5 ? 'rest' : 'boost';
+    publish({ t: 'packwin', by: me.id, kind: kind, ts: Date.now() });
   });
 
   /* ================= kokon-tozai (category naming game) ================= */
