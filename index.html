@@ -3885,10 +3885,12 @@ https://ksbshiba.github.io/bakunomi/
         songs: (state.karaoke[id] || []).slice()
       };
     });
-    var goal = state.goal ? {
-      type: state.goal.type, target: state.goal.target, done: !!state.goal.done,
-      achieved: goalAchievedOf(state.goal, ids)
-    } : null;
+    var goal = null;
+    if (state.goal) {
+      try { goal = JSON.parse(JSON.stringify(state.goal)); }
+      catch (e) { goal = { type: state.goal.type, target: state.goal.target, done: !!state.goal.done }; }
+      goal.achieved = goalAchievedOf(state.goal, ids);
+    }
     /* Premium: keep this session's shared photos in the on-device history
        (retention limited to the newest 3 sessions in saveHistory). */
     var photos = null;
@@ -3914,7 +3916,7 @@ https://ksbshiba.github.io/bakunomi/
     if (ended) rec.endedAt = Date.now();
     var idx = -1;
     for (var i = 0; i < arr.length; i++) { if (arr[i].id === currentHistId) { idx = i; break; } }
-    if (idx >= 0) { if (arr[idx].endedAt && !ended) rec.endedAt = arr[idx].endedAt; arr[idx] = rec; }
+    if (idx >= 0) { if (arr[idx].endedAt && !ended && currentHistId !== restoredHistId) rec.endedAt = arr[idx].endedAt; arr[idx] = rec; }
     else arr.unshift(rec);
     arr.sort(function (a, b) { return (b.startedAt || 0) - (a.startedAt || 0); });
     /* Photo retention (premium): only the newest 3 sessions keep photos. */
@@ -3940,7 +3942,45 @@ https://ksbshiba.github.io/bakunomi/
       renderSavedHistory();
     }, 700);
   }
+  /* Rebuild live state from a saved history record (party reopen). */
+  function hydrateFromRecord(rec) {
+    var myRestored = false;
+    (rec.members || []).forEach(function (rm) {
+      if (!myRestored && rm.name === me.name) {
+        myRestored = true;
+        if (rm.drinkLog && rm.drinkLog.length) state.drinks[me.id] = rm.drinkLog.slice(-200);
+        if (rm.songs && rm.songs.length) state.karaoke[me.id] = rm.songs.slice();
+        return;
+      }
+      var mid = 'm-' + uid();
+      state.members[mid] = { id: mid, name: String(rm.name || 'ゲスト').slice(0, 16), alc: !!rm.alc, gender: '', joinedAt: rec.startedAt || Date.now(), lastSeen: 0 };
+      state.drinks[mid] = (rm.drinkLog || []).slice(-200);
+      if (rm.songs && rm.songs.length) state.karaoke[mid] = rm.songs.slice();
+    });
+    state.kanpai = rec.kanpai || 0;
+    if (rec.phase) state.phase = rec.phase;
+    if (rec.marks && rec.marks.length) state.phaseMarks = rec.marks.slice();
+    if (rec.goal) { try { state.goal = JSON.parse(JSON.stringify(rec.goal)); } catch (e) {} }
+    if (rec.menuUrl) state.menu = { name: rec.shop || '', url: rec.menuUrl };
+    if (rec.photos && rec.photos.length) {
+      state.photos = rec.photos.map(function (p) {
+        var byId = me.id;
+        Object.keys(state.members).forEach(function (mid) { if (state.members[mid].name === p.by) byId = mid; });
+        return { by: byId, data: p.data, ts: p.ts || Date.now(), goods: {} };
+      });
+    }
+    state.closed = false;
+  }
   function initHistorySession() {
+    if (pendingRestore && pendingRestore.room === room) {
+      currentHistId = pendingRestore.id;
+      sessionStartedAt = pendingRestore.startedAt || Date.now();
+      restoredHistId = pendingRestore.id;
+      pendingRestore = null;
+      saveHistory(false);
+      renderSavedHistory();
+      return;
+    }
     sessionStartedAt = Date.now();
     currentHistId = null;
     var arr = loadSessions();
@@ -4052,7 +4092,7 @@ https://ksbshiba.github.io/bakunomi/
       return html;
     }
     html += buildAnalysisHtml(sessions);
-    html += sessions.map(function (s) {
+    html += sessions.map(function (s, sIdx) {
       var total = (s.members || []).reduce(function (n, m) { return n + (m.cups || 0); }, 0);
       var title = esc(s.shop || '店名なし') + '（ルーム ' + esc(s.room || '') + '）';
       var meta = '👥 ' + (s.members || []).length + '人 ／ 合計 ' + total + ' 杯 ／ 🍻 乾杯 ' + (s.kanpai || 0) + ' 回' +
@@ -4092,6 +4132,10 @@ https://ksbshiba.github.io/bakunomi/
           s.photos.map(function (p) {
             return '<img src="' + p.data + '" alt="' + esc(p.by || '') + 'さんの写真" loading="lazy" style="width:31%;border-radius:10px;object-fit:cover;aspect-ratio:1" />';
           }).join('') + '</div>';
+      }
+      if (sIdx < 3) {
+        body += '<button class="btn block" data-reopen="' + esc(s.id) + '" style="margin-top:16px">🔁 この飲み会を再開する</button>' +
+          '<p class="desc">同じルームコードで宴を再開し、メンバー・杯数・乾杯・写真を引き継ぎます（再開できるのは直近3回まで）。</p>';
       }
       body += '<button class="btn block" data-report="' + esc(s.id) + '" style="margin-top:16px">📸 レポート画像を作る（幹事プラン試作）</button>' +
         '<p class="desc">杯数ランキング・合計・乾杯回数を1枚の画像（PNG）にして、この端末にダウンロードします。画像は端末内で生成され、外部に送信されません。</p>';
@@ -4178,6 +4222,18 @@ https://ksbshiba.github.io/bakunomi/
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    var rbtn = t.closest('[data-reopen]');
+    if (rbtn) {
+      var rid = rbtn.getAttribute('data-reopen');
+      var rec = null;
+      loadSessions().forEach(function (s) { if (s.id === rid) rec = s; });
+      if (!rec) { toast('記録が見つかりませんでした'); return; }
+      pendingRestore = rec;
+      goProfile(rec.room, false);
+      if (($('my-name').value || '').trim()) $('btn-enter').click();
+      toast('🔁 前の飲み会の記録を引き継いで再開します');
+      return;
+    }
     var btn = t.closest('[data-report]');
     if (!btn) return;
     var id = btn.getAttribute('data-report');
@@ -7485,6 +7541,7 @@ https://ksbshiba.github.io/bakunomi/
      reopening the app offers a one-tap return, and rejoining reuses the
      same member id instead of spawning a second copy of the person. */
   var SESSION_KEY = 'bakunomi_session_v1';
+  var pendingRestore = null, restoredHistId = null;
   function saveSession() { try { if (me && room) localStorage.setItem(SESSION_KEY, JSON.stringify({ memberId: me.id, room: room, ts: Date.now() })); } catch (e) {} }
   function loadSession() { try { var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); if (s && s.memberId && s.room && (Date.now() - (s.ts || 0) < 12 * 3600 * 1000)) return s; } catch (e) {} return null; }
   function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
@@ -7536,8 +7593,9 @@ https://ksbshiba.github.io/bakunomi/
        (or without) a broker connection; the join event still goes out on connect */
     state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, lastSeen: Date.now() };
     state.drinks[me.id] = [];
+    if (pendingRestore && pendingRestore.room === pendingRoom) hydrateFromRecord(pendingRestore);
     state.seq = 1;
-    goalCelebrated = false; chinchiroFeed = []; rouletteFeed = [];
+    goalCelebrated = !!(state.goal && state.goal.done); chinchiroFeed = []; rouletteFeed = [];
     $('head-room').textContent = room;
     $('share-code').textContent = room;
     buildDrinkPicker();
@@ -7558,6 +7616,7 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-leave').addEventListener('click', function () {
     saveHistory(true);
     clearSession();
+    restoredHistId = null;
     var rc = $('resume-card'); if (rc) rc.classList.add('hidden');
     currentHistId = null; sessionStartedAt = null;
     if (client && connected) { try { client.publish(topic(), JSON.stringify({ t: 'leave', from: me.id })); } catch (e) {} }
