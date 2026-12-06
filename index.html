@@ -523,6 +523,7 @@
       .btn:disabled { opacity: .45; }
       .chin-match { margin-top: 12px; }
       .chin-status { font-weight: 800; margin-bottom: 6px; }
+      .chin-status.turn-now { font-size: 19px; color: var(--gold); }
       .chin-choice { border: 1px solid var(--accent); background: var(--surface-2); border-radius: 12px; padding: 10px; margin: 8px 0; box-shadow: 0 0 14px rgba(255, 46, 136, .25); }
       .dice-row.spinning span:nth-child(2) { animation-delay: .06s; }
       .dice-row.spinning span:nth-child(3) { animation-delay: .12s; }
@@ -1346,6 +1347,7 @@ https://ksbshiba.github.io/bakunomi/
             </div>
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
               <button class="btn sub" id="btn-chin-start">🏁 みんなで対戦スタート</button>
+              <button class="btn sub hidden" id="btn-chin-skip">⏭ このターンをスキップ</button>
               <button class="btn sub hidden" id="btn-chin-end">対戦をやめる</button>
             </div>
           </div>
@@ -2622,6 +2624,23 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'chinskip': {
+        var M5 = state.chin;
+        if (M5 && !M5.done && M5.order[M5.turn] === ev.who) {
+          if (M5.pending && M5.pending.who === ev.who) {
+            M5.scores[ev.who] = { score: 0, label: M5.pending.kind === 'retry' ? '目なし（スキップ）' : 'スキップ', dice: M5.pending.dice };
+            M5.pending = null;
+          } else {
+            M5.scores[ev.who] = { score: 0, label: 'スキップ', dice: [0, 0, 0] };
+          }
+          chinAdvance(M5);
+          if (remote) toast('⏭ ' + memberName(ev.who) + ' さんのターンをスキップしました');
+          renderGames();
+          scheduleSave();
+        }
+        state.seq++;
+        break;
+      }
       case 'ojistart': {
         state.ojisan = { count: ev.count, faces: ev.faces, bomb: ev.bomb, opened: {}, order: ev.order, turn: 0, done: false, loser: null };
         state.seq++;
@@ -3411,6 +3430,7 @@ https://ksbshiba.github.io/bakunomi/
     });
     return best;
   }
+  var lastChinNotifyKey = '';
   function renderChinMatch() {
     var box = $('chin-status'), sc = $('chin-scores'), ch = $('chin-choice');
     var startBtn = $('btn-chin-start'), endBtn = $('btn-chin-end'), throwBtn = $('btn-chinchiro');
@@ -3424,15 +3444,20 @@ https://ksbshiba.github.io/bakunomi/
     }
     if (!M) {
       box.textContent = '対戦モード：1人3回まで振って役勝負。目なしのたびに、もう一回振るか自分で選べます。';
-      sc.innerHTML = '';
+      box.classList.remove('turn-now');
+      var ids0 = memberIdsSorted();
+      sc.innerHTML = ids0.length ? '<ul class="feed"><li>参加者（' + ids0.length + '人）：' + ids0.map(function (id) { return esc(memberName(id)); }).join('・') + '</li></ul>' : '';
       ch.classList.add('hidden');
       startBtn.textContent = '🏁 みんなで対戦スタート';
       endBtn.classList.add('hidden');
+      var sk0 = $('btn-chin-skip'); if (sk0) sk0.classList.add('hidden');
+      lastChinNotifyKey = '';
       throwBtn.disabled = false;
       if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
       return;
     }
     endBtn.classList.remove('hidden');
+    var sk1 = $('btn-chin-skip'); if (sk1) sk1.classList.toggle('hidden', !!M.done);
     startBtn.textContent = '🔁 最初から対戦しなおす';
     sc.innerHTML = '<ul class="feed">' + M.order.map(function (id, i) {
       var s = M.scores[id];
@@ -3441,6 +3466,8 @@ https://ksbshiba.github.io/bakunomi/
       return '<li>' + mark + '<b>' + esc(memberName(id)) + '</b>：' + txt + '</li>';
     }).join('') + '</ul>';
     if (M.done) {
+      lastChinNotifyKey = 'done';
+      box.classList.remove('turn-now');
       var win = chinWinner(M);
       box.innerHTML = win ? '🏆 <b>' + esc(memberName(win)) + '</b> さんの勝ち！' : '😇 全員負け（引き分け）';
       ch.classList.add('hidden');
@@ -3455,11 +3482,24 @@ https://ksbshiba.github.io/bakunomi/
       throwBtn.disabled = true;
       throwBtn.textContent = isRetryP ? 'どうするか選んでね' : 'チャンスを選んでね';
     } else {
-      box.textContent = '👉 ' + memberName(M.order[M.turn]) + ' さんの番（' + M.attempt + '回目）';
+      box.textContent = '👉 ' + memberName(M.order[M.turn]) + ' さんの番（' + (M.turn + 1) + '人目／' + M.order.length + '人・' + M.attempt + '回目／3回）';
       ch.classList.add('hidden');
       var myTurn = M.order[M.turn] === me.id;
       throwBtn.disabled = !myTurn;
       if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = myTurn ? '長押しで振る！（' + M.attempt + '回目）' : memberName(M.order[M.turn]) + ' さんの番です';
+    }
+    box.classList.toggle('turn-now', !M.done);
+    if (!M.done) {
+      var nk = M.order.join(',') + '|' + M.turn + '|' + M.attempt + '|' + (M.pending ? M.pending.kind : '');
+      if (nk !== lastChinNotifyKey) {
+        lastChinNotifyKey = nk;
+        var mineNow = M.pending ? (M.pending.who === me.id) : (M.order[M.turn] === me.id);
+        if (mineNow) {
+          toast(M.pending ? '🎲 どうするか選んでね！' : '🎲 あなたの番です！（' + M.attempt + '回目／3回）');
+          if (navigator.vibrate) navigator.vibrate(120);
+          beep(880, .08);
+        }
+      }
     }
   }
 
@@ -8437,6 +8477,11 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-chin-end').addEventListener('click', function () {
     publish({ t: 'chinend', by: me.id, ts: Date.now() });
+  });
+  $('btn-chin-skip').addEventListener('click', function () {
+    var Ms = state.chin;
+    if (!Ms || Ms.done) return;
+    publish({ t: 'chinskip', by: me.id, who: Ms.order[Ms.turn], ts: Date.now() });
   });
   var freeChoiceDice = null;
   $('btn-free-chance').addEventListener('click', function () {
