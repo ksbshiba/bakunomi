@@ -647,6 +647,7 @@
           <input type="text" id="join-code" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123" />
         </div>
         <button class="btn block" id="btn-join-go">この宴に参加</button>
+        <button class="btn sub block" id="btn-install-open" style="margin-top:10px">📲 ホーム画面に追加（閉じても戻れる）</button>
         <div class="err" id="start-err"></div>
       </div>
 
@@ -1947,6 +1948,30 @@ https://ksbshiba.github.io/bakunomi/
           </div>
           <div class="err" id="voice-err"></div>
           <button class="btn block" id="btn-voice-close" style="margin-top:14px">閉じる</button>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="install-overlay">
+        <div class="info-sheet">
+          <div class="info-title">📲 ホーム画面に追加しとこ</div>
+          <div class="info-body">
+            <p style="margin:0 0 10px">このまま閉じると、次に開くのが大変になります。ホーム画面にアイコンを置いておくと、タップ1つで宴に戻れます。</p>
+            <div id="install-ios" class="hidden">
+              <p style="margin:0 0 6px"><b>iPhone（Safari）の場合</b></p>
+              <p style="margin:0">① 画面下の「共有」ボタン（□↑）をタップ<br />②「ホーム画面に追加」を選ぶ<br />③ 右上の「追加」をタップ</p>
+            </div>
+            <div id="install-android" class="hidden">
+              <p style="margin:0 0 6px"><b>Android（Chrome）の場合</b></p>
+              <p style="margin:0">下のボタンか、メニュー（︙）の「アプリをインストール」／「ホーム画面に追加」から追加できます。</p>
+            </div>
+            <div id="install-other" class="hidden">
+              <p style="margin:0">ブラウザのメニューから「ホーム画面に追加」を選んでください。</p>
+            </div>
+            <div id="install-roomcode" class="hidden" style="margin-top:12px">戻るときのルームコード：<b id="install-code" style="font-size:18px;letter-spacing:2px"></b></div>
+          </div>
+          <button class="btn block hidden" id="btn-install-do" style="margin-top:14px">📲 ホーム画面に追加する</button>
+          <button class="btn block" id="btn-install-done" style="margin-top:14px">追加できた！</button>
+          <button class="btn sub block" id="btn-install-later" style="margin-top:8px">あとで</button>
         </div>
       </div>
 
@@ -8856,12 +8881,72 @@ https://ksbshiba.github.io/bakunomi/
     } catch (e) {}
   })();
 
+  /* ================= install guide (add to home screen) =================
+     Guests arrive via QR / room link in a browser tab; if they close it
+     without adding the app to their home screen, coming back is hard.
+     Show a one-time guide on arrival (?room=) and right after entering a
+     room, with platform steps and the room code for rejoining. */
+  var installGuide = (function () {
+    var KEY = 'bakunomi_install_guide_v1';
+    var deferred = null;
+    var shownThisSession = false;
+    function isStandalone() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+    function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+    function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+    function isIOS() { var ua = navigator.userAgent || ''; return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+    function isAndroid() { return /android/i.test(navigator.userAgent || ''); }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; refresh(); });
+    window.addEventListener('appinstalled', function () { var v = load(); v.done = 1; save(v); hide(); toast('🎉 ホーム画面に追加されました！'); });
+    function refresh() {
+      var ios = $('install-ios'), and = $('install-android'), oth = $('install-other'), doBtn = $('btn-install-do');
+      if (!ios) return;
+      ios.classList.toggle('hidden', !isIOS());
+      and.classList.toggle('hidden', isIOS() || !isAndroid());
+      oth.classList.toggle('hidden', isIOS() || isAndroid());
+      if (doBtn) doBtn.classList.toggle('hidden', !(deferred && !isIOS()));
+      var rc = $('install-roomcode'), code = $('install-code');
+      var cur = (typeof room !== 'undefined' && room) ? room : (($('join-code') && $('join-code').value) || '');
+      if (rc && code) {
+        var has = !!cur && String(cur).length === 6;
+        rc.classList.toggle('hidden', !has);
+        if (has) code.textContent = String(cur).toUpperCase();
+      }
+    }
+    function show() { if (isStandalone()) return; shownThisSession = true; refresh(); $('install-overlay').classList.remove('hidden'); }
+    function hide() { var ov = $('install-overlay'); if (ov) ov.classList.add('hidden'); }
+    function maybeAutoShow(delay) {
+      if (isStandalone() || shownThisSession) return;
+      var v = load();
+      if (v.done) return;
+      if (v.snooze && Date.now() - v.snooze < 24 * 60 * 60 * 1000) return;
+      setTimeout(show, delay || 900);
+    }
+    $('btn-install-done').addEventListener('click', function () { var v = load(); v.done = 1; save(v); hide(); toast('👍 次はホーム画面のアイコンから開いてね'); });
+    $('btn-install-later').addEventListener('click', function () { var v = load(); v.snooze = Date.now(); save(v); hide(); });
+    $('btn-install-do').addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { var v = load(); v.done = 1; save(v); hide(); } deferred = null; });
+    });
+    var openBtn = $('btn-install-open');
+    if (openBtn) {
+      if (isStandalone()) openBtn.classList.add('hidden');
+      openBtn.addEventListener('click', show);
+    }
+    var enterBtn = $('btn-enter');
+    if (enterBtn) enterBtn.addEventListener('click', function () { setTimeout(function () { if (typeof me !== 'undefined' && me && typeof room !== 'undefined' && room) maybeAutoShow(1200); }, 60); });
+    return { maybeAutoShow: maybeAutoShow, show: show };
+  })();
+
   /* ================= deep link: ?room=CODE ================= */
   (function () {
     var m = /[?&]room=([A-Za-z0-9]{6})/.exec(location.search || '');
     if (m) {
       $('join-code').value = m[1].toUpperCase();
       toast('ルームコード ' + m[1].toUpperCase() + ' が入力されています');
+      installGuide.maybeAutoShow(1200);
     }
   })();
 
