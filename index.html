@@ -316,6 +316,9 @@
       .info-btn { width: 16px !important; height: 16px !important; min-width: 16px; min-height: 16px !important; max-width: 16px; max-height: 16px !important; flex: none; align-self: flex-start; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-soft); background: var(--chip); font-size: 10px; font-weight: 700; font-family: Georgia, 'Times New Roman', serif; font-style: italic; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; box-sizing: border-box; }
       .info-slot { margin: 2px 0 6px; line-height: 1; height: 16px; overflow: visible; }
       .info-overlay { position: fixed; inset: 0; z-index: 140; background: rgba(3, 3, 12, .72); display: flex; align-items: center; justify-content: center; padding: 22px; }
+      .install-overlay-bottom { align-items: flex-end; }
+      .install-arrow { text-align: center; font-size: 46px; line-height: 1.1; animation: installBounce 1s ease-in-out infinite; }
+      @keyframes installBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
       .info-overlay.hidden { display: none; }
       .info-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; max-height: 75vh; overflow-y: auto; box-shadow: var(--shadow); }
       .info-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; color: var(--ink); }
@@ -1956,9 +1959,14 @@ https://ksbshiba.github.io/bakunomi/
           <div class="info-title">📲 ホーム画面に追加しとこ</div>
           <div class="info-body">
             <p style="margin:0 0 10px">このまま閉じると、次に開くのが大変になります。ホーム画面にアイコンを置いておくと、タップ1つで宴に戻れます。</p>
+            <div id="install-inapp" class="hidden">
+              <p style="margin:0 0 6px"><b>⚠️ このブラウザでは追加できません</b></p>
+              <p style="margin:0">LINEなどのアプリ内ブラウザでは、ホーム画面追加もカメラも使えません。下のボタンでURLをコピーして、<b>Safari</b>に貼って開き直してください（ルームはそのまま引き継がれます）。</p>
+              <button class="btn block" id="btn-install-copy" style="margin-top:10px">🔗 URLをコピーする</button>
+            </div>
             <div id="install-ios" class="hidden">
               <p style="margin:0 0 6px"><b>iPhone（Safari）の場合</b></p>
-              <p style="margin:0">① 画面下の「共有」ボタン（□↑）をタップ<br />②「ホーム画面に追加」を選ぶ<br />③ 右上の「追加」をタップ</p>
+              <p style="margin:0">① この画面のまま、画面いちばん下の「共有」ボタン（□↑）をタップ<br />②「ホーム画面に追加」を選ぶ<br />③ 右上の「追加」をタップ</p>
             </div>
             <div id="install-android" class="hidden">
               <p style="margin:0 0 6px"><b>Android（Chrome）の場合</b></p>
@@ -1972,6 +1980,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block hidden" id="btn-install-do" style="margin-top:14px">📲 ホーム画面に追加する</button>
           <button class="btn block" id="btn-install-done" style="margin-top:14px">追加できた！</button>
           <button class="btn sub block" id="btn-install-later" style="margin-top:8px">あとで</button>
+          <div id="install-arrow" class="install-arrow hidden">⬇️</div>
         </div>
       </div>
 
@@ -8890,22 +8899,33 @@ https://ksbshiba.github.io/bakunomi/
     var KEY = 'bakunomi_install_guide_v1';
     var deferred = null;
     var shownThisSession = false;
+    /* NOTE: do not use matchMedia('(display-mode: standalone)') here —
+       some in-app WebViews report standalone even in a normal tab, which
+       silently suppressed this guide in verification (2026-12-06). */
     function isStandalone() {
-      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      return window.navigator.standalone === true || (document.referrer || '').indexOf('android-app://') === 0;
+    }
+    function isInApp() {
+      return /Line\/|Instagram|FBAN|FBAV|FB_IAB|Twitter for|Snapchat|musical_ly|TikTok/i.test(navigator.userAgent || '');
     }
     function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
     function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
     function isIOS() { var ua = navigator.userAgent || ''; return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
     function isAndroid() { return /android/i.test(navigator.userAgent || ''); }
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; refresh(); });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; try { refresh(); } catch (err) {} });
     window.addEventListener('appinstalled', function () { var v = load(); v.done = 1; save(v); hide(); toast('🎉 ホーム画面に追加されました！'); });
     function refresh() {
-      var ios = $('install-ios'), and = $('install-android'), oth = $('install-other'), doBtn = $('btn-install-do');
-      if (!ios) return;
-      ios.classList.toggle('hidden', !isIOS());
-      and.classList.toggle('hidden', isIOS() || !isAndroid());
-      oth.classList.toggle('hidden', isIOS() || isAndroid());
-      if (doBtn) doBtn.classList.toggle('hidden', !(deferred && !isIOS()));
+      var inapp = $('install-inapp'), ios = $('install-ios'), and = $('install-android'), oth = $('install-other'), doBtn = $('btn-install-do'), doneBtn = $('btn-install-done'), arrow = $('install-arrow'), ov = $('install-overlay');
+      if (!ios || !ov) return;
+      var inAppNow = isInApp();
+      inapp.classList.toggle('hidden', !inAppNow);
+      ios.classList.toggle('hidden', inAppNow || !isIOS());
+      and.classList.toggle('hidden', inAppNow || isIOS() || !isAndroid());
+      oth.classList.toggle('hidden', inAppNow || isIOS() || isAndroid());
+      if (doBtn) doBtn.classList.toggle('hidden', inAppNow || !(deferred && !isIOS()));
+      if (doneBtn) doneBtn.classList.toggle('hidden', inAppNow);
+      if (arrow) arrow.classList.toggle('hidden', inAppNow || !isIOS());
+      ov.classList.toggle('install-overlay-bottom', !inAppNow && isIOS());
       var rc = $('install-roomcode'), code = $('install-code');
       var cur = (typeof room !== 'undefined' && room) ? room : (($('join-code') && $('join-code').value) || '');
       if (rc && code) {
@@ -8914,7 +8934,7 @@ https://ksbshiba.github.io/bakunomi/
         if (has) code.textContent = String(cur).toUpperCase();
       }
     }
-    function show() { if (isStandalone()) return; shownThisSession = true; refresh(); $('install-overlay').classList.remove('hidden'); }
+    function show() { shownThisSession = true; try { refresh(); } catch (err) {} $('install-overlay').classList.remove('hidden'); }
     function hide() { var ov = $('install-overlay'); if (ov) ov.classList.add('hidden'); }
     function maybeAutoShow(delay) {
       if (isStandalone() || shownThisSession) return;
@@ -8929,6 +8949,22 @@ https://ksbshiba.github.io/bakunomi/
       if (!deferred) return;
       deferred.prompt();
       deferred.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { var v = load(); v.done = 1; save(v); hide(); } deferred = null; });
+    });
+    var copyBtn = $('btn-install-copy');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      var url = location.href;
+      function copied() { toast('🔗 コピーしたよ。Safariに貼って開いてね'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(copied, function () { fallbackCopy(); }); } else { fallbackCopy(); }
+      function fallbackCopy() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          copied();
+        } catch (e) { toast('コピーできませんでした。URLを長押しでコピーしてね'); }
+      }
     });
     var openBtn = $('btn-install-open');
     if (openBtn) {
