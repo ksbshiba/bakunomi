@@ -1298,7 +1298,6 @@ https://ksbshiba.github.io/bakunomi/
           <div class="game-grid">
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
-            <button class="game-tile" data-open-game="mission"><span class="gt-ic">🎴</span><span class="gt-name">全員ミッション</span></button>
             <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
@@ -1361,12 +1360,6 @@ https://ksbshiba.github.io/bakunomi/
           <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
           <button class="btn block" id="btn-roulette">ルーレットを回す</button>
           <ul class="feed" id="roulette-feed"></ul>
-        </div>
-        <div class="game-card" data-game="mission">
-          <h3>🎴 全員ミッション</h3>
-          <p class="desc">引いたミッションを全員でクリアしよう。ノンアルでも参加できる内容です。</p>
-          <div class="mission-box" id="mission-box">まだ引いていません</div>
-          <button class="btn block" id="btn-mission" style="margin-top:12px">ミッションを引く</button>
         </div>
         <div class="game-card" data-game="pack">
           <h3>🎁 ミニゲーパック</h3>
@@ -2752,12 +2745,6 @@ https://ksbshiba.github.io/bakunomi/
         rouletteFeed.unshift({ who: ev.by, picked: ev.picked, ts: ev.ts || Date.now() });
         rouletteFeed = rouletteFeed.slice(0, 8);
         spinWheelTo(ev.picked);
-        state.seq++;
-        break;
-      }
-      case 'mission': {
-        $('mission-box').textContent = ev.text;
-        if (remote) toast('🎴 ミッションが出ました');
         state.seq++;
         break;
       }
@@ -7850,7 +7837,6 @@ https://ksbshiba.github.io/bakunomi/
   var OMAKASE_POOL = [
     { id: 'chinchiro', name: '🎲 チンチロ' },
     { id: 'roulette', name: '🎡 指名ルーレット' },
-    { id: 'mission', name: '🎴 全員ミッション' },
     { id: 'cards', name: '🃏 飲み会カード' },
     { id: 'ojisan', name: '👴 怒るおじさん' },
     { id: 'kokon', name: '🗣️ 古今東西' },
@@ -7883,7 +7869,6 @@ https://ksbshiba.github.io/bakunomi/
         setTimeout(function () {
           ov.classList.add('hidden');
           openGame(gameId);
-          if (gameId === 'mission' && isMine) $('btn-mission').click();
           window.scrollTo(0, 0);
         }, 1100);
       }
@@ -8819,12 +8804,6 @@ https://ksbshiba.github.io/bakunomi/
     var picked = ids[Math.floor(Math.random() * ids.length)];
     publish({ t: 'roulette', by: me.id, picked: picked, ts: Date.now() });
   });
-  $('btn-mission').addEventListener('click', function () {
-    var text = MISSIONS[Math.floor(Math.random() * MISSIONS.length)];
-    $('mission-box').textContent = text;
-    publish({ t: 'mission', text: text, ts: Date.now() });
-  });
-
   /* ================= goal / menu settings ================= */
   $('goal-type').addEventListener('change', function () {
     $('goal-num-field').style.display = $('goal-type').value === 'manners' ? 'none' : '';
