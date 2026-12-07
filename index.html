@@ -2803,6 +2803,7 @@ https://ksbshiba.github.io/bakunomi/
       case 'waniend': {
         state.wani = null;
         state.seq++;
+        backToPackIfViewing('wani');
         break;
       }
       case 'roulette': {
@@ -7948,6 +7949,18 @@ https://ksbshiba.github.io/bakunomi/
     menu.classList.remove('hidden');
     $('game-back').classList.add('hidden');
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) { c.classList.add('hidden'); });
+    currentGameId = null;
+    gameFromPack = false;
+  }
+  /* Pack games opened from the pack card go back to the pack card when
+     they end, instead of dropping all the way back to the game menu. */
+  var PACK_IDS = ['cards', 'wani', 'kokon', 'yubisuma'];
+  var currentGameId = null;
+  var gameFromPack = false;
+  function backToPackIfViewing(gameId) {
+    if (!gameFromPack || currentGameId !== gameId) return;
+    gameFromPack = false;
+    openGame('pack');
   }
   /* ================= ojisan (angry ojisan roulette) ================= */
   var OJI_FACES = ['👴', '🧔', '👨', '👨\u200d🦰', '👨\u200d🦱', '👨\u200d🦳', '👨\u200d🦲', '🧓', '👨\u200d🦯', '🧑\u200d🦲'];
@@ -8017,7 +8030,7 @@ https://ksbshiba.github.io/bakunomi/
     var pick = OMAKASE_POOL.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
     var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
-    if (!ov || !nm) { openGame(gameId); return; }
+    if (!ov || !nm) { gameFromPack = false; openGame(gameId); return; }
     if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
     ov.classList.remove('hidden');
     sb.textContent = '';
@@ -8035,6 +8048,7 @@ https://ksbshiba.github.io/bakunomi/
         if (navigator.vibrate) navigator.vibrate(120);
         setTimeout(function () {
           ov.classList.add('hidden');
+          gameFromPack = false;
           openGame(gameId);
           window.scrollTo(0, 0);
         }, 1100);
@@ -8059,7 +8073,7 @@ https://ksbshiba.github.io/bakunomi/
     var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
     var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
-    if (!ov || !nm) { openGame(gameId); return; }
+    if (!ov || !nm) { gameFromPack = true; openGame(gameId); return; }
     if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
     ov.classList.remove('hidden');
     sb.textContent = '🎁 ミニゲーパック';
@@ -8077,6 +8091,7 @@ https://ksbshiba.github.io/bakunomi/
         if (navigator.vibrate) navigator.vibrate(120);
         setTimeout(function () {
           ov.classList.add('hidden');
+          gameFromPack = true;
           openGame(gameId);
           window.scrollTo(0, 0);
         }, 1100);
@@ -8542,8 +8557,10 @@ https://ksbshiba.github.io/bakunomi/
   yoiProgress();
 
   function openGame(id) {
+    currentGameId = id;
     $('game-menu').classList.add('hidden');
     $('game-back').classList.remove('hidden');
+    $('btn-game-back').textContent = (gameFromPack && PACK_IDS.indexOf(id) >= 0) ? '← ミニゲーパックにもどる' : '← ゲーム一覧にもどる';
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) {
       c.classList.toggle('hidden', c.getAttribute('data-game') !== id);
     });
@@ -8554,9 +8571,19 @@ https://ksbshiba.github.io/bakunomi/
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
-    b.addEventListener('click', function () { openGame(b.getAttribute('data-open-game')); });
+    b.addEventListener('click', function () {
+      gameFromPack = !!b.closest('[data-game="pack"]');
+      openGame(b.getAttribute('data-open-game'));
+    });
   });
-  $('btn-game-back').addEventListener('click', showGameMenu);
+  $('btn-game-back').addEventListener('click', function () {
+    if (gameFromPack && PACK_IDS.indexOf(currentGameId) >= 0) {
+      gameFromPack = false;
+      openGame('pack');
+    } else {
+      showGameMenu();
+    }
+  });
   showGameMenu();
 
   /* ================= header actions ================= */
