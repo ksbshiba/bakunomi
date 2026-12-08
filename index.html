@@ -1316,7 +1316,7 @@ https://ksbshiba.github.io/bakunomi/
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが全員に始まります（⚔️対戦／🤝協力モード）。乾杯の直後・撮影中・お開き後は発生しません。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。乾杯の直後・撮影中・お開き後は発生しません。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -1974,6 +1974,14 @@ https://ksbshiba.github.io/bakunomi/
           <div class="omakase-sub" id="omakase-sub"></div>
         </div>
       </div>
+      <div id="encounter-choice" class="omakase-overlay hidden">
+        <div class="omakase-box">
+          <div class="omakase-title">🎲 ゲーム発生！どれで遊ぶ？</div>
+          <div id="encounter-choice-mode" style="color:#fff;font-weight:800;margin-top:4px"></div>
+          <div id="encounter-choice-btns" style="display:grid;gap:10px;margin-top:16px"></div>
+          <div style="color:#cfcdea;font-size:12.5px;margin-top:12px">誰かが押したゲームが全員で始まります（15秒たつと自動で決まります）</div>
+        </div>
+      </div>
       <div id="oji-overlay" class="oji-overlay hidden">
         <div class="kc-inner">
           <div class="oji-zoom">😡</div>
@@ -2489,6 +2497,7 @@ https://ksbshiba.github.io/bakunomi/
   var lastEncounterAt = 0;
   var lastKanpaiAt = 0;
   var currentEncounter = null;
+  var encounterTimer = null;
   function maybeEncounter(ev) {
     if (!ev || ev.t !== 'drink') return;
     if (!me || !state || !state.members) return;
@@ -2991,8 +3000,19 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'encounter': {
         lastEncounterAt = ev.ts || Date.now();
-        currentEncounter = { id: ev.eid || String(ev.ts || ''), game: ev.game, mode: ev.mode, cleared: false };
-        playEncounterFx(ev.game, ev.mode);
+        currentEncounter = { id: ev.eid || String(ev.ts || ''), game: ev.game, mode: ev.mode, cleared: false, picked: false };
+        playEncounterFx(ev.game, ev.mode, ev.by === (me && me.id));
+        state.seq++;
+        break;
+      }
+      case 'encounter-pick': {
+        if (currentEncounter && !currentEncounter.picked && ev.enc === currentEncounter.id) {
+          currentEncounter.picked = true;
+          if (encounterTimer) { clearTimeout(encounterTimer); encounterTimer = null; }
+          var eco = $('encounter-choice'); if (eco) eco.classList.add('hidden');
+          openEncounterGame(ev.game, currentEncounter.mode);
+          if (ev.by !== (me && me.id)) toast('🎲 ' + memberName(ev.by) + ' さんがゲームを選んだ！');
+        }
         state.seq++;
         break;
       }
@@ -8470,24 +8490,52 @@ https://ksbshiba.github.io/bakunomi/
     }
     bn.classList.remove('hidden');
   }
-  function playEncounterFx(gameId, mode) {
+  function openEncounterGame(gameId, mode) {
+    var activeBtn = document.querySelector('#tabbar button.on');
+    var stayTab = activeBtn && activeBtn.getAttribute('data-tab') === 'close';
+    gameFromPack = true;
+    if (!stayTab) {
+      var tb = document.querySelector('#tabbar button[data-tab="game"]');
+      if (tb) tb.click();
+    }
+    openGame(gameId);
+    setEncounterBanner(gameId, mode);
+    if (stayTab) toast('🎲 ゲーム発生！（締めが終わったらゲームタブで参加してね）');
+    window.scrollTo(0, 0);
+  }
+  function showEncounterChoice(fallbackGame, mode, isMine) {
+    var ov = $('encounter-choice');
+    if (!ov) { openEncounterGame(fallbackGame, mode); return; }
+    var md = $('encounter-choice-mode');
+    if (md) md.textContent = mode === 'coop' ? '🤝 協力モード：みんなで成功させよう！' : '⚔️ 対戦モード：勝った人がごほうび！';
+    var box = $('encounter-choice-btns');
+    box.innerHTML = '';
+    PACK_POOL.forEach(function (g) {
+      var b = document.createElement('button');
+      b.className = 'btn block';
+      b.textContent = g.name;
+      b.addEventListener('click', function () {
+        if (!currentEncounter || currentEncounter.picked) return;
+        publish({ t: 'encounter-pick', enc: currentEncounter.id, game: g.id, by: me.id, ts: Date.now() });
+      });
+      box.appendChild(b);
+    });
+    ov.classList.remove('hidden');
+    if (isMine) {
+      if (encounterTimer) clearTimeout(encounterTimer);
+      encounterTimer = setTimeout(function () {
+        encounterTimer = null;
+        if (currentEncounter && !currentEncounter.picked) {
+          publish({ t: 'encounter-pick', enc: currentEncounter.id, game: fallbackGame, by: me.id, ts: Date.now() });
+        }
+      }, 15000);
+    }
+  }
+  function playEncounterFx(gameId, mode, isMine) {
     var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
-    var finish = function () {
-      var activeBtn = document.querySelector('#tabbar button.on');
-      var stayTab = activeBtn && activeBtn.getAttribute('data-tab') === 'close';
-      gameFromPack = true;
-      if (!stayTab) {
-        var tb = document.querySelector('#tabbar button[data-tab="game"]');
-        if (tb) tb.click();
-      }
-      openGame(gameId);
-      setEncounterBanner(gameId, mode);
-      if (stayTab) toast('🎲 ゲーム発生！（締めが終わったらゲームタブで参加してね）');
-      window.scrollTo(0, 0);
-    };
     var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
-    if (!ov || !nm) { finish(); return; }
+    if (!ov || !nm) { showEncounterChoice(gameId, mode, isMine); return; }
     if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
     ov.classList.remove('hidden');
     sb.textContent = '🎲 ゲーム発生！（飲んでたら出てきた）';
@@ -8505,7 +8553,7 @@ https://ksbshiba.github.io/bakunomi/
         if (navigator.vibrate) navigator.vibrate(120);
         setTimeout(function () {
           ov.classList.add('hidden');
-          finish();
+          showEncounterChoice(gameId, mode, isMine);
         }, 1200);
       }
     }, 90);
