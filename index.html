@@ -36,7 +36,8 @@
         --surface: #16162e;
         --surface-2: #1f1f3d;
         --ink: #f4f2ff;
-        --ink-soft: #a9a6cf;
+        --ink-soft: #bdbade;
+        --sub: #bdbade;
         --line: #34345e;
         --accent: #ff2e88;
         --accent-ink: #ffffff;
@@ -56,7 +57,8 @@
           --surface: #16162e;
           --surface-2: #1f1f3d;
           --ink: #f4f2ff;
-          --ink-soft: #a9a6cf;
+          --ink-soft: #bdbade;
+          --sub: #bdbade;
           --line: #34345e;
           --accent: #ff2e88;
           --accent-ink: #ffffff;
@@ -103,7 +105,7 @@
         box-shadow: 0 0 18px rgba(88, 80, 236, .13), var(--shadow); padding: 20px; margin-top: 18px;
       }
       .card h2 { font-size: 19px; font-weight: 800; margin: 0 0 6px; text-shadow: 0 0 12px rgba(34, 211, 238, .35); }
-      .card p.desc { color: var(--ink-soft); font-size: 14px; margin: 0 0 14px; }
+      .card p.desc { color: var(--ink-soft); font-size: 14.5px; line-height: 1.65; margin: 0 0 14px; }
       .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 8px;
         border: none; border-radius: 999px; padding: 10px 22px; font-weight: 800;
@@ -136,7 +138,7 @@
       .qr-card { padding: 8px 12px; }
       .qr-row { display: flex; align-items: center; gap: 8px; }
       .qr-label { font-weight: 800; font-size: 14px; white-space: nowrap; }
-      .qr-state { font-size: 11px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+      .qr-state { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
       .qr-actions { display: flex; gap: 6px; margin-left: auto; flex: none; }
       .btn.qr-btn { min-height: 32px; padding: 4px 10px; font-size: 12.5px; box-shadow: none; }
       .qr-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -454,7 +456,7 @@
       .game-menu-item .gm-ic { font-size: 30px; line-height: 1; }
       .game-menu-item .gm-main { flex: 1; min-width: 0; }
       .game-menu-item .gm-name { display: block; font-weight: 800; font-size: 16.5px; }
-      .game-menu-item .gm-desc { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
+      .game-menu-item .gm-desc { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
       .game-menu-item .gm-arrow { color: var(--ink-soft); font-size: 20px; font-weight: 800; }
       .game-back { margin-bottom: 12px; }
       .game-card h4 { margin: 14px 0 4px; font-size: 15px; }
@@ -614,7 +616,12 @@
       .premium-price { font-size: 22px; font-weight: 800; margin: 6px 0; }
       .premium-price small { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
       .premium-list { margin: 8px 0 12px; padding-left: 20px; font-size: 14.5px; line-height: 1.7; }
-      .premium-status { font-size: 13.5px; color: var(--ink-soft); margin-top: 8px; min-height: 1.4em; }
+      .premium-status { font-size: 14px; color: var(--ink-soft); margin-top: 8px; min-height: 1.4em; }
+      .premium-more { margin-top: 18px; }
+      .premium-more > summary { cursor: pointer; font-weight: 800; font-size: 15.5px; padding: 13px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; list-style: none; text-align: center; }
+      .premium-more > summary::-webkit-details-marker { display: none; }
+      .premium-more > summary::after { content: " ▾"; color: var(--ink-soft); }
+      .premium-more[open] > summary::after { content: " ▴"; }
     </style>
   </head>
   <body>
@@ -755,6 +762,8 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <button class="btn block" id="btn-premium-interest">使ってみたい（無料で関心登録）</button>
         <p class="premium-status" id="premium-status" aria-live="polite"></p>
+        <details class="premium-more">
+          <summary>🧪 試作機能をひらく（幹事向けフォーム集）</summary>
         <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🗳 いちばん使いたい機能はどれ？（試作版）</h3>
           <p class="desc">幹事プランで最初に正式版にしたい機能を1つ選んでください。選んだ機能はこの端末の中にだけ保存され、外部に送信されません。あとから選び直せます。課金は始まっていません。</p>
@@ -1150,7 +1159,8 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
           <p class="premium-status" id="lost-status" aria-live="polite"></p>
         </div>
-        <p class="desc keep-desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。本番決済の開始には、運営側の手続きが別途必要です。</p>
+        </details>
+        <p class="desc keep-desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。有料プランの申し込みは、このカード上部のボタンから（Stripeの決済ページに移動します）。</p>
       </div>
 
       <div class="note">
@@ -1308,6 +1318,7 @@ https://ksbshiba.github.io/bakunomi/
         <h2>🎲 ゲーム</h2>
         <div id="game-menu">
           <button class="btn block" id="btn-omakase" style="margin-bottom:12px">🎰 おまかせで次のゲームを決める</button>
+          <div class="game-rules-head">🎮 ゲームであそぶ</div>
           <div class="game-grid">
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
@@ -2344,7 +2355,7 @@ https://ksbshiba.github.io/bakunomi/
     });
     client.on('connect', function () {
       connected = true;
-      setConn('ok', soloMode ? '' : 'みんなと接続中');
+      setConn('ok', soloMode ? 'ソロモード（自分だけ）' : 'みんなと接続中');
       client.subscribe(topic(), { qos: 0 }, function () {
         publish({ t: 'join', member: me });
         publish({ t: 'sync-req', from: me.id, reqId: uid() });
@@ -4133,9 +4144,9 @@ https://ksbshiba.github.io/bakunomi/
       var c = cupsOf(s), d = new Date(s.startedAt || 0);
       var pct = Math.max(6, Math.round(c / maxC * 100));
       return '<div style="flex:1;text-align:center;min-width:0">' +
-        '<div style="font-size:10px;color:var(--sub)">' + c + '</div>' +
+        '<div style="font-size:11px;color:var(--sub)">' + c + '</div>' +
         '<div style="height:64px;display:flex;align-items:flex-end"><div style="width:100%;height:' + pct + '%;background:#f59e0b;border-radius:4px 4px 0 0"></div></div>' +
-        '<div style="font-size:10px;color:var(--sub)">' + (d.getMonth() + 1) + '/' + d.getDate() + '</div></div>';
+        '<div style="font-size:11px;color:var(--sub)">' + (d.getMonth() + 1) + '/' + d.getDate() + '</div></div>';
     }).join('');
     var topDrinks = Object.keys(byDrink).sort(function (a, b) { return byDrink[b] - byDrink[a]; }).slice(0, 3)
       .map(function (k) { return esc(k) + '×' + byDrink[k]; }).join('、');
