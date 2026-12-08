@@ -184,6 +184,10 @@
       .boss-emoji.dead { animation: none; filter: grayscale(.5); transform: rotate(-10deg); }
       .boss-name { font-size: 19px; font-weight: 800; margin-top: 2px; }
       .boss-hpbar { height: 20px; border-radius: 999px; background: #23234a; border: 2px solid var(--line); overflow: hidden; margin-top: 10px; }
+      .goal-steps { display: flex; gap: 6px; margin: 0 0 12px; }
+      .goal-steps span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; padding: 7px 4px; border-radius: 999px; background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
+      .goal-steps span.on { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
+      .goal-steps span.done { color: var(--green); border-color: var(--green); }
       .boss-hpbar > div { height: 100%; background: linear-gradient(90deg, #ff4d5e, #ff7a1a); transition: width .5s ease; }
       .boss-hptext { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-top: 6px; text-align: center; }
       .boss-dmg { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); font-size: 30px; font-weight: 900; color: #ffd60a; text-shadow: 0 2px 0 rgba(0,0,0,.45); pointer-events: none; animation: dmgFloat 1s ease-out forwards; z-index: 3; }
@@ -428,6 +432,7 @@
         font-weight: 800; font-size: 16px; min-height: 50px;
       }
       .plus-btn:active { transform: scale(.96); }
+      .plus-btn .plus-sub { display: block; font-size: 11px; font-weight: 700; opacity: .88; margin-top: 1px; }
       .plus-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .undo-btn, .nice-btn {
         border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px;
@@ -1320,6 +1325,7 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-omakase" style="margin-bottom:12px">🎰 おまかせで次のゲームを決める</button>
           <div class="game-rules-head">🎮 ゲームであそぶ</div>
           <div class="game-grid">
+            <button class="game-tile" data-open-game="rpg" style="grid-column:span 2"><span class="gt-ic">⚔️</span><span class="gt-name">ばくののみRPG</span></button>
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
             <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
@@ -1334,6 +1340,60 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
+        </div>
+        <div class="game-card" data-game="rpg">
+          <h3>⚔️ ばくののみRPG</h3>
+          <p class="desc">今夜の飲み会そのものが冒険になるRPG。目標を決めると敵が現れて、みんなが飲んだ杯数と乾杯がそのままダメージになります。持ち物カードもここで使えます。</p>
+          <div class="goal-steps" id="goal-steps"><span class="on">① 目標を決める</span><span>② のんで攻撃</span><span>③ 達成！</span></div>
+        <div class="card" id="boss-card" style="margin-top:0">
+          <div class="boss-stage" id="boss-stage">
+            <div id="boss-fx"></div>
+            <div class="boss-emoji" id="boss-emoji">🥚</div>
+            <div class="boss-name" id="boss-name">まだ敵はいない</div>
+          </div>
+          <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
+          <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
+          <div id="boss-extra"></div>
+          <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 のむタブで攻撃する（1杯＝1ダメージ）</button>
+        </div>
+        <h3 style="margin-top:18px">🎒 持ち物カード</h3>
+        <div class="card" style="margin-top:0">
+          <div id="my-cards"></div>
+          <div id="card-log" style="margin-top:10px"></div>
+        </div>
+        <h3 style="margin-top:18px">🎯 目標を設定する</h3>
+        <div class="card" id="goal-setup-card" style="margin-top:0">
+          <div id="goal-setup-summary" class="hidden">
+            <p class="desc" id="goal-setup-summary-text" style="margin-bottom:10px"></p>
+            <button class="btn sub block" id="btn-goal-edit">設定を変更する</button>
+          </div>
+          <div id="goal-setup-form">
+          <div class="field">
+            <label for="goal-type">目標の種類</label>
+            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="total">全員で合計 ○杯</option>
+              <option value="kanpai">全員で乾杯 ○回</option>
+              <option value="each">各自 ○杯ずつ</option>
+              <option value="manners">全員潰れずに帰る（マナー目標）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goal-theme">テーマ</label>
+            <select id="goal-theme" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="boss">⚔️ 討伐バトル（敵をたおす）</option>
+              <option value="love">💘 恋に落とす（好感度を上げる）</option>
+              <option value="case">🔍 謎解き（手がかりを集める）</option>
+            </select>
+          </div>
+          <div class="field" id="goal-num-field">
+            <label for="goal-num" id="goal-num-label">杯数</label>
+            <input type="number" id="goal-num" min="1" max="999" value="30" />
+          </div>
+          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
+          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
+          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
+          </div>
+        </div>
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
@@ -1388,7 +1448,7 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="pack">
           <h3>🎁 ミニゲーパック</h3>
-          <p class="desc">軽いゲーム4つをひとまとめにしたパックです。「ランダムで開ける」で1つが全員に選ばれます。直接選んで開くこともできます。ゲームに勝ったら「🏆 勝った！」を押して、ごほうびの持ち物カードを引きましょう（目標タブで使えます）。ワニワニで逃げ切ったときも、自動でブーストカードがもらえます。</p>
+          <p class="desc">軽いゲーム4つをひとまとめにしたパックです。「ランダムで開ける」で1つが全員に選ばれます。直接選んで開くこともできます。ゲームに勝ったら「🏆 勝った！」を押して、ごほうびの持ち物カードを引きましょう（ばくののみRPGで使えます）。ワニワニで逃げ切ったときも、自動でブーストカードがもらえます。</p>
           <button class="btn block" id="btn-pack-open">🎁 ランダムで開ける</button>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button class="btn sub" data-open-game="cards">🃏 飲み会カード</button>
@@ -1701,52 +1761,6 @@ https://ksbshiba.github.io/bakunomi/
 
 
       <!-- TAB: goal / boss battle -->
-      <section class="tab hidden" id="tab-goal">
-        <h2>🎯 目標ステージ</h2>
-        <div class="card" id="boss-card" style="margin-top:0">
-          <div class="boss-stage" id="boss-stage">
-            <div id="boss-fx"></div>
-            <div class="boss-emoji" id="boss-emoji">🥚</div>
-            <div class="boss-name" id="boss-name">まだ敵はいない</div>
-          </div>
-          <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
-          <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
-          <div id="boss-extra"></div>
-        </div>
-        <h3 style="margin-top:18px">🎒 持ち物カード</h3>
-        <div class="card" style="margin-top:0">
-          <div id="my-cards"></div>
-          <div id="card-log" style="margin-top:10px"></div>
-        </div>
-        <h3 style="margin-top:18px">🎯 目標を設定する</h3>
-        <div class="card" style="margin-top:0">
-          <div class="field">
-            <label for="goal-type">目標の種類</label>
-            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="total">全員で合計 ○杯</option>
-              <option value="kanpai">全員で乾杯 ○回</option>
-              <option value="each">各自 ○杯ずつ</option>
-              <option value="manners">全員潰れずに帰る（マナー目標）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="goal-theme">テーマ</label>
-            <select id="goal-theme" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="boss">⚔️ 討伐バトル（敵をたおす）</option>
-              <option value="love">💘 恋に落とす（好感度を上げる）</option>
-              <option value="case">🔍 謎解き（手がかりを集める）</option>
-            </select>
-          </div>
-          <div class="field" id="goal-num-field">
-            <label for="goal-num" id="goal-num-label">杯数</label>
-            <input type="number" id="goal-num" min="1" max="999" value="30" />
-          </div>
-          <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
-          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
-          <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
-        </div>
-      </section>
-
       <!-- TAB: record / settings -->
       <section class="tab hidden" id="tab-record">
         <h2>🖼️ 思い出</h2>
@@ -2014,7 +2028,6 @@ https://ksbshiba.github.io/bakunomi/
       <nav class="tabbar" id="tabbar">
         <button data-tab="rank"><span class="ic">🏆</span>ランキング</button>
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
-        <button data-tab="goal"><span class="ic">🎯</span>目標</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
         <button data-tab="record"><span class="ic">🖼️</span>思い出</button>
         <button data-tab="close"><span class="ic">🧾</span>締め</button>
@@ -2147,8 +2160,10 @@ https://ksbshiba.github.io/bakunomi/
   'use strict';
 
   /* ================= constants ================= */
-  var BROKER = 'wss://broker.emqx.io:8084/mqtt';
-  var TOPIC_PREFIX = 'baonmi-pub/v1/';
+  var BROKER = 'wss://w7353017.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+  var BROKER_USER = 'bakunomi';
+  var BROKER_PASS = 'bkN0mi-7Qx2#MQTT';
+  var TOPIC_PREFIX = 'baonmi/v2/';
   var DRINKS_ALC = ['ビール', 'ハイボール', 'レモンサワー', 'チューハイ', 'ワイン', '日本酒', '焼酎', 'カクテル', 'ウーロンハイ'];
   var DRINKS_SOFT = ['ノンアルビール', 'ソフトドリンク', 'ウーロン茶', '水'];
   /* Pure-alcohol grams per typical serving (rough guide values used by
@@ -2202,6 +2217,11 @@ https://ksbshiba.github.io/bakunomi/
   function genCode() {
     var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
     for (var i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function genSecret() {
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789', s = '';
+    for (var i = 0; i < 14; i++) s += chars[Math.floor(Math.random() * chars.length)];
     return s;
   }
   function toast(msg, gold) {
@@ -2270,6 +2290,11 @@ https://ksbshiba.github.io/bakunomi/
   var state = freshState();
   var me = null;            // {id,name,alc}
   var room = null;
+  var roomSecret = '';
+  var pendingSecret = '';
+  var pendingSecretFor = '';
+  var lobbyHost = false;
+  var lobbyWaiting = false;
   var isHost = false;
   var myDrink = 'ビール';
   var seenEvents = {};
@@ -2332,7 +2357,17 @@ https://ksbshiba.github.io/bakunomi/
 
   /* ================= MQTT ================= */
   var client = null, connected = false, everConnected = false, soloMode = false;
-  function topic() { return TOPIC_PREFIX + room + '/events'; }
+  function topic() { return TOPIC_PREFIX + room + '/' + roomSecret + '/events'; }
+  function lobbyTopic() { return TOPIC_PREFIX + 'lobby/' + room; }
+  function lobbyReplyTopic() { return TOPIC_PREFIX + 'lobby/' + room + '/' + (me ? me.id : 'anon'); }
+  function joinRoomTopic() {
+    client.subscribe(topic(), { qos: 0 }, function () {
+      publish({ t: 'join', member: me });
+      publish({ t: 'sync-req', from: me.id, reqId: uid() });
+      everConnected = true;
+    });
+    if (lobbyHost) { try { client.subscribe(lobbyTopic(), { qos: 0 }); } catch (e) {} }
+  }
 
   function setConn(status, text) {
     var el = $('conn-status');
@@ -2349,18 +2384,33 @@ https://ksbshiba.github.io/bakunomi/
     setConn('', '接続中…');
     client = mqtt.connect(BROKER, {
       clientId: 'baonmi-' + uid(),
+      username: BROKER_USER,
+      password: BROKER_PASS,
       reconnectPeriod: 3000,
       connectTimeout: 10000,
       clean: true
     });
     client.on('connect', function () {
       connected = true;
+      if (!roomSecret && !isHost) {
+        /* guest without the room secret (manual code join): ask the host
+           through the lobby topic; the host answers with the secret */
+        lobbyWaiting = true;
+        setConn('', '幹事に接続中…（合言葉を確認中）');
+        client.subscribe(lobbyReplyTopic(), { qos: 0 }, function () {
+          try { client.publish(lobbyTopic(), JSON.stringify({ t: 'lobby-hello', reply: me.id })); } catch (e) {}
+        });
+        setTimeout(function () {
+          if (lobbyWaiting) {
+            lobbyWaiting = false;
+            setConn('bad', '幹事が見つかりません');
+            toast('幹事がオンラインのときだけコード参加できます。QRコード／リンクから参加してください');
+          }
+        }, 10000);
+        return;
+      }
       setConn('ok', soloMode ? 'ソロモード（自分だけ）' : 'みんなと接続中');
-      client.subscribe(topic(), { qos: 0 }, function () {
-        publish({ t: 'join', member: me });
-        publish({ t: 'sync-req', from: me.id, reqId: uid() });
-        everConnected = true;
-      });
+      joinRoomTopic();
     });
     client.on('reconnect', function () { setConn('', '再接続中…'); });
     client.on('offline', function () { connected = false; setConn('bad', 'オフライン（自動再接続中）'); });
@@ -2369,6 +2419,22 @@ https://ksbshiba.github.io/bakunomi/
       var ev;
       try { ev = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!ev || !ev.t) return;
+      if (tp === lobbyReplyTopic()) {
+        if (ev.t === 'lobby-secret' && ev.secret && lobbyWaiting) {
+          lobbyWaiting = false;
+          roomSecret = String(ev.secret);
+          saveSession();
+          setConn('ok', 'みんなと接続中');
+          joinRoomTopic();
+        }
+        return;
+      }
+      if (tp === lobbyTopic()) {
+        if (ev.t === 'lobby-hello' && ev.reply && lobbyHost && roomSecret) {
+          try { client.publish(TOPIC_PREFIX + 'lobby/' + room + '/' + ev.reply, JSON.stringify({ t: 'lobby-secret', secret: roomSecret })); } catch (e) {}
+        }
+        return;
+      }
       if (ev.eid && seenEvents[ev.eid]) return;
       if (ev.eid) { seenEvents[ev.eid] = 1; }
       handleEvent(ev, true);
@@ -3074,8 +3140,35 @@ https://ksbshiba.github.io/bakunomi/
     setTimeout(function () { fx.remove(); }, 1000);
     beep(theme === 'boss' ? 160 : 520, 0.09);
   }
+  var goalEditOpen = false;
+  function updateGoalFlow(active, done) {
+    var steps = $('goal-steps');
+    if (steps) {
+      var idx = !active ? 1 : (done ? 3 : 2);
+      steps.querySelectorAll('span').forEach(function (s, i) {
+        s.classList.toggle('on', i + 1 === idx);
+        s.classList.toggle('done', i + 1 < idx);
+      });
+    }
+    var atk = $('btn-goal-attack');
+    if (atk) atk.classList.toggle('hidden', !(active && !done && !(state.goal && state.goal.type === 'manners')));
+    var form = $('goal-setup-form'), sum = $('goal-setup-summary');
+    if (form && sum) {
+      var showForm = !active || goalEditOpen;
+      form.classList.toggle('hidden', !showForm);
+      sum.classList.toggle('hidden', showForm);
+      if (!showForm && state.goal) {
+        var g = state.goal;
+        var typeLabel = g.type === 'total' ? '全員で合計' + g.target + '杯' : g.type === 'kanpai' ? '全員で乾杯' + g.target + '回' : g.type === 'each' ? '各自' + g.target + '杯ずつ' : '全員潰れずに帰る';
+        var themeLabel = g.theme === 'love' ? '💘 恋に落とす' : g.theme === 'case' ? '🔍 謎解き' : '⚔️ 討伐バトル';
+        $('goal-setup-summary-text').textContent = '現在の目標：' + typeLabel + '（' + themeLabel + '）';
+      }
+    }
+  }
   function renderBoss() {
     var emojiEl = $('boss-emoji'); if (!emojiEl) return;
+    var fb = bossInfo();
+    updateGoalFlow(!!fb, !!(fb && (fb.manners ? (state.goal && state.goal.done) : fb.remain === 0)));
     var nameEl = $('boss-name'), hpText = $('boss-hp-text'), fill = $('boss-hp-fill');
     var bar = fill.parentElement, extra = $('boss-extra');
     var b = bossInfo();
@@ -3211,11 +3304,11 @@ https://ksbshiba.github.io/bakunomi/
         '<div class="alc-row"><span class="alc-label">🍶 純アルコール約 ' + grams + 'g ・ ' + stage.label + '</span>' +
         '<div class="alc-meter"><div style="width:' + pct + '%;background:' + stage.color + '"></div></div></div>' +
         '<div class="m-actions">' +
-          '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）</button>' +
+          '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）<span class="plus-sub">長押しで種類を選べる</span></button>' +
           '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
           (id !== me.id ? '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' : '') +
         '</div>' +
-        '<div class="m-hint">「＋1杯」を長押しするとドリンクを選べます</div></div>';
+        '</div>';
     }).join('');
     grid.querySelectorAll('[data-drink-for]').forEach(function (b) {
       var pressTimer = null, longPressed = false;
@@ -7626,7 +7719,7 @@ https://ksbshiba.github.io/bakunomi/
      same member id instead of spawning a second copy of the person. */
   var SESSION_KEY = 'bakunomi_session_v1';
   var pendingRestore = null, restoredHistId = null;
-  function saveSession() { try { if (me && room) localStorage.setItem(SESSION_KEY, JSON.stringify({ memberId: me.id, room: room, ts: Date.now() })); } catch (e) {} }
+  function saveSession() { try { if (me && room) localStorage.setItem(SESSION_KEY, JSON.stringify({ memberId: me.id, room: room, secret: roomSecret || '', host: !!(lobbyHost || isHost), ts: Date.now() })); } catch (e) {} }
   function loadSession() { try { var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); if (s && s.memberId && s.room && (Date.now() - (s.ts || 0) < 12 * 3600 * 1000)) return s; } catch (e) {} return null; }
   function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
 
@@ -7640,11 +7733,12 @@ https://ksbshiba.github.io/bakunomi/
       : 'ルーム <b>' + esc(code) + '</b> に参加します。みんなに表示される名前を入れてください。';
     show('screen-profile');
   }
-  $('btn-create').addEventListener('click', function () { goProfile(genCode(), true); });
+  $('btn-create').addEventListener('click', function () { pendingSecret = genSecret(); pendingSecretFor = ''; goProfile(genCode(), true); });
   $('btn-join-go').addEventListener('click', function () {
     var code = ($('join-code').value || '').trim().toUpperCase();
     if (code.length !== 6) { $('start-err').textContent = 'ルームコードは6文字で入力してください。'; return; }
     $('start-err').textContent = '';
+    if (pendingSecretFor !== code) pendingSecret = '';
     goProfile(code, false);
   });
   $('join-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btn-join-go').click(); });
@@ -7671,6 +7765,10 @@ https://ksbshiba.github.io/bakunomi/
     me = { id: (savedSess && savedSess.room === pendingRoom) ? savedSess.memberId : uid(), name: name.slice(0, 16), alc: !alcBtn || alcBtn.getAttribute('data-alc') === '1', gender: gender, joinedAt: Date.now() };
     try { localStorage.setItem('bakunomi_profile_v1', JSON.stringify({ name: me.name, alc: me.alc, gender: me.gender })); } catch (e) {}
     room = pendingRoom;
+    roomSecret = pendingSecret || '';
+    if (savedSess && savedSess.room === pendingRoom && savedSess.secret) roomSecret = savedSess.secret;
+    if (isHost && !roomSecret) roomSecret = genSecret();
+    lobbyHost = isHost || !!(savedSess && savedSess.room === pendingRoom && savedSess.host);
     saveSession();
     state = freshState();
     /* register myself locally right away: my card must appear even before
@@ -8011,11 +8109,10 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () {
       var tab = b.getAttribute('data-tab');
       $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['drink', 'rank', 'game', 'goal', 'record', 'close'].forEach(function (t) {
+      ['drink', 'rank', 'game', 'record', 'close'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'game') showGameMenu();
-      if (tab === 'goal') renderBoss();
       if (tab === 'record') { renderSavedHistory(); if (window.refreshMemoryPicker) window.refreshMemoryPicker(); }
       if (tab === 'close') {
         if (window.refreshWarikanGender) window.refreshWarikanGender();
@@ -8689,6 +8786,7 @@ https://ksbshiba.github.io/bakunomi/
       if (window.showKaraokeView) window.showKaraokeView('menu');
       if (window.refreshKaraoke) window.refreshKaraoke();
     }
+    if (id === 'rpg') { renderBoss(); renderItems(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
@@ -8710,7 +8808,7 @@ https://ksbshiba.github.io/bakunomi/
   /* ================= header actions ================= */
   function joinUrl() {
     var base = location.href.split('?')[0].split('#')[0];
-    return base + '?room=' + room;
+    return base + '?room=' + room + (roomSecret ? '&k=' + roomSecret : '');
   }
   function openShare() {
     $('share-code').textContent = room;
@@ -9269,6 +9367,7 @@ https://ksbshiba.github.io/bakunomi/
     $('goal-num-label').textContent = $('goal-type').value === 'kanpai' ? '回数' : '杯数';
   });
   $('btn-goal-set').addEventListener('click', function () {
+    goalEditOpen = false;
     var type = $('goal-type').value;
     var theme = $('goal-theme').value;
     var target = parseInt($('goal-num').value, 10) || 0;
@@ -9280,7 +9379,18 @@ https://ksbshiba.github.io/bakunomi/
     if (!state.goal) return;
     publish({ t: 'goal', goal: { type: state.goal.type, target: state.goal.target, done: true, theme: state.goal.theme || 'boss' } });
   });
-  $('btn-goal-clear').addEventListener('click', function () { publish({ t: 'goal', goal: null }); });
+  $('btn-goal-clear').addEventListener('click', function () { goalEditOpen = false; publish({ t: 'goal', goal: null }); });
+  $('btn-goal-edit').addEventListener('click', function () { goalEditOpen = true; renderBoss(); });
+  $('btn-goal-attack').addEventListener('click', function () {
+    var b = document.querySelector('#tabbar button[data-tab="drink"]');
+    if (b) b.click();
+  });
+  $('goal-bar').addEventListener('click', function () {
+    var b = document.querySelector('#tabbar button[data-tab="game"]');
+    if (b) b.click();
+    openGame('rpg');
+  });
+  $('goal-bar').style.cursor = 'pointer';
   $('btn-qr-scan').addEventListener('click', startQrScan);
   $('btn-qr-cancel').addEventListener('click', stopQrScan);
   $('btn-qr-manual-toggle').addEventListener('click', function () { $('qr-manual').classList.toggle('hidden'); });
@@ -9421,8 +9531,10 @@ https://ksbshiba.github.io/bakunomi/
   /* ================= deep link: ?room=CODE ================= */
   (function () {
     var m = /[?&]room=([A-Za-z0-9]{6})/.exec(location.search || '');
+    var km = /[?&]k=([A-Za-z0-9]{8,})/.exec(location.search || '');
     if (m) {
       $('join-code').value = m[1].toUpperCase();
+      if (km) { pendingSecret = km[1]; pendingSecretFor = m[1].toUpperCase(); }
       toast('ルームコード ' + m[1].toUpperCase() + ' が入力されています');
       installGuide.maybeAutoShow(1200);
     }
