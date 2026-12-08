@@ -871,7 +871,7 @@
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、ミニゲーパックの「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -910,11 +910,11 @@
         </div>
         <div id="encounter-banner" class="hidden" style="border:2px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--surface-2)">
           <div id="encounter-banner-text" style="font-weight:700;font-size:14.5px;line-height:1.6"></div>
-          <button class="btn block hidden" id="btn-encounter-clear" style="margin-top:10px">🤝 協力達成！（全員にごほうび）</button>
+          <button class="btn block hidden" id="btn-encounter-clear" style="margin-top:10px">🤝 協力達成！</button>
         </div>
         <div class="game-card" data-game="rpg">
           <h3>⚔️ ばくののみRPG</h3>
-          <p class="desc">今夜の飲み会そのものが冒険になるRPG。敵が現れたら、飲む（+1）・乾杯（+3）・写真（+2）・ないすぅ（+1）、宴の全部がダメージになります。持ち物カードもここで使えます。</p>
+          <p class="desc">今夜の飲み会そのものが冒険になるRPG。敵が現れたら、飲む（+1）・乾杯（+3）・写真（+2）・ないすぅ（+1）、宴の全部がダメージになります。飲んでいると、たまにランダムでゲームも発生します。</p>
           <div class="goal-steps" id="goal-steps"><span class="on">① 目標を決める</span><span>② のんで攻撃</span><span>③ 達成！</span></div>
         <div class="card" id="boss-card" style="margin-top:0">
           <div class="boss-stage" id="boss-stage">
@@ -928,10 +928,16 @@
           <div id="boss-extra"></div>
           <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 飲む・乾杯・写真で攻撃する！</button>
         </div>
-        <h3 style="margin-top:18px">🎒 持ち物カード</h3>
+        <h3 style="margin-top:18px">🎲 ゲーム発生</h3>
         <div class="card" style="margin-top:0">
-          <div id="my-cards"></div>
-          <div id="card-log" style="margin-top:10px"></div>
+          <p class="desc keep-desc" style="margin-bottom:10px">飲んでいると、たまにランダムでミニゲームが発生します（⚔️対戦／🤝協力）。下のボタンで今すぐ発生させることもできます。出るゲームは下の設定で選べます（部屋で共有）。</p>
+          <button class="btn block" id="btn-rpg-encounter">🎲 ランダムでゲーム発生！</button>
+          <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+            <h4 style="margin:0 0 6px">🎲 ゲーム発生の設定（部屋で共有）</h4>
+            <p class="desc" style="margin-bottom:8px">発生するミニゲームの種類を、宴ごとに選べます。🚫にしたゲームは発生・選択に出ません。</p>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:10px"><input type="checkbox" id="enc-enabled" checked /> ゲーム発生そのもの</label>
+            <div id="enc-toggles" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+          </div>
         </div>
         <h3 style="margin-top:18px">🎯 目標を設定する</h3>
         <div class="card" id="goal-setup-card" style="margin-top:0">
@@ -1020,7 +1026,7 @@
         </div>
         <div class="game-card" data-game="pack">
           <h3>🎁 ミニゲーパック</h3>
-          <p class="desc">軽いゲーム4つをひとまとめにしたパックです。「ランダムで開ける」で1つが全員に選ばれます。直接選んで開くこともできます。ゲームに勝ったら「🏆 勝った！」を押して、ごほうびの持ち物カードを引きましょう（ばくののみRPGで使えます）。ワニワニで逃げ切ったときも、自動でブーストカードがもらえます。</p>
+          <p class="desc">軽いゲーム4つをひとまとめにしたパックです。「ランダムで開ける」で1つが全員に選ばれます。直接選んで開くこともできます。ゲームに勝ったら「🏆 勝った！」を押して、みんなに知らせましょう。</p>
           <button class="btn block" id="btn-pack-open">🎁 ランダムで開ける</button>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
             <button class="btn sub" data-open-game="cards">🃏 飲み会カード</button>
@@ -1029,15 +1035,10 @@
             <button class="btn sub" data-open-game="yubisuma">👆 指スマ</button>
           </div>
           <div style="margin-top:14px">
-            <button class="btn block" id="btn-pack-win">🏆 勝った！ごほうびカードを引く</button>
-            <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">リアルでやるゲーム（古今東西・指スマなど）は、勝った本人が押してください。休憩カードかブーストカードがランダムで1枚もらえます。</div>
+            <button class="btn block" id="btn-pack-win">🏆 勝った！</button>
+            <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">リアルでやるゲーム（古今東西・指スマなど）は、勝った本人が押してください。</div>
           </div>
-          <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
-            <h4 style="margin:0 0 6px">🎲 ゲーム発生の設定（部屋で共有）</h4>
-            <p class="desc" style="margin-bottom:8px">飲んだ時に発生するミニゲームの種類を、宴ごとに選べます。🚫にしたゲームは発生・選択に出ません。</p>
-            <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:10px"><input type="checkbox" id="enc-enabled" checked /> ゲーム発生そのもの</label>
-            <div id="enc-toggles" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-          </div>
+          <div style="margin-top:12px;font-size:12.5px;color:var(--ink-soft)">🎲 ゲーム発生の設定は「⚔️ ばくののみRPG」の画面にあります。</div>
         </div>
         <div class="game-card" data-game="photochance">
           <h3>📸 フォトチャンス</h3>
@@ -2823,31 +2824,12 @@ https://ksbshiba.github.io/bakunomi/
         var newGoalKey = state.goal ? state.goal.type + ':' + state.goal.target + ':' + (state.goal.theme || 'boss') : '';
         if (state.goal && newGoalKey !== prevGoalKey) {
           state.goalBoost = 0;
-          if (state.goal.type !== 'manners') {
-            Object.keys(state.members).forEach(function (id) { grantCard(id, 'rest', '目標スタート'); grantCard(id, 'boost', '目標スタート'); });
-          }
         }
         if (!state.goal) state.goalBoost = 0;
         goalCelebrated = !!(state.goal && state.goal.done);
         state.seq++;
         if (remote) toast(state.goal ? '🎯 目標が設定されました' : '🎯 目標が消去されました');
         checkGoal(true);
-        break;
-      }
-      case 'carduse': {
-        var cinv = state.cards && state.cards[ev.by];
-        if (!cinv || !cinv[ev.kind]) break;
-        cinv[ev.kind]--;
-        if (ev.kind === 'rest') {
-          if (!state.resting) state.resting = {};
-          state.resting[ev.by] = Date.now() + 15 * 60 * 1000;
-          toast('🛌 ' + memberName(ev.by) + ' さんが休憩カードを使った（15分休憩中）');
-        } else if (ev.kind === 'boost') {
-          state.goalBoost = (state.goalBoost || 0) + 3;
-          toast('⚡ ' + memberName(ev.by) + ' さんがブースト！目標の進捗 +3');
-          sndFanfare();
-        }
-        state.seq++;
         break;
       }
       case 'menu': {
@@ -2865,10 +2847,6 @@ https://ksbshiba.github.io/bakunomi/
       case 'kanpai': {
         state.kanpai++;
         lastKanpaiAt = Date.now();
-        if (state.kanpai % 5 === 0) {
-          var kanpaiCardKind = (state.kanpai / 5) % 2 === 1 ? 'rest' : 'boost';
-          Object.keys(state.members).forEach(function (id) { grantCard(id, kanpaiCardKind, '乾杯' + state.kanpai + '回記念'); });
-        }
         state.kvotes = {};
         state.seq++;
         playVoice('kanpai');
@@ -3024,8 +3002,7 @@ https://ksbshiba.github.io/bakunomi/
         break;
       }
       case 'packwin': {
-        grantCard(ev.by, ev.kind === 'boost' ? 'boost' : 'rest', 'ミニゲーパックで勝利');
-        if (remote) toast('🏆 ' + memberName(ev.by) + ' さんがミニゲーパックで勝ってカードを引いた！');
+        if (remote) toast('🏆 ' + memberName(ev.by) + ' さんがミニゲーパックで勝った！');
         scheduleSave();
         state.seq++;
         break;
@@ -3058,12 +3035,11 @@ https://ksbshiba.github.io/bakunomi/
       case 'encounter-clear': {
         if (currentEncounter && !currentEncounter.cleared && ev.enc === currentEncounter.id) {
           currentEncounter.cleared = true;
-          Object.keys(state.members).forEach(function (id) { grantCard(id, ev.kind === 'boost' ? 'boost' : 'rest', '協力ゲーム達成'); });
           if (state.goal && state.goal.type !== 'manners') {
             state.goalBoost = (state.goalBoost || 0) + 3;
             renderBoss();
           }
-          toast('🤝 協力達成！全員にごほうびカード' + ((state.goal && state.goal.type !== 'manners') ? '＆目標 +3' : ''));
+          toast('🤝 協力達成！' + ((state.goal && state.goal.type !== 'manners') ? '目標 +3' : ''));
           sndFanfare();
           var cb = $('btn-encounter-clear'); if (cb) cb.classList.add('hidden');
           scheduleSave();
@@ -3286,7 +3262,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   function renderGoal() {
     var bar = $('goal-bar'), p = goalProgress();
-    if (!p) { bar.classList.add('hidden'); renderBoss(); renderItems(); return; }
+    if (!p) { bar.classList.add('hidden'); renderBoss(); return; }
     bar.classList.remove('hidden');
     $('goal-label').textContent = p.label;
     $('goal-remain').textContent = p.manners
@@ -3297,7 +3273,6 @@ https://ksbshiba.github.io/bakunomi/
     $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
     $('btn-goal-clear').classList.toggle('hidden', !state.goal);
     renderBoss();
-    renderItems();
   }
 
   /* ================= goal boss battle ================= */
@@ -3463,45 +3438,10 @@ https://ksbshiba.github.io/bakunomi/
     rest: { emoji: '🛌', name: 'お酒休憩カード' },
     boost: { emoji: '⚡', name: 'ブーストカード' }
   };
-  function grantCard(memberId, kind, how) {
-    if (!memberId || !state.members[memberId]) return;
-    if (!state.cards) state.cards = {};
-    if (!state.cards[memberId]) state.cards[memberId] = { rest: 0, boost: 0 };
-    state.cards[memberId][kind] = (state.cards[memberId][kind] || 0) + 1;
-    if (!state.cardLog) state.cardLog = [];
-    state.cardLog.unshift({ by: memberId, kind: kind, how: how, ts: Date.now() });
-    state.cardLog = state.cardLog.slice(0, 20);
-    if (me && memberId === me.id) toast('🎁 ' + CARD_DEFS[kind].emoji + ' ' + CARD_DEFS[kind].name + ' をゲット！（' + how + '）', true);
-  }
+  function grantCard(memberId, kind, how) { /* item cards removed at the user's request (2026-12-08): grants are no-ops now */ return; }
   function itemRow(kind, emoji, name, count, desc) {
     return '<div class="voice-row"><span>' + emoji + ' <b>' + name + '</b> ×' + count + '<br><span style="color:var(--ink-soft);font-size:12px">' + desc + '</span></span>' +
       '<button class="mini-btn" data-use-card="' + kind + '"' + (count > 0 ? '' : ' disabled style="opacity:.4"') + '>使う</button></div>';
-  }
-  function renderItems() {
-    var box = $('my-cards'); if (!box || !me) return;
-    var inv = (state.cards && state.cards[me.id]) || { rest: 0, boost: 0 };
-    var boostName = !state.goal ? 'ブーストカード' : state.goal.theme === 'love' ? '💌 ラブレターカード' : state.goal.theme === 'case' ? '🔎 虫眼鏡カード' : '🔥 必殺カード';
-    box.innerHTML =
-      itemRow('rest', '🛌', 'お酒休憩カード', inv.rest || 0, '15分間「休憩中」バッジがつく') +
-      itemRow('boost', '⚡', boostName, inv.boost || 0, '目標の進捗 +3');
-    box.querySelectorAll('[data-use-card]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var kind = b.getAttribute('data-use-card');
-        if (kind === 'boost' && (!state.goal || state.goal.type === 'manners')) { toast('進捗のある目標がないと使えないよ'); return; }
-        publish({ t: 'carduse', kind: kind, by: me.id });
-      });
-    });
-    var log = $('card-log');
-    if (log) {
-      var others = Object.keys(state.members || {}).filter(function (id) { return id !== me.id; }).map(function (id) {
-        var c = (state.cards || {})[id] || { rest: 0, boost: 0 };
-        return esc(memberName(id)) + '：🛌×' + (c.rest || 0) + ' ⚡×' + (c.boost || 0);
-      }).join(' ／ ');
-      var hist = (state.cardLog || []).slice(0, 5).map(function (L) {
-        return '<li>🎁 <b>' + esc(memberName(L.by)) + '</b> さんが ' + CARD_DEFS[L.kind].emoji + ' ' + CARD_DEFS[L.kind].name + ' をゲット（' + esc(L.how) + '）</li>';
-      }).join('');
-      log.innerHTML = (others ? '<div class="hist-drinks">みんなの持ち物：' + others + '</div>' : '') + (hist ? '<ul class="feed" style="margin-top:8px">' + hist + '</ul>' : '');
-    }
   }
   function renderMemberGrid() {
     var grid = $('member-grid');
@@ -8661,13 +8601,24 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'packopen', game: pick.id, by: me.id, ts: Date.now() });
   });
   $('btn-pack-win').addEventListener('click', function () {
-    var kind = Math.random() < 0.5 ? 'rest' : 'boost';
-    publish({ t: 'packwin', by: me.id, kind: kind, ts: Date.now() });
+    publish({ t: 'packwin', by: me.id, ts: Date.now() });
   });
   $('btn-encounter-clear').addEventListener('click', function () {
     if (!currentEncounter || currentEncounter.cleared) { toast('いま協力ゲームは発生していません'); return; }
-    var kind = Math.random() < 0.5 ? 'boost' : 'rest';
-    publish({ t: 'encounter-clear', enc: currentEncounter.id, kind: kind, by: me.id, ts: Date.now() });
+    publish({ t: 'encounter-clear', enc: currentEncounter.id, by: me.id, ts: Date.now() });
+  });
+  $('btn-rpg-encounter').addEventListener('click', function () {
+    if (!state || !state.members) return;
+    if (Object.keys(state.members).length < 2) { toast('ゲーム発生は2人以上で使えるよ'); return; }
+    if (state.closed) { toast('お開き後は発生しません'); return; }
+    if (state.encounterEnabled === false) { toast('ゲーム発生がオフになってるよ（設定でオンにしてね）'); return; }
+    if (currentGameId) { toast('ゲーム中は発生しません'); return; }
+    var now = Date.now();
+    lastEncounterAt = now;
+    var pool = encounterPool();
+    var pick = pool[Math.floor(Math.random() * pool.length)].id;
+    var mode = Math.random() < 0.5 ? 'coop' : 'vs';
+    publish({ t: 'encounter', game: pick, mode: mode, by: me.id, ts: now });
   });
   $('enc-enabled').addEventListener('change', function () {
     publish({ t: 'encounter-config', off: state.encounterOff || {}, enabled: this.checked, by: me.id, ts: Date.now() });
@@ -9172,7 +9123,7 @@ https://ksbshiba.github.io/bakunomi/
       if (window.showKaraokeView) window.showKaraokeView('menu');
       if (window.refreshKaraoke) window.refreshKaraoke();
     }
-    if (id === 'rpg') { renderBoss(); renderItems(); }
+    if (id === 'rpg') { renderBoss(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
