@@ -795,13 +795,6 @@
 
       <!-- TAB: counter -->
       <section class="tab" id="tab-drink">
-        <div class="card hidden" id="ondo-card" style="margin-bottom:14px;border-color:var(--gold)">
-          <h3 style="margin-top:0">🎤 開会の音頭</h3>
-          <p class="desc" style="margin-bottom:8px">音頭役：<b id="ondo-leader">（未定）</b></p>
-          <div id="ondo-speech" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;line-height:1.65"></div>
-          <button class="btn sub block" id="btn-ondo-change" style="margin-top:10px">🎲 音頭役を変える</button>
-          <p class="desc" style="margin-top:8px">最初の乾杯が成立すると、この音頭で「開会の乾杯」セレモニーになります。</p>
-        </div>
         <div class="card qr-card" style="margin-bottom:14px">
           <div class="qr-row">
             <span class="qr-label">📖 お店メニュー</span>
@@ -1504,10 +1497,6 @@
           <div class="kc-emoji">🍻</div>
           <div class="kc-text">かんぱーい！</div>
           <div class="kc-count" id="kanpai-celebrate-count">1回目</div>
-          <div id="kc-opening" class="hidden" style="margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,213,79,.6);border-radius:14px;padding:12px 14px">
-            <div id="kc-opening-leader" style="font-weight:900;color:#ffd54d;font-size:16px"></div>
-            <div id="kc-opening-speech" style="color:#fff;font-weight:800;font-size:18px;line-height:1.65;margin-top:6px"></div>
-          </div>
           <div id="kc-photochance" class="hidden" style="margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px">
             <div style="font-weight:900;color:#ffd54d;font-size:15px">📸 フォトチャンス！</div>
             <div id="kc-photochance-theme" style="color:#fff;font-weight:800;font-size:17px;margin-top:4px"></div>
@@ -2596,17 +2585,7 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'encounter', game: pick, mode: mode, by: me.id, ts: now });
   }
 
-  /* Opening toast (音頭) and closing greeting (締めの挨拶) ceremonies */
-  var OPENING_LINES = [
-    '本日はお集まりいただき、ありがとうございます！みなさんの健康と、今夜が最高の夜になることを祈って——乾杯！',
-    'まずは一杯。今日の疲れは今日のうちに置いていきましょう——乾杯！',
-    '出会いに感謝、再会に感謝。今夜という夜に——乾杯！',
-    '難しい挨拶は抜きです。楽しい夜にしましょう——乾杯！',
-    'みなさんの日頃のご活躍に敬意を表して。さあ、景気よくいきましょう——乾杯！',
-    'このメンバーが揃うのは奇跡みたいなもんです。その奇跡に——乾杯！',
-    '仕事の話は一旦封印。今日は飲むぞ——乾杯！',
-    'グラスの泡のように、笑いの絶えない夜になりますように——乾杯！'
-  ];
+  /* Closing greeting (締めの挨拶) ceremony */
   var CLOSING_LINES = [
     '本日はありがとうございました！みなさんのおかげで最高の夜になりました。道中気をつけて——また飲みましょう！',
     '楽しい時間はあっという間でした。また次回、全員集合でお願いします！',
@@ -2615,22 +2594,6 @@ https://ksbshiba.github.io/bakunomi/
     'ご参加ありがとうございました。次回の幹事は、その場のノリで決めましょう。おつかれさまでした！',
     '今夜の笑い声、忘れません。またこのメンバーで集まりましょう！'
   ];
-  function openingSpeechIdx() {
-    var s = String(room || ''), h = 0;
-    for (var i = 0; i < s.length; i++) h += s.charCodeAt(i);
-    return h % OPENING_LINES.length;
-  }
-  var pendingOpening = null;
-  function renderOndo() {
-    var card = $('ondo-card'); if (!card) return;
-    var show = !!state && !state.closed && (state.kanpai || 0) === 0 && Object.keys(state.members || {}).length >= 1;
-    card.classList.toggle('hidden', !show);
-    if (!show) return;
-    var leaderEl = $('ondo-leader');
-    if (leaderEl) leaderEl.textContent = state.ondoLeader ? memberName(state.ondoLeader) + ' さん' : '（未定：乾杯を成立させた人が音頭）';
-    var sp = $('ondo-speech');
-    if (sp) sp.textContent = '「' + OPENING_LINES[openingSpeechIdx()] + '」';
-  }
   function showClosingCeremony(ev) {
     var ov = $('closing-overlay'); if (!ov) return;
     var by = $('closing-by'); if (by) by.textContent = '締めの挨拶：' + memberName(ev.by) + ' さん';
@@ -2719,11 +2682,6 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
-      case 'ondo': {
-        state.ondoLeader = ev.leader || null;
-        state.seq++;
-        break;
-      }
       case 'tonight': {
         if (ev.action === 'close' && !state.closed) {
           state.closed = true;
@@ -2748,7 +2706,6 @@ https://ksbshiba.github.io/bakunomi/
           state.yoiResults = [];
           state.kanpai = 0;
           state.kvotes = {};
-          state.ondoLeader = null;
           state.goal = null;
           state.cards = {};
           state.goalBoost = 0;
@@ -2908,7 +2865,6 @@ https://ksbshiba.github.io/bakunomi/
       case 'kanpai': {
         state.kanpai++;
         lastKanpaiAt = Date.now();
-        pendingOpening = ev.opening || null;
         if (state.kanpai % 5 === 0) {
           var kanpaiCardKind = (state.kanpai / 5) % 2 === 1 ? 'rest' : 'boost';
           Object.keys(state.members).forEach(function (id) { grantCard(id, kanpaiCardKind, '乾杯' + state.kanpai + '回記念'); });
@@ -3283,7 +3239,7 @@ https://ksbshiba.github.io/bakunomi/
 
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
-    renderQrMenu(); renderClose(); renderChat(); renderOndo(); renderEncounterSettings();
+    renderQrMenu(); renderClose(); renderChat(); renderEncounterSettings();
     if (window.renderSetlist) window.renderSetlist();
     if (window.renderYoiResults) window.renderYoiResults();
   }
@@ -3706,17 +3662,6 @@ https://ksbshiba.github.io/bakunomi/
     var ov = $('kanpai-celebrate');
     if (!ov) return;
     $('kanpai-celebrate-count').textContent = state.kanpai + '回目';
-    var opening = pendingOpening; pendingOpening = null;
-    var kop = $('kc-opening');
-    if (kop) {
-      if (opening) {
-        kop.classList.remove('hidden');
-        $('kc-opening-leader').textContent = '🎤 開会の乾杯！音頭：' + memberName(opening.leader) + ' さん';
-        $('kc-opening-speech').textContent = '「' + OPENING_LINES[(opening.speech || 0) % OPENING_LINES.length] + '」';
-      } else {
-        kop.classList.add('hidden');
-      }
-    }
     /* Every 5th kanpai is a photo chance: same theme on every screen,
        picked deterministically from the kanpai count. */
     var milestone = state.kanpai > 0 && state.kanpai % 5 === 0;
@@ -3744,7 +3689,7 @@ https://ksbshiba.github.io/bakunomi/
       box.appendChild(s);
     }
     clearTimeout(celebrateTimer);
-    celebrateTimer = setTimeout(hideKanpaiCelebration, milestone ? 12000 : opening ? 10000 : 6000);
+    celebrateTimer = setTimeout(hideKanpaiCelebration, milestone ? 12000 : 6000);
   }
   function hideKanpaiCelebration() {
     var ov = $('kanpai-celebrate');
@@ -9300,15 +9245,6 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-celebrate-close').addEventListener('click', function () { $('celebrate-modal').classList.add('hidden'); });
   $('btn-closing-close').addEventListener('click', function () { $('closing-overlay').classList.add('hidden'); });
-  $('btn-ondo-change').addEventListener('click', function () {
-    var ids = Object.keys(state.members || {});
-    if (!ids.length) return;
-    var others = ids.filter(function (id) { return id !== state.ondoLeader; });
-    var pickFrom = others.length ? others : ids;
-    var leader = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-    publish({ t: 'ondo', leader: leader, by: me.id, ts: Date.now() });
-    toast('🎤 音頭役は ' + memberName(leader) + ' さんに決定！');
-  });
 
   /* ================= games ================= */
   $('btn-kanpai-fab').addEventListener('click', function () {
@@ -9318,9 +9254,7 @@ https://ksbshiba.github.io/bakunomi/
     var voters = kanpaiVoters().length;
     var total = Object.keys(state.members).length || 1;
     if (voters * 4 >= total * 3) {
-      var op = null;
-      if ((state.kanpai || 0) === 0) op = { leader: state.ondoLeader || me.id, speech: openingSpeechIdx() };
-      publish({ t: 'kanpai', opening: op });
+      publish({ t: 'kanpai' });
       sndKanpai();
     } else {
       toast('🍻 乾杯したい！（' + voters + '/' + total + '人・あと' + (Math.ceil(total * 0.75) - voters) + '人で乾杯）');
