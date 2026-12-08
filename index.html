@@ -1316,7 +1316,7 @@ https://ksbshiba.github.io/bakunomi/
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。乾杯の直後・撮影中・お開き後は発生しません。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、ミニゲーパックの「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -1476,6 +1476,12 @@ https://ksbshiba.github.io/bakunomi/
           <div style="margin-top:14px">
             <button class="btn block" id="btn-pack-win">🏆 勝った！ごほうびカードを引く</button>
             <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">リアルでやるゲーム（古今東西・指スマなど）は、勝った本人が押してください。休憩カードかブーストカードがランダムで1枚もらえます。</div>
+          </div>
+          <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+            <h4 style="margin:0 0 6px">🎲 ゲーム発生の設定（部屋で共有）</h4>
+            <p class="desc" style="margin-bottom:8px">飲んだ時に発生するミニゲームの種類を、宴ごとに選べます。🚫にしたゲームは発生・選択に出ません。</p>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:10px"><input type="checkbox" id="enc-enabled" checked /> ゲーム発生そのもの</label>
+            <div id="enc-toggles" style="display:flex;gap:8px;flex-wrap:wrap"></div>
           </div>
         </div>
         <div class="game-card" data-game="photochance">
@@ -2506,6 +2512,7 @@ https://ksbshiba.github.io/bakunomi/
        toast (5 s grace), an open camera, a game already on screen, or the
        settlement after the party closed. */
     if (state.closed) return;
+    if (state.encounterEnabled === false) return;
     if (currentGameId) return;
     if (Date.now() - lastKanpaiAt < 5000) return;
     var cam = $('timer-cam-overlay');
@@ -2514,8 +2521,8 @@ https://ksbshiba.github.io/bakunomi/
     if (now - lastEncounterAt < 90000) return;
     if (Math.random() >= 0.18) return;
     lastEncounterAt = now;
-    var pool = ['cards', 'wani', 'kokon', 'yubisuma'];
-    var pick = pool[Math.floor(Math.random() * pool.length)];
+    var pool = encounterPool();
+    var pick = pool[Math.floor(Math.random() * pool.length)].id;
     var mode = Math.random() < 0.5 ? 'coop' : 'vs';
     publish({ t: 'encounter', game: pick, mode: mode, by: me.id, ts: now });
   }
@@ -3005,6 +3012,13 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'encounter-config': {
+        state.encounterOff = ev.off || {};
+        state.encounterEnabled = ev.enabled !== false;
+        renderEncounterSettings();
+        state.seq++;
+        break;
+      }
       case 'encounter-pick': {
         if (currentEncounter && !currentEncounter.picked && ev.enc === currentEncounter.id) {
           currentEncounter.picked = true;
@@ -3200,7 +3214,7 @@ https://ksbshiba.github.io/bakunomi/
 
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
-    renderQrMenu(); renderClose(); renderChat(); renderOndo();
+    renderQrMenu(); renderClose(); renderChat(); renderOndo(); renderEncounterSettings();
     if (window.renderSetlist) window.renderSetlist();
     if (window.renderYoiResults) window.renderYoiResults();
   }
@@ -8448,6 +8462,45 @@ https://ksbshiba.github.io/bakunomi/
     { id: 'kokon', name: '🗣️ 古今東西' },
     { id: 'yubisuma', name: '👆 指スマ' }
   ];
+  /* Games that can appear in a drink-triggered encounter. The room can
+     customise the roster (state.encounterOff) and the master switch
+     (state.encounterEnabled) from the pack card's settings block. */
+  var ENCOUNTER_CANDIDATES = [
+    { id: 'cards', name: '🃏 飲み会カード' },
+    { id: 'wani', name: '🐊 ワニワニ' },
+    { id: 'kokon', name: '🗣️ 古今東西' },
+    { id: 'yubisuma', name: '👆 指スマ' },
+    { id: 'ojisan', name: '😤 怒るおじさん' },
+    { id: 'roulette', name: '🎯 指名ルーレット' },
+    { id: 'photochance', name: '📸 フォトチャンス' },
+    { id: 'chinchiro', name: '🎲 チンチロ' }
+  ];
+  function encounterPool() {
+    var off = (state && state.encounterOff) || {};
+    var pool = ENCOUNTER_CANDIDATES.filter(function (g) { return !off[g.id]; });
+    return pool.length ? pool : ENCOUNTER_CANDIDATES;
+  }
+  function renderEncounterSettings() {
+    var box = $('enc-toggles'); if (!box || !state) return;
+    var off = state.encounterOff || {};
+    box.innerHTML = '';
+    ENCOUNTER_CANDIDATES.forEach(function (g) {
+      var b = document.createElement('button');
+      b.className = 'btn sub';
+      var isOff = !!off[g.id];
+      b.textContent = (isOff ? '🚫 ' : '✅ ') + g.name;
+      b.style.opacity = isOff ? '.55' : '1';
+      b.addEventListener('click', function () {
+        var next = {};
+        Object.keys(state.encounterOff || {}).forEach(function (k) { next[k] = 1; });
+        if (next[g.id]) delete next[g.id]; else next[g.id] = 1;
+        publish({ t: 'encounter-config', off: next, enabled: state.encounterEnabled !== false, by: me.id, ts: Date.now() });
+      });
+      box.appendChild(b);
+    });
+    var en = $('enc-enabled');
+    if (en) en.checked = state.encounterEnabled !== false;
+  }
   function playPackFx(gameId, isMine) {
     var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
@@ -8460,7 +8513,8 @@ https://ksbshiba.github.io/bakunomi/
     omakaseTimer = setInterval(function () {
       var el = Date.now() - started;
       if (el < 1400) {
-        nm.textContent = PACK_POOL[Math.floor(Math.random() * PACK_POOL.length)].name;
+        var cyc = encounterPool();
+        nm.textContent = cyc[Math.floor(Math.random() * cyc.length)].name;
         if (Math.random() < 0.5) sndDrink();
       } else {
         clearInterval(omakaseTimer); omakaseTimer = null;
@@ -8493,7 +8547,7 @@ https://ksbshiba.github.io/bakunomi/
   function openEncounterGame(gameId, mode) {
     var activeBtn = document.querySelector('#tabbar button.on');
     var stayTab = activeBtn && activeBtn.getAttribute('data-tab') === 'close';
-    gameFromPack = true;
+    gameFromPack = PACK_IDS.indexOf(gameId) >= 0;
     if (!stayTab) {
       var tb = document.querySelector('#tabbar button[data-tab="game"]');
       if (tb) tb.click();
@@ -8510,7 +8564,7 @@ https://ksbshiba.github.io/bakunomi/
     if (md) md.textContent = mode === 'coop' ? '🤝 協力モード：みんなで成功させよう！' : '⚔️ 対戦モード：勝った人がごほうび！';
     var box = $('encounter-choice-btns');
     box.innerHTML = '';
-    PACK_POOL.forEach(function (g) {
+    encounterPool().forEach(function (g) {
       var b = document.createElement('button');
       b.className = 'btn block';
       b.textContent = g.name;
@@ -8532,7 +8586,7 @@ https://ksbshiba.github.io/bakunomi/
     }
   }
   function playEncounterFx(gameId, mode, isMine) {
-    var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
+    var pick = ENCOUNTER_CANDIDATES.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
     var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
     if (!ov || !nm) { showEncounterChoice(gameId, mode, isMine); return; }
@@ -8570,6 +8624,10 @@ https://ksbshiba.github.io/bakunomi/
     if (!currentEncounter || currentEncounter.cleared) { toast('いま協力ゲームは発生していません'); return; }
     var kind = Math.random() < 0.5 ? 'boost' : 'rest';
     publish({ t: 'encounter-clear', enc: currentEncounter.id, kind: kind, by: me.id, ts: Date.now() });
+  });
+  $('enc-enabled').addEventListener('change', function () {
+    publish({ t: 'encounter-config', off: state.encounterOff || {}, enabled: this.checked, by: me.id, ts: Date.now() });
+    toast(this.checked ? '🎲 ゲーム発生をオンにしました' : '🎲 ゲーム発生をオフにしました');
   });
 
   /* ================= kokon-tozai (category naming game) ================= */
