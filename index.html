@@ -95,11 +95,21 @@
       .hidden { display: none !important; }
 
       /* ---------- start / join screens ---------- */
-      .start-hero { padding: 34px 4px 8px; text-align: center; position: relative; overflow: hidden; }
-      .start-hero .beer { font-size: 52px; line-height: 1; filter: drop-shadow(0 0 14px rgba(255, 205, 80, .8)); }
-      .star { position: absolute; color: #ffd60a; pointer-events: none; text-shadow: 0 0 8px rgba(255, 214, 10, .95), 0 0 16px rgba(255, 214, 10, .5); animation: twinkle 1.6s ease-in-out infinite alternate; }
-      .start-hero h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; letter-spacing: .02em; color: #fff; text-shadow: 0 0 6px rgba(34, 211, 238, .95), 0 0 18px rgba(34, 211, 238, .55), 0 0 36px rgba(255, 46, 136, .5); }
-      .start-hero p { color: var(--ink-soft); margin: 0 auto; max-width: 30em; font-size: 15px; }
+      .start-hero { padding: 26px 4px 8px; text-align: center; position: relative; }
+      .hero-art { position: relative; border: 3px solid #16130f; border-radius: 22px; overflow: hidden; box-shadow: 6px 6px 0 #16130f; line-height: 0; }
+      .hero-art img { width: 100%; height: auto; display: block; }
+      .hero-sign { position: absolute; left: 50%; top: 33.5%; transform: translate(-50%, -50%); width: 38%; color: #1a1512; line-height: 1; pointer-events: none; }
+      .hero-sign-main { display: block; font-weight: 900; letter-spacing: -.01em; font-size: clamp(19px, 6.8vw, 32px); transform: scaleY(1.18); }
+      .hero-sign-sub { display: block; margin-top: 7px; font-weight: 900; font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .42em; text-indent: .42em; text-decoration: underline; text-underline-offset: 3px; }
+      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 10px 20px; margin-top: 18px; }
+      .hero-bubble::before { content: ''; position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 18px; height: 18px; background: #fdf6e0; border-left: 2.5px solid #16130f; border-top: 2.5px solid #16130f; }
+      .hero-bubble h1 { font-size: 24px; font-weight: 900; margin: 0; color: #1a1512; letter-spacing: .02em; }
+      .start-hero p { color: var(--ink-soft); margin: 14px auto 0; max-width: 30em; font-size: 15px; line-height: 1.7; }
+      /* Start screen goes retro-poster: cream signs with black borders and hard shadows */
+      #screen-start .card h2 { display: inline-block; background: #fdf6e0; color: #1a1512; border: 2px solid #16130f; border-radius: 10px; padding: 4px 12px; box-shadow: 3px 3px 0 #16130f; text-shadow: none; }
+      #screen-start .btn { background: #ffd23f; color: #1a1512; border: 2.5px solid #16130f; box-shadow: 4px 4px 0 #16130f; }
+      #screen-start .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #16130f; }
+      #screen-start .btn.sub { background: #fdf6e0; box-shadow: 3px 3px 0 #16130f; }
       .card {
         background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
         box-shadow: 0 0 18px rgba(88, 80, 236, .13), var(--shadow); padding: 20px; margin-top: 18px;
@@ -640,16 +650,11 @@
     <!-- ============ START ============ -->
     <main id="screen-start" class="wrap">
       <div class="start-hero">
-        <span class="star" style="top:8px; left:8%; font-size:16px" aria-hidden="true">✦</span>
-        <span class="star" style="top:24px; left:24%; font-size:11px; animation-delay:.4s" aria-hidden="true">✧</span>
-        <span class="star" style="top:6px; right:12%; font-size:14px; animation-delay:.8s" aria-hidden="true">★</span>
-        <span class="star" style="top:38px; right:28%; font-size:10px; animation-delay:.2s" aria-hidden="true">✦</span>
-        <span class="star" style="top:56px; left:4%; font-size:12px; animation-delay:1s" aria-hidden="true">✧</span>
-        <span class="star" style="top:62px; right:5%; font-size:16px; animation-delay:.6s" aria-hidden="true">✦</span>
-        <span class="star" style="top:96px; left:15%; font-size:10px; animation-delay:1.2s" aria-hidden="true">★</span>
-        <span class="star" style="top:100px; right:17%; font-size:11px; animation-delay:.3s" aria-hidden="true">✧</span>
-        <div class="beer" aria-hidden="true">🌙</div>
-        <h1>今宵はお酒とともに。</h1>
+        <div class="hero-art">
+          <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
+          <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span></div>
+        </div>
+        <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
         <p>幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
       </div>
 
