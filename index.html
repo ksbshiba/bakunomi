@@ -137,6 +137,11 @@
       .door-tag::after { right: 8px; }
       .tag-en { font-family: 'Anton', sans-serif; font-size: 9.5px; letter-spacing: .32em; text-indent: .32em; color: #e2483d; line-height: 1; }
       .tag-jp { font-weight: 900; font-size: 17.5px; letter-spacing: .06em; line-height: 1.25; }
+      .about-toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: none; border: none; padding: 0; cursor: pointer; color: var(--ink); font: inherit; text-align: left; }
+      .about-toggle-title { font-size: 19px; font-weight: 800; }
+      .about-toggle-state { flex: none; font-size: 13.5px; font-weight: 800; color: var(--ink-soft); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 13px; }
+      #about-body { margin-top: 12px; }
+      #about-body p.desc:last-child { margin-bottom: 0; }
       .tag-room { font-family: 'Anton', sans-serif; font-size: 10.5px; letter-spacing: .22em; text-indent: .22em; color: #16130f; line-height: 1.5; }
       .door-center.invited .door-tag { border-color: #e2483d; box-shadow: 3px 3px 0 #e2483d, 0 8px 20px rgba(0, 0, 0, .35); }
       .door-center.invited::after { animation-duration: 1.4s; }
@@ -1648,9 +1653,14 @@
     <main id="screen-guide" class="wrap hidden">
       <button class="btn sub block" id="btn-guide-back" style="margin-bottom:14px">← 扉にもどる</button>
       <div class="card">
-        <h2>📖 このアプリについて</h2>
-        <p class="desc">幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
-        <p class="desc">入り口の扉が入口そのものです。真ん中の扉＝宴に参加する（ルームコード入力）、右の扉＝幹事が宴を始める、左の扉＝過去の履歴。宴の中では、飲んだ杯数の記録・乾杯・写真・ミニゲーム・目標RPGなどが全員の画面で同期します。</p>
+        <button type="button" class="about-toggle" id="btn-about-toggle" aria-expanded="false">
+          <span class="about-toggle-title">📖 このアプリについて</span>
+          <span class="about-toggle-state" id="about-toggle-state">開く ▽</span>
+        </button>
+        <div id="about-body" class="hidden">
+          <p class="desc keep-desc">幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
+          <p class="desc keep-desc">入り口の扉が入口そのものです。真ん中の扉＝宴に参加する（ルームコード入力）、右の扉＝幹事が宴を始める、左の扉＝過去の履歴。宴の中では、飲んだ杯数の記録・乾杯・写真・ミニゲーム・目標RPGなどが全員の画面で同期します。</p>
+        </div>
       </div>
       <div class="card">
         <h2>🚃 終電リマインド（この端末）</h2>
@@ -4766,6 +4776,12 @@ https://ksbshiba.github.io/bakunomi/
   $('door-scene').addEventListener('click', function () { clearTimeout(doorTimer); finishDoor(); });
   $('btn-sheet-close').addEventListener('click', function () { $('door-sheet').classList.add('hidden'); });
   $('btn-guide-open').addEventListener('click', function () { show('screen-guide'); window.scrollTo(0, 0); });
+  $('btn-about-toggle').addEventListener('click', function () {
+    var body = $('about-body');
+    var open = body.classList.toggle('hidden') === false;
+    $('about-toggle-state').textContent = open ? '閉じる △' : '開く ▽';
+    $('btn-about-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
   $('btn-guide-back').addEventListener('click', function () { show('screen-start'); window.scrollTo(0, 0); });
   $('btn-history-back').addEventListener('click', function () { show('screen-start'); });
   /* Premium (kanji plan) interest: local-only demand signal, no payment, no send. */
