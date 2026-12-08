@@ -131,15 +131,18 @@
       .door-center { left: 33%; top: 41%; width: 30%; height: 57%; }
       .door-right { left: 73.5%; top: 49%; width: 15.5%; height: 49%; }
       .door-left { left: 10.5%; top: 49%; width: 15.5%; height: 49%; }
-      .door-tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%) rotate(-2deg); background: #fffdf5; color: #16130f; border: 3px solid #16130f; border-radius: 12px; box-shadow: 3px 3px 0 #16130f, 0 8px 20px rgba(0, 0, 0, .35); padding: 12px 16px 8px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 0; }
+      .door-tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%) rotate(-2deg); background: rgba(255, 253, 245, .85); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: #16130f; border: 3px solid #16130f; border-radius: 12px; box-shadow: 3px 3px 0 #16130f, 0 8px 20px rgba(0, 0, 0, .35); padding: 12px 16px 8px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 0; }
       .door-tag::before, .door-tag::after { content: ''; position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: #16130f; }
       .door-tag::before { left: 8px; }
       .door-tag::after { right: 8px; }
       .tag-en { font-family: 'Anton', sans-serif; font-size: 9.5px; letter-spacing: .32em; text-indent: .32em; color: #e2483d; line-height: 1; }
       .tag-jp { font-weight: 900; font-size: 17.5px; letter-spacing: .06em; line-height: 1.25; }
+      .tag-room { font-family: 'Anton', sans-serif; font-size: 10.5px; letter-spacing: .22em; text-indent: .22em; color: #16130f; line-height: 1.5; }
+      .door-center.invited .door-tag { border-color: #e2483d; box-shadow: 3px 3px 0 #e2483d, 0 8px 20px rgba(0, 0, 0, .35); }
+      .door-center.invited::after { animation-duration: 1.4s; }
       .hint-arrow { display: inline-block; margin-left: 7px; font-weight: 900; animation: hint-bounce 1.6s ease-in-out infinite; }
       @keyframes hint-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
-      .door-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; background: #16130f; color: #fdf6e0; font-weight: 900; font-size: 14.5px; letter-spacing: .04em; padding: 8px 16px; border-radius: 999px; border: 2px solid #fdf6e0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; animation: hint-pulse 2.2s ease-in-out infinite; }
+      .door-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; background: rgba(22, 19, 15, .88); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: #fdf6e0; font-weight: 900; font-size: 14.5px; letter-spacing: .04em; padding: 8px 16px; border-radius: 999px; border: 2px solid #fdf6e0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; animation: hint-pulse 2.2s ease-in-out infinite; }
       @keyframes hint-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
       .door-right .door-tag, .door-left .door-tag { top: -20px; }
       #door-scene { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: #16130f; }
@@ -693,7 +696,7 @@
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
           <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
           <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag"><span class="tag-en">HISTORY</span><span class="tag-jp">履歴</span></span></button>
-          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag"><span class="tag-en">JOIN</span><span class="tag-jp">参加する</span></span></button>
+          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag" id="join-tag"><span class="tag-en" id="join-tag-en">JOIN</span><span class="tag-jp" id="join-tag-jp">参加する</span><span class="tag-room" id="join-tag-room" hidden></span></span></button>
           <div class="door-hint" aria-hidden="true">扉をタップして入ってね<span class="hint-arrow">↓</span></div>
           <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag"><span class="tag-en">HOST</span><span class="tag-jp">宴を始める</span></span></button>
         </div>
@@ -717,6 +720,7 @@
       </div>
       <div class="card door-panel" id="card-join">
         <h2>🙋 宴に参加する</h2>
+        <p class="desc" id="join-invited-note" hidden style="background:#fdf6e0;border:2px solid #e2483d;border-radius:10px;padding:8px 12px;color:#16130f;font-weight:700"></p>
         <p class="desc">幹事から聞いた6文字のルームコードを入力してください。QRコードを読み取った場合は、コードが自動で入ります。</p>
         <div class="field">
           <label for="join-code">ルームコード</label>
@@ -4739,8 +4743,9 @@ https://ksbshiba.github.io/bakunomi/
     var scene = $('door-scene');
     scene.classList.add('hidden'); scene.classList.remove('zoom');
     if (doorKind === 'history') { renderSavedHistory(); show('screen-history'); window.scrollTo(0, 0); return; }
-    $('card-join').classList.toggle('hidden', doorKind !== 'join');
-    $('card-create').classList.toggle('hidden', doorKind !== 'create');
+    if (doorKind === 'create') { $('btn-create').click(); return; }
+    $('card-join').classList.remove('hidden');
+    $('card-create').classList.add('hidden');
     $('door-sheet').classList.remove('hidden');
     window.scrollTo(0, 0);
     if (doorKind === 'join') { var jc = $('join-code'); if (jc) setTimeout(function () { try { jc.focus({ preventScroll: true }); } catch (e) {} }, 80); }
@@ -9968,6 +9973,18 @@ https://ksbshiba.github.io/bakunomi/
       $('join-code').value = m[1].toUpperCase();
       if (km) { pendingSecret = km[1]; pendingSecretFor = m[1].toUpperCase(); }
       toast('ルームコード ' + m[1].toUpperCase() + ' が入力されています');
+      var dj = $('door-join');
+      if (dj) {
+        dj.classList.add('invited');
+        $('join-tag-en').textContent = 'INVITED';
+        $('join-tag-jp').textContent = 'お呼ばれの宴';
+        var tr = $('join-tag-room');
+        tr.textContent = 'ROOM ' + m[1].toUpperCase();
+        tr.hidden = false;
+        var note = $('join-invited-note');
+        note.textContent = 'お呼ばれの宴があります。ルームコードは入力済みです。そのまま「この宴に参加」を押してください。';
+        note.hidden = false;
+      }
       installGuide.maybeAutoShow(1200);
     }
   })();
