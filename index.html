@@ -131,8 +131,13 @@
       .door-center { left: 33%; top: 41%; width: 30%; height: 57%; }
       .door-right { left: 73.5%; top: 49%; width: 15.5%; height: 49%; }
       .door-left { left: 10.5%; top: 49%; width: 15.5%; height: 49%; }
-      .door-tag { position: absolute; left: 50%; top: -13px; transform: translateX(-50%) rotate(-2deg); background: #fdf6e0; color: #1a1512; border: 2px solid #16130f; border-radius: 8px; box-shadow: 2px 2px 0 #16130f; font-weight: 900; font-size: 12.5px; padding: 3px 9px; white-space: nowrap; }
-      .door-right .door-tag, .door-left .door-tag { top: auto; bottom: -13px; }
+      .door-tag { position: absolute; left: 50%; top: -16px; transform: translateX(-50%) rotate(-2deg); background: #ffd23f; color: #1a1512; border: 2.5px solid #16130f; border-radius: 10px; box-shadow: 3px 3px 0 #16130f; font-weight: 900; font-size: 15px; padding: 6px 13px; white-space: nowrap; animation: tag-bob 2.6s ease-in-out infinite; }
+      @keyframes tag-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -4px; } }
+      .door-right .door-tag { animation-delay: .5s; }
+      .door-left .door-tag { animation-delay: 1s; }
+      .door-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; background: #16130f; color: #fdf6e0; font-weight: 900; font-size: 14.5px; letter-spacing: .04em; padding: 8px 16px; border-radius: 999px; border: 2px solid #fdf6e0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; animation: hint-pulse 2.2s ease-in-out infinite; }
+      @keyframes hint-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
+      .door-right .door-tag, .door-left .door-tag { top: -16px; }
       #door-scene { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: #16130f; }
       #door-scene img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.55, 0, .8, .4), opacity .9s ease; }
       #door-scene.zoom img { transform: scale(3.4); opacity: .2; }
@@ -682,9 +687,10 @@
         <div class="hero-art">
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
           <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
-          <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag">履歴</span></button>
-          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag">参加する</span></button>
-          <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag">幹事はこっち</span></button>
+          <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag">📚 履歴</span></button>
+          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag">🙋 参加する</span></button>
+          <div class="door-hint" aria-hidden="true">👇 扉をタップして入ってね</div>
+          <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag">🍻 幹事はここ</span></button>
         </div>
         <div class="hero-marquee" aria-hidden="true"><div class="hero-marquee-in">今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★ 今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★&nbsp;</div></div>
         <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
