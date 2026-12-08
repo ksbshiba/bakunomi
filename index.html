@@ -233,6 +233,10 @@
       .goal-bar .glabel { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
       .goal-bar .glabel .remain { color: var(--accent); }
       .boss-stage { position: relative; text-align: center; padding: 8px 0 2px; }
+      #boss-stage.diff-trial .boss-img { box-shadow: 0 0 22px rgba(110,220,150,.5); }
+      #boss-stage.diff-easy .boss-img { box-shadow: 0 0 22px rgba(100,170,255,.55); }
+      #boss-stage.diff-normal .boss-img { box-shadow: 0 0 28px rgba(190,120,255,.6); }
+      #boss-stage.diff-hard .boss-img { box-shadow: 0 0 36px rgba(255,64,64,.7); }
       .boss-emoji { font-size: 92px; line-height: 1.15; display: inline-block; animation: bossIdle 2.2s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,46,136,.45)); }
       @keyframes bossIdle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
       .boss-emoji.hit { animation: bossHit .45s ease; }
@@ -927,6 +931,7 @@
           <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
           <div id="boss-extra"></div>
           <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 飲む・乾杯・写真で攻撃する！</button>
+          <button class="btn block hidden" id="btn-clear-photo" style="margin-top:10px;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503;border-color:#a86e00">📸 クリア記念写真を撮る</button>
         </div>
         <h3 style="margin-top:18px">🎲 ゲーム発生</h3>
         <div class="card" style="margin-top:0">
@@ -946,6 +951,14 @@
             <button class="btn sub block" id="btn-goal-edit">設定を変更する</button>
           </div>
           <div id="goal-setup-form">
+          <div class="field">
+            <label for="goal-theme">テーマ</label>
+            <select id="goal-theme" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="boss">⚔️ 討伐バトル（敵をたおす）</option>
+              <option value="love">💘 恋に落とす（好感度を上げる）</option>
+              <option value="case">🔍 謎解き（手がかりを集める）</option>
+            </select>
+          </div>
           <div class="field">
             <label for="goal-diff">難易度</label>
             <select id="goal-diff" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
@@ -2251,6 +2264,7 @@ https://ksbshiba.github.io/bakunomi/
         <div class="big" aria-hidden="true">🎉</div>
         <h2>目標達成！</h2>
         <p id="celebrate-text" style="color:var(--ink-soft)"></p>
+        <button class="btn block" id="btn-celebrate-photo" style="margin-bottom:10px">📸 クリア記念写真を撮る</button>
         <button class="btn block" id="btn-celebrate-close">やったー！🍻</button>
       </div>
     </div>
@@ -2739,7 +2753,7 @@ https://ksbshiba.github.io/bakunomi/
         if (!ev.id || !ev.data) break;
         if (!state.photos) state.photos = [];
         if (state.photos.some(function (p) { return p.id === ev.id; })) break;
-        state.photos.push({ id: ev.id, by: ev.by, data: ev.data, ts: ev.ts || Date.now(), goods: {} });
+        state.photos.push({ id: ev.id, by: ev.by, data: ev.data, ts: ev.ts || Date.now(), goods: {}, clear: ev.clear || '' });
         if (state.photos.length > 10) state.photos = state.photos.slice(-10);
         if (remote) sndNice();
         state.seq++;
@@ -3249,7 +3263,7 @@ https://ksbshiba.github.io/bakunomi/
         var n = p.goods ? Object.keys(p.goods).length : 0;
         var mine = p.goods && p.goods[me.id];
         return { ts: p.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(p.by) + '">' + esc((memberName(p.by) || '?').slice(0, 1)) + '</span>' +
-          '<div class="c-body">' + (best === p.id ? '<div class="photo-award">👑 今夜のベストショット賞</div>' : '') +
+          '<div class="c-body">' + (p.clear ? '<div class="photo-award" style="background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503">🏆 ' + esc(p.clear) + '</div>' : '') + (best === p.id ? '<div class="photo-award">👑 今夜のベストショット賞</div>' : '') +
           '<div class="c-name">' + esc(memberName(p.by)) + '</div>' +
           '<img class="chat-photo" src="' + p.data + '" alt="投稿写真">' +
           '<button class="mini-btn good-btn' + (mine ? ' on' : '') + '" data-good="' + p.id + '">👍 グッド ' + n + '</button></div></div>' };
@@ -3300,6 +3314,8 @@ https://ksbshiba.github.io/bakunomi/
   };
   function goalThemeLabel(theme) { return theme === 'love' ? '💘 恋に落とす' : theme === 'case' ? '🔍 謎解き' : '⚔️ 討伐バトル'; }
   function rankMult(rank) { return 1 + (Math.max(1, rank || 1) - 1) * 0.15; }
+  var DIFF_OFFSET = { trial: -1, easy: 0, normal: 1, hard: 2 };
+  function diffTierIdx(g) { return Math.max(0, Math.min(BOSS_TIERS.length - 1, rankBand(g.rank) + (DIFF_OFFSET[g.diff] || 0))); }
   function rankBand(rank) { var r = Math.max(1, rank || 1); return r >= 20 ? 5 : r >= 17 ? 4 : r >= 13 ? 3 : r >= 9 ? 2 : r >= 5 ? 1 : 0; }
   function goalMaxHP(g) {
     var per = (GOAL_DIFFS[g.diff] || GOAL_DIFFS.normal).per;
@@ -3380,12 +3396,12 @@ https://ksbshiba.github.io/bakunomi/
     var goodCount = (state.photos || []).reduce(function (s, p) { return s + Object.keys(p.goods || {}).length; }, 0);
     var dmg = totalDrinks() + (state.kanpai || 0) * 3 + photoCount * 2 + goodCount + (state.goalBoost || 0);
     var tier;
-    if (g.diff) { tier = BOSS_TIERS[rankBand(g.rank)]; }
+    if (g.diff) { tier = BOSS_TIERS[diffTierIdx(g)]; }
     else {
       tier = BOSS_TIERS[BOSS_TIERS.length - 1];
       for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
     }
-    return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name, theme: g.theme || 'boss', rank: g.rank || 0, diff: g.diff || null };
+    return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name, theme: g.theme || 'boss', rank: g.rank || 0, diff: g.diff || null, tierIdx: g.diff ? diffTierIdx(g) : -1 };
   }
   var CASE_CLUES = ['🐾 足跡を発見', '🧤 証拠品を確保', '🗣️ 目撃証言ゲット', '💡 トリックが判明', '🎯 犯人の目星がついた'];
   function bossHitFx(amount, theme) {
@@ -3411,6 +3427,8 @@ https://ksbshiba.github.io/bakunomi/
     }
     var atk = $('btn-goal-attack');
     if (atk) atk.classList.toggle('hidden', !(active && !done && !(state.goal && state.goal.type === 'manners')));
+    var cp = $('btn-clear-photo');
+    if (cp) cp.classList.toggle('hidden', !(active && done && state.goal && state.goal.diff));
     var form = $('goal-setup-form'), sum = $('goal-setup-summary');
     if (form && sum) {
       var showForm = !active || goalEditOpen;
@@ -3436,7 +3454,7 @@ https://ksbshiba.github.io/bakunomi/
     var done = b.remain === 0;
     if (b.theme === 'love') return 'img/rpg/love-' + (done ? 3 : ratio >= 0.67 ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
     if (b.theme === 'case') return 'img/rpg/case-' + (done ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
-    if (b.diff) return 'img/rpg/boss-' + rankBand(b.rank) + '.jpg';
+    if (b.diff) return 'img/rpg/boss-' + (b.tierIdx >= 0 ? b.tierIdx : rankBand(b.rank)) + '.jpg';
     var idx = BOSS_TIERS.length - 1;
     for (var i = 0; i < BOSS_TIERS.length; i++) { if (b.maxHP <= BOSS_TIERS[i].max) { idx = i; break; } }
     return 'img/rpg/boss-' + idx + '.jpg';
@@ -3446,6 +3464,10 @@ https://ksbshiba.github.io/bakunomi/
     var fb = bossInfo();
     updateGoalFlow(!!fb, !!(fb && (fb.manners ? (state.goal && state.goal.done) : fb.remain === 0)));
     var stageEl = $('boss-stage'), artImg = $('boss-img');
+    if (stageEl) {
+      stageEl.classList.remove('diff-trial', 'diff-easy', 'diff-normal', 'diff-hard');
+      if (fb && fb.diff) stageEl.classList.add('diff-' + fb.diff);
+    }
     if (stageEl && artImg) {
       var artSrc = bossArtSrc();
       if (artSrc) {
@@ -3488,7 +3510,7 @@ https://ksbshiba.github.io/bakunomi/
       bar.className = 'boss-hpbar love';
       emojiEl.textContent = done ? '💘' : ratio >= 0.67 ? '😍' : ratio >= 0.34 ? '😊' : ratio > 0 ? '🙂' : '😐';
       emojiEl.className = 'boss-emoji';
-      nameEl.textContent = done ? '両思い成立！💘' : 'お姫様の好感度';
+      nameEl.textContent = done ? '両思い成立！💘' : 'お姫様の好感度' + (b.diff ? '（第' + b.rank + '段階・' + (GOAL_DIFFS[b.diff] || GOAL_DIFFS.normal).label + '）' : '');
       hpText.textContent = done
         ? '好感度MAX！お姫様が恋に落ちました🎉'
         : '好感度 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で両思い。🍺+1 🥂+3 📸+2 👍+1）';
@@ -3500,7 +3522,7 @@ https://ksbshiba.github.io/bakunomi/
       var unlocked = done ? CASE_CLUES.length : Math.floor(ratio * CASE_CLUES.length);
       emojiEl.textContent = done ? '🎉' : '🕵️';
       emojiEl.className = 'boss-emoji';
-      nameEl.textContent = done ? '事件解決！' : '謎の事件を捜査中';
+      nameEl.textContent = done ? '事件解決！' : '謎の事件を捜査中' + (b.diff ? '（第' + b.rank + '段階・' + (GOAL_DIFFS[b.diff] || GOAL_DIFFS.normal).label + '）' : '');
       hpText.textContent = done
         ? 'すべての謎が解けた！犯人確保🎉'
         : '捜査進捗 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で解決。🍺+1 🥂+3 📸+2 👍+1）';
@@ -3513,7 +3535,7 @@ https://ksbshiba.github.io/bakunomi/
     bar.className = 'boss-hpbar';
     emojiEl.textContent = done ? '💀' : b.emoji;
     emojiEl.className = 'boss-emoji' + (done ? ' dead' : '');
-    nameEl.textContent = done ? b.name + ' をたおした！🎉' : b.name + ' が あらわれた！';
+    nameEl.textContent = done ? b.name + ' をたおした！🎉' : b.name + ' が あらわれた！' + (b.diff ? '（第' + b.rank + '段階・' + (GOAL_DIFFS[b.diff] || GOAL_DIFFS.normal).label + '）' : '');
     hpText.textContent = done
       ? 'HP 0 ／ ' + b.maxHP + ' ― 撃破！おつかれさま🎉'
       : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（🍺飲む+1 🥂乾杯+3 📸写真+2 👍ないすぅ+1）';
@@ -9282,6 +9304,8 @@ https://ksbshiba.github.io/bakunomi/
     if (state.menu && state.menu.url) window.open(state.menu.url, '_blank', 'noopener');
   });
   $('btn-celebrate-close').addEventListener('click', function () { $('celebrate-modal').classList.add('hidden'); });
+  $('btn-celebrate-photo').addEventListener('click', openClearPhoto);
+  $('btn-clear-photo').addEventListener('click', openClearPhoto);
   $('btn-closing-close').addEventListener('click', function () { $('closing-overlay').classList.add('hidden'); });
 
   /* ================= games ================= */
@@ -9532,13 +9556,13 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-photo-both').addEventListener('click', function () {
     if (!pendingPhoto) return;
     downloadDataUrl(pendingPhoto.saveData, pendingPhoto.name);
-    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, ts: Date.now() });
+    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, clear: pendingPhoto.clear || '', ts: Date.now() });
     toast('📷 端末に保存して投稿しました');
     closePhotoSave();
   });
   $('btn-photo-share').addEventListener('click', function () {
     if (!pendingPhoto) return;
-    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, ts: Date.now() });
+    publish({ t: 'photo', by: me.id, id: pendingPhoto.id, data: pendingPhoto.shareData, clear: pendingPhoto.clear || '', ts: Date.now() });
     toast('📷 写真を投稿しました');
     closePhotoSave();
   });
@@ -9563,6 +9587,7 @@ https://ksbshiba.github.io/bakunomi/
         id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999),
         shareData: scaled(512, 0.68),
         saveData: scaled(1600, 0.85),
+        clear: pendingClearCaption || '',
         name: 'bakunomi-' + new Date().toISOString().slice(0, 10) + '-' + Date.now().toString(36) + '.jpg'
       };
       $('photo-save-preview').src = pendingPhoto.shareData;
@@ -9576,6 +9601,7 @@ https://ksbshiba.github.io/bakunomi/
      camera is unavailable (in-app browsers etc.). */
   var timerStream = null, timerFacing = 'environment', timerCounting = false, timerInterval = null;
   function stopTimerCam() {
+    pendingClearCaption = null;
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     timerCounting = false;
     if (timerStream) { timerStream.getTracks().forEach(function (t) { t.stop(); }); timerStream = null; }
@@ -9604,6 +9630,20 @@ https://ksbshiba.github.io/bakunomi/
       }
     }).catch(function () { timerCamFallback(); });
   }
+  var pendingClearCaption = null;
+  function clearCaption() {
+    var g = state && state.goal;
+    if (!g || !g.diff) return '';
+    var t = goalThemeLabel(g.theme).replace(/^[^\s]+\s/, '');
+    return '🎉 ' + t + ' 第' + (g.rank || 1) + '段階クリア！（' + (GOAL_DIFFS[g.diff] || GOAL_DIFFS.normal).label + '）';
+  }
+  function openClearPhoto() {
+    var cap = clearCaption();
+    if (!cap) return;
+    pendingClearCaption = cap;
+    var cm = $('celebrate-modal'); if (cm) cm.classList.add('hidden');
+    openTimerCam(cap, true);
+  }
   function openTimerCam(theme, auto) {
     var b = $('timer-cam-theme');
     if (theme) { b.textContent = 'お題：' + theme; b.style.display = 'block'; }
@@ -9621,6 +9661,17 @@ https://ksbshiba.github.io/bakunomi/
     var ctx = cv.getContext('2d');
     if (timerFacing === 'user') { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
     ctx.drawImage(v, 0, 0);
+    if (pendingClearCaption) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      var bh = Math.round(cv.height * 0.11);
+      var grad = ctx.createLinearGradient(0, cv.height - bh, 0, cv.height);
+      grad.addColorStop(0, 'rgba(255,193,7,0.94)'); grad.addColorStop(1, 'rgba(255,143,0,0.96)');
+      ctx.fillStyle = grad; ctx.fillRect(0, cv.height - bh, cv.width, bh);
+      ctx.fillStyle = '#3a2503';
+      ctx.font = '900 ' + Math.round(bh * 0.42) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pendingClearCaption, cv.width / 2, cv.height - bh / 2, cv.width * 0.94);
+    }
     function scaledFrom(max, q) {
       var scale = Math.min(1, max / Math.max(cv.width, cv.height));
       var c2 = document.createElement('canvas');
@@ -9632,6 +9683,7 @@ https://ksbshiba.github.io/bakunomi/
       id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999),
       shareData: scaledFrom(512, 0.68),
       saveData: scaledFrom(1600, 0.85),
+      clear: pendingClearCaption || '',
       name: 'bakunomi-' + new Date().toISOString().slice(0, 10) + '-' + Date.now().toString(36) + '.jpg'
     };
     stopTimerCam();
