@@ -131,10 +131,17 @@
       .door-center { left: 33%; top: 41%; width: 30%; height: 57%; }
       .door-right { left: 73.5%; top: 49%; width: 15.5%; height: 49%; }
       .door-left { left: 10.5%; top: 49%; width: 15.5%; height: 49%; }
-      .door-tag { position: absolute; left: 50%; top: -18px; transform: translateX(-50%) rotate(-2deg); background: #fffdf5; color: #16130f; border: 3px solid #16130f; border-radius: 12px; box-shadow: 3px 3px 0 #16130f, 0 8px 20px rgba(0, 0, 0, .35); font-weight: 900; font-size: 17px; letter-spacing: .03em; padding: 8px 15px; white-space: nowrap; }
+      .door-tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%) rotate(-2deg); background: #fffdf5; color: #16130f; border: 3px solid #16130f; border-radius: 12px; box-shadow: 3px 3px 0 #16130f, 0 8px 20px rgba(0, 0, 0, .35); padding: 12px 16px 8px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 0; }
+      .door-tag::before, .door-tag::after { content: ''; position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: #16130f; }
+      .door-tag::before { left: 8px; }
+      .door-tag::after { right: 8px; }
+      .tag-en { font-family: 'Anton', sans-serif; font-size: 9.5px; letter-spacing: .32em; text-indent: .32em; color: #e2483d; line-height: 1; }
+      .tag-jp { font-weight: 900; font-size: 17.5px; letter-spacing: .06em; line-height: 1.25; }
+      .hint-arrow { display: inline-block; margin-left: 7px; font-weight: 900; animation: hint-bounce 1.6s ease-in-out infinite; }
+      @keyframes hint-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
       .door-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; background: #16130f; color: #fdf6e0; font-weight: 900; font-size: 14.5px; letter-spacing: .04em; padding: 8px 16px; border-radius: 999px; border: 2px solid #fdf6e0; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); pointer-events: none; white-space: nowrap; animation: hint-pulse 2.2s ease-in-out infinite; }
       @keyframes hint-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
-      .door-right .door-tag, .door-left .door-tag { top: -18px; }
+      .door-right .door-tag, .door-left .door-tag { top: -20px; }
       #door-scene { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: #16130f; }
       #door-scene img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s cubic-bezier(.55, 0, .8, .4), opacity .9s ease; }
       #door-scene.zoom img { transform: scale(3.4); opacity: .2; }
@@ -685,14 +692,14 @@
         <div class="hero-art">
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
           <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
-          <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag">📚 履歴</span></button>
-          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag">🙋 参加する</span></button>
-          <div class="door-hint" aria-hidden="true">👇 扉をタップして入ってね</div>
-          <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag">🍻 幹事はここ</span></button>
+          <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag"><span class="tag-en">HISTORY</span><span class="tag-jp">履歴</span></span></button>
+          <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag"><span class="tag-en">JOIN</span><span class="tag-jp">参加する</span></span></button>
+          <div class="door-hint" aria-hidden="true">扉をタップして入ってね<span class="hint-arrow">↓</span></div>
+          <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag"><span class="tag-en">HOST</span><span class="tag-jp">宴を始める</span></span></button>
         </div>
         <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
       </div>
-      <button class="btn sub block" id="btn-guide-open" style="margin-top:16px">📖 説明・設定・幹事プランはこちら</button>
+      <button class="btn sub block" id="btn-guide-open" style="margin-top:16px">説明・設定・幹事プランはこちら →</button>
 
       <div class="card hidden" id="resume-card" style="border:2px solid #ffd166">
         <h2>🍶 さっきの宴に戻る</h2>
