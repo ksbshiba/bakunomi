@@ -1304,7 +1304,7 @@ https://ksbshiba.github.io/bakunomi/
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが全員に始まります（⚔️対戦／🤝協力モード）。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -1340,6 +1340,10 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div id="game-back" class="game-back hidden">
           <button class="btn sub" id="btn-game-back">← ゲーム一覧にもどる</button>
+        </div>
+        <div id="encounter-banner" class="hidden" style="border:2px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--surface-2)">
+          <div id="encounter-banner-text" style="font-weight:700;font-size:14.5px;line-height:1.6"></div>
+          <button class="btn block hidden" id="btn-encounter-clear" style="margin-top:10px">🤝 協力達成！（全員にごほうび）</button>
         </div>
         <div class="game-card" data-game="rpg">
           <h3>⚔️ ばくののみRPG</h3>
@@ -2448,6 +2452,26 @@ https://ksbshiba.github.io/bakunomi/
       try { client.publish(topic(), JSON.stringify(ev)); } catch (e) { /* ignore */ }
     }
     if (ev.t !== 'snap' && ev.t !== 'sync-req') handleEvent(ev, false);
+    maybeEncounter(ev);
+  }
+
+  /* Random encounter: adding a drink can trigger a mini game for the whole
+     room (publisher rolls; the result travels inside the event so every
+     client plays the same game in the same mode). */
+  var lastEncounterAt = 0;
+  var currentEncounter = null;
+  function maybeEncounter(ev) {
+    if (!ev || ev.t !== 'drink') return;
+    if (!me || !state || !state.members) return;
+    if (Object.keys(state.members).length < 2) return;
+    var now = Date.now();
+    if (now - lastEncounterAt < 90000) return;
+    if (Math.random() >= 0.18) return;
+    lastEncounterAt = now;
+    var pool = ['cards', 'wani', 'kokon', 'yubisuma'];
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    var mode = Math.random() < 0.5 ? 'coop' : 'vs';
+    publish({ t: 'encounter', game: pick, mode: mode, by: me.id, ts: now });
   }
 
   /* snapshot request handling: answer with delay; cancel if someone else answered first */
@@ -2871,6 +2895,29 @@ https://ksbshiba.github.io/bakunomi/
         grantCard(ev.by, ev.kind === 'boost' ? 'boost' : 'rest', 'ミニゲーパックで勝利');
         if (remote) toast('🏆 ' + memberName(ev.by) + ' さんがミニゲーパックで勝ってカードを引いた！');
         scheduleSave();
+        state.seq++;
+        break;
+      }
+      case 'encounter': {
+        lastEncounterAt = ev.ts || Date.now();
+        currentEncounter = { id: ev.eid || String(ev.ts || ''), game: ev.game, mode: ev.mode, cleared: false };
+        playEncounterFx(ev.game, ev.mode);
+        state.seq++;
+        break;
+      }
+      case 'encounter-clear': {
+        if (currentEncounter && !currentEncounter.cleared && ev.enc === currentEncounter.id) {
+          currentEncounter.cleared = true;
+          Object.keys(state.members).forEach(function (id) { grantCard(id, ev.kind === 'boost' ? 'boost' : 'rest', '協力ゲーム達成'); });
+          if (state.goal && state.goal.type !== 'manners') {
+            state.goalBoost = (state.goalBoost || 0) + 3;
+            renderBoss();
+          }
+          toast('🤝 協力達成！全員にごほうびカード' + ((state.goal && state.goal.type !== 'manners') ? '＆目標 +3' : ''));
+          sndFanfare();
+          var cb = $('btn-encounter-clear'); if (cb) cb.classList.add('hidden');
+          scheduleSave();
+        }
         state.seq++;
         break;
       }
@@ -8129,6 +8176,7 @@ https://ksbshiba.github.io/bakunomi/
     menu.classList.remove('hidden');
     $('game-back').classList.add('hidden');
     document.querySelectorAll('#tab-game .game-card').forEach(function (c) { c.classList.add('hidden'); });
+    var eb = $('encounter-banner'); if (eb) eb.classList.add('hidden');
     currentGameId = null;
     gameFromPack = false;
   }
@@ -8279,6 +8327,54 @@ https://ksbshiba.github.io/bakunomi/
       }
     }, 90);
   }
+  function setEncounterBanner(gameId, mode) {
+    var bn = $('encounter-banner'); if (!bn) return;
+    var tx = $('encounter-banner-text');
+    var cb = $('btn-encounter-clear');
+    if (mode === 'coop') {
+      tx.textContent = '🤝 協力モードでゲーム発生中！みんなで成功したら「協力達成！」を押してね（全員にごほうびカード＆目標+3）';
+      if (cb) cb.classList.remove('hidden');
+    } else {
+      tx.textContent = '⚔️ 対戦モードでゲーム発生中！勝った人が「🏆 勝った！」でごほうびカードを引けます';
+      if (cb) cb.classList.add('hidden');
+    }
+    bn.classList.remove('hidden');
+  }
+  function playEncounterFx(gameId, mode) {
+    var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
+    if (!pick) return;
+    var finish = function () {
+      var tb = document.querySelector('#tabbar button[data-tab="game"]');
+      if (tb) tb.click();
+      gameFromPack = true;
+      openGame(gameId);
+      setEncounterBanner(gameId, mode);
+      window.scrollTo(0, 0);
+    };
+    var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
+    if (!ov || !nm) { finish(); return; }
+    if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
+    ov.classList.remove('hidden');
+    sb.textContent = '🎲 ゲーム発生！（飲んでたら出てきた）';
+    var started = Date.now();
+    omakaseTimer = setInterval(function () {
+      var el = Date.now() - started;
+      if (el < 1400) {
+        nm.textContent = PACK_POOL[Math.floor(Math.random() * PACK_POOL.length)].name;
+        if (Math.random() < 0.5) sndDrink();
+      } else {
+        clearInterval(omakaseTimer); omakaseTimer = null;
+        nm.textContent = pick.name;
+        sb.textContent = mode === 'coop' ? '🤝 協力モード：みんなで成功させよう！' : '⚔️ 対戦モード：勝った人がごほうび！';
+        sndFanfare();
+        if (navigator.vibrate) navigator.vibrate(120);
+        setTimeout(function () {
+          ov.classList.add('hidden');
+          finish();
+        }, 1200);
+      }
+    }, 90);
+  }
   $('btn-pack-open').addEventListener('click', function () {
     var pick = PACK_POOL[Math.floor(Math.random() * PACK_POOL.length)];
     publish({ t: 'packopen', game: pick.id, by: me.id, ts: Date.now() });
@@ -8286,6 +8382,11 @@ https://ksbshiba.github.io/bakunomi/
   $('btn-pack-win').addEventListener('click', function () {
     var kind = Math.random() < 0.5 ? 'rest' : 'boost';
     publish({ t: 'packwin', by: me.id, kind: kind, ts: Date.now() });
+  });
+  $('btn-encounter-clear').addEventListener('click', function () {
+    if (!currentEncounter || currentEncounter.cleared) { toast('いま協力ゲームは発生していません'); return; }
+    var kind = Math.random() < 0.5 ? 'boost' : 'rest';
+    publish({ t: 'encounter-clear', enc: currentEncounter.id, kind: kind, by: me.id, ts: Date.now() });
   });
 
   /* ================= kokon-tozai (category naming game) ================= */
