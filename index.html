@@ -1313,6 +1313,7 @@ https://ksbshiba.github.io/bakunomi/
             <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
+            <button class="game-tile" data-open-game="photochance"><span class="gt-ic">📸</span><span class="gt-name">フォトチャンス</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1387,6 +1388,13 @@ https://ksbshiba.github.io/bakunomi/
             <button class="btn block" id="btn-pack-win">🏆 勝った！ごほうびカードを引く</button>
             <div style="font-size:12px;color:var(--ink-soft);margin-top:6px">リアルでやるゲーム（古今東西・指スマなど）は、勝った本人が押してください。休憩カードかブーストカードがランダムで1枚もらえます。</div>
           </div>
+        </div>
+        <div class="game-card" data-game="photochance">
+          <h3>📸 フォトチャンス</h3>
+          <p class="desc">写真を撮るきっかけを作る係です。お題を引くと全員の画面に同じお題が出ます。その場で撮った写真は「思い出」に残ります。乾杯が5回ごとの節目でも、乾杯の演出にフォトチャンスのお題が自動で出ます。お酒を飲まない人も主役になれるお題ばかりです。</p>
+          <div class="mission-box" id="photochance-box">まだ引いていません</div>
+          <button class="btn block" id="btn-photochance-draw" style="margin-top:12px">🎲 お題を引く（全員に共有）</button>
+          <button class="btn sub block" id="btn-photochance-shoot" style="margin-top:10px">📷 お題で写真を撮る</button>
         </div>
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
@@ -1874,6 +1882,11 @@ https://ksbshiba.github.io/bakunomi/
           <div class="kc-emoji">🍻</div>
           <div class="kc-text">かんぱーい！</div>
           <div class="kc-count" id="kanpai-celebrate-count">1回目</div>
+          <div id="kc-photochance" class="hidden" style="margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px">
+            <div style="font-weight:900;color:#ffd54d;font-size:15px">📸 フォトチャンス！</div>
+            <div id="kc-photochance-theme" style="color:#fff;font-weight:800;font-size:17px;margin-top:4px"></div>
+            <div class="kc-btns" style="margin-top:10px"><button class="btn" id="btn-kc-photo">📷 写真を撮る</button></div>
+          </div>
           <div class="kc-btns">
             <button class="btn" id="btn-kanpai-video">🎥 この瞬間を動画で撮る</button>
             <button class="btn sub" id="btn-kanpai-celebrate-close">閉じる</button>
@@ -2760,6 +2773,12 @@ https://ksbshiba.github.io/bakunomi/
         state.seq++;
         break;
       }
+      case 'photochance': {
+        var pb = $('photochance-box'); if (pb) pb.textContent = ev.text;
+        if (remote) toast('📸 フォトチャンスのお題が出ました');
+        state.seq++;
+        break;
+      }
       case 'wanistart': {
         state.wani = { count: ev.count, trap: ev.trap, opened: {}, order: ev.order, round: 0, challenger: ev.order[0], done: false, result: null, loser: null };
         state.seq++;
@@ -3273,6 +3292,18 @@ https://ksbshiba.github.io/bakunomi/
     var ov = $('kanpai-celebrate');
     if (!ov) return;
     $('kanpai-celebrate-count').textContent = state.kanpai + '回目';
+    /* Every 5th kanpai is a photo chance: same theme on every screen,
+       picked deterministically from the kanpai count. */
+    var milestone = state.kanpai > 0 && state.kanpai % 5 === 0;
+    var kcp = $('kc-photochance');
+    if (kcp) {
+      kcp.classList.toggle('hidden', !milestone);
+      if (milestone) {
+        var theme = PHOTO_THEMES[(state.kanpai / 5 - 1) % PHOTO_THEMES.length];
+        $('kc-photochance-theme').textContent = theme;
+        var pb2 = $('photochance-box'); if (pb2) pb2.textContent = theme;
+      }
+    }
     ov.classList.remove('hidden');
     if (navigator.vibrate) { try { navigator.vibrate(180); } catch (e) {} }
     var box = $('kanpai-particles');
@@ -3288,7 +3319,7 @@ https://ksbshiba.github.io/bakunomi/
       box.appendChild(s);
     }
     clearTimeout(celebrateTimer);
-    celebrateTimer = setTimeout(hideKanpaiCelebration, 6000);
+    celebrateTimer = setTimeout(hideKanpaiCelebration, milestone ? 12000 : 6000);
   }
   function hideKanpaiCelebration() {
     var ov = $('kanpai-celebrate');
@@ -8023,6 +8054,7 @@ https://ksbshiba.github.io/bakunomi/
     { id: 'yubisuma', name: '👆 指スマ' },
     { id: 'wani', name: '🐊 ワニワニ' },
     { id: 'yoi', name: '🍺 酔い度チェッカー' },
+    { id: 'photochance', name: '📸 フォトチャンス' },
     { id: 'karaoke', name: '🎤 カラオケ' }
   ];
   var omakaseTimer = null;
@@ -8121,6 +8153,31 @@ https://ksbshiba.github.io/bakunomi/
     $('kokon-box').textContent = text;
     publish({ t: 'kokon', text: text, ts: Date.now() });
   });
+
+  /* ================= photo chance (photo-taking prompts) ================= */
+  var PHOTO_THEMES = [
+    '全員で乾杯ポーズ！グラスもコップも高く上げて',
+    '今日イチの笑顔で集合写真',
+    '全員で変顔！一番すごい顔が勝ち',
+    '今飲んでる一杯（ドリンク）と一緒に自撮り',
+    '今日のMVPを囲んで記念撮影',
+    '全員でハートを作って',
+    '乾杯の瞬間をもう一回再現して撮る',
+    '一番楽しそうな人とツーショット',
+    'テーブルのごちそうを上から全員分',
+    '今日の主役を真ん中に集合写真',
+    'ピース全員分そろえて一枚',
+    '飲んでない人の爽やか笑顔を主役に一枚',
+    '推しのポーズを全員でマネして',
+    'グラスを並べて「乾杯タワー」を撮影',
+    '〆の一枚：全員で「おつかれさま」ポーズ'
+  ];
+  $('btn-photochance-draw').addEventListener('click', function () {
+    var text = PHOTO_THEMES[Math.floor(Math.random() * PHOTO_THEMES.length)];
+    $('photochance-box').textContent = text;
+    publish({ t: 'photochance', text: text, ts: Date.now() });
+  });
+  $('btn-photochance-shoot').addEventListener('click', function () { $('chat-photo-input').click(); });
 
   /* ================= wani (crocodile teeth) ================= */
   var waniCountSel = 8;
@@ -8656,6 +8713,7 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-kanpai-celebrate-close').addEventListener('click', hideKanpaiCelebration);
   $('btn-kanpai-video').addEventListener('click', function () { hideKanpaiCelebration(); $('kanpai-video-input').click(); });
+  $('btn-kc-photo').addEventListener('click', function () { hideKanpaiCelebration(); $('chat-photo-input').click(); });
   $('btn-kanpai-video2').addEventListener('click', function () { $('kanpai-video-input').click(); });
   $('kanpai-video-input').addEventListener('change', function () {
     var f = this.files && this.files[0];
