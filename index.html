@@ -26,7 +26,7 @@
     <title>今宵はお酒とともに。｜爆飲みアプリ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
@@ -95,21 +95,36 @@
       .hidden { display: none !important; }
 
       /* ---------- start / join screens ---------- */
-      .start-hero { padding: 26px 4px 8px; text-align: center; position: relative; }
-      .hero-art { position: relative; border: 3px solid #16130f; border-radius: 22px; overflow: hidden; box-shadow: 6px 6px 0 #16130f; line-height: 0; }
+      .start-hero { padding: 0 4px 8px; text-align: center; position: relative; }
+      /* The start screen is a retro poster sheet: cream paper, halftone dots, black frame */
+      #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 16px 26px; margin-top: 16px; color: #241d16; }
+      .hero-art { position: relative; margin: 0 -16px; border-bottom: 3px solid #16130f; border-radius: 23px 23px 0 0; overflow: hidden; line-height: 0; }
       .hero-art img { width: 100%; height: auto; display: block; }
       .hero-sign { position: absolute; left: 50%; top: 33.5%; transform: translate(-50%, -50%); width: 38%; color: #1a1512; line-height: 1; pointer-events: none; }
-      .hero-sign-main { display: block; font-weight: 900; letter-spacing: -.01em; font-size: clamp(19px, 6.8vw, 32px); transform: scaleY(1.18); }
-      .hero-sign-sub { display: block; margin-top: 7px; font-weight: 900; font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .42em; text-indent: .42em; text-decoration: underline; text-underline-offset: 3px; }
-      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 10px 20px; margin-top: 18px; }
+      .hero-sign-main { display: block; font-family: 'Anton', 'M PLUS Rounded 1c', sans-serif; letter-spacing: .015em; font-size: clamp(21px, 7.4vw, 36px); }
+      .hero-sign-sub { display: block; margin-top: 6px; font-weight: 900; font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .42em; text-indent: .42em; text-decoration: underline; text-underline-offset: 3px; }
+      .hero-hanko { position: absolute; right: -14px; top: -12px; width: 26px; height: 26px; background: #e2483d; color: #fff; font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center; border-radius: 5px; transform: rotate(9deg); box-shadow: 2px 2px 0 rgba(22, 19, 15, .55); }
+      .hero-marquee { margin: 0 -16px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 7px 0; }
+      .hero-marquee-in { display: inline-block; white-space: nowrap; font-weight: 900; font-size: 13px; letter-spacing: .16em; animation: hero-marquee 20s linear infinite; }
+      @keyframes hero-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 10px 20px; margin-top: 20px; transform: rotate(-1.2deg); }
       .hero-bubble::before { content: ''; position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 18px; height: 18px; background: #fdf6e0; border-left: 2.5px solid #16130f; border-top: 2.5px solid #16130f; }
       .hero-bubble h1 { font-size: 24px; font-weight: 900; margin: 0; color: #1a1512; letter-spacing: .02em; }
-      .start-hero p { color: var(--ink-soft); margin: 14px auto 0; max-width: 30em; font-size: 15px; line-height: 1.7; }
-      /* Start screen goes retro-poster: cream signs with black borders and hard shadows */
-      #screen-start .card h2 { display: inline-block; background: #fdf6e0; color: #1a1512; border: 2px solid #16130f; border-radius: 10px; padding: 4px 12px; box-shadow: 3px 3px 0 #16130f; text-shadow: none; }
+      .start-hero p { color: #5c5245; margin: 14px auto 0; max-width: 30em; font-size: 15px; line-height: 1.7; }
+      /* Poster-world cards and controls, scoped to the start screen */
+      #screen-start .card { background: #fffaf0; border: 2.5px solid #16130f; box-shadow: 5px 5px 0 #16130f; color: #241d16; }
+      #screen-start .card h2 { display: inline-block; background: #ffd23f; color: #1a1512; border: 2px solid #16130f; border-radius: 10px; padding: 4px 12px; box-shadow: 3px 3px 0 #16130f; text-shadow: none; }
+      #screen-start .card p.desc { color: #5c5245; }
       #screen-start .btn { background: #ffd23f; color: #1a1512; border: 2.5px solid #16130f; box-shadow: 4px 4px 0 #16130f; }
       #screen-start .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #16130f; }
       #screen-start .btn.sub { background: #fdf6e0; box-shadow: 3px 3px 0 #16130f; }
+      #screen-start .field input, #screen-start select, #screen-start textarea { background: #fff !important; color: #1a1512 !important; border: 2.5px solid #16130f !important; }
+      #screen-start #resume-card { border: 3px solid #e2483d !important; }
+      #screen-start .premium-card { border: 3px solid #e2483d; box-shadow: 5px 5px 0 #e2483d; }
+      #screen-start .premium-price { color: #e2483d; }
+      #screen-start .premium-price small { color: #5c5245; }
+      #screen-start [style*="background:var(--surface-2)"] { background: #fff !important; border-color: rgba(22, 19, 15, .4) !important; }
+      #screen-start [style*="border-top:1px solid var(--line)"] { border-top: 2px dashed rgba(22, 19, 15, .3) !important; }
       .card {
         background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
         box-shadow: 0 0 18px rgba(88, 80, 236, .13), var(--shadow); padding: 20px; margin-top: 18px;
@@ -652,8 +667,9 @@
       <div class="start-hero">
         <div class="hero-art">
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
-          <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span></div>
+          <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
         </div>
+        <div class="hero-marquee" aria-hidden="true"><div class="hero-marquee-in">今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★ 今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★&nbsp;</div></div>
         <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
         <p>幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
       </div>
