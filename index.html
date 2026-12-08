@@ -1309,7 +1309,7 @@ https://ksbshiba.github.io/bakunomi/
           <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが全員に始まります（⚔️対戦／🤝協力モード）。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが全員に始まります（⚔️対戦／🤝協力モード）。乾杯の直後・撮影中・お開き後は発生しません。</p>
       </section>
 
       <!-- TAB: ranking -->
@@ -2465,11 +2465,20 @@ https://ksbshiba.github.io/bakunomi/
      room (publisher rolls; the result travels inside the event so every
      client plays the same game in the same mode). */
   var lastEncounterAt = 0;
+  var lastKanpaiAt = 0;
   var currentEncounter = null;
   function maybeEncounter(ev) {
     if (!ev || ev.t !== 'drink') return;
     if (!me || !state || !state.members) return;
     if (Object.keys(state.members).length < 2) return;
+    /* Priority: kanpai and photos win over encounters. Never interrupt a
+       toast (5 s grace), an open camera, a game already on screen, or the
+       settlement after the party closed. */
+    if (state.closed) return;
+    if (currentGameId) return;
+    if (Date.now() - lastKanpaiAt < 5000) return;
+    var cam = $('timer-cam-overlay');
+    if (cam && !cam.classList.contains('hidden')) return;
     var now = Date.now();
     if (now - lastEncounterAt < 90000) return;
     if (Math.random() >= 0.18) return;
@@ -2739,6 +2748,7 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'kanpai': {
         state.kanpai++;
+        lastKanpaiAt = Date.now();
         if (state.kanpai % 5 === 0) {
           var kanpaiCardKind = (state.kanpai / 5) % 2 === 1 ? 'rest' : 'boost';
           Object.keys(state.members).forEach(function (id) { grantCard(id, kanpaiCardKind, '乾杯' + state.kanpai + '回記念'); });
@@ -8378,11 +8388,16 @@ https://ksbshiba.github.io/bakunomi/
     var pick = PACK_POOL.filter(function (g) { return g.id === gameId; })[0];
     if (!pick) return;
     var finish = function () {
-      var tb = document.querySelector('#tabbar button[data-tab="game"]');
-      if (tb) tb.click();
+      var activeBtn = document.querySelector('#tabbar button.on');
+      var stayTab = activeBtn && activeBtn.getAttribute('data-tab') === 'close';
       gameFromPack = true;
+      if (!stayTab) {
+        var tb = document.querySelector('#tabbar button[data-tab="game"]');
+        if (tb) tb.click();
+      }
       openGame(gameId);
       setEncounterBanner(gameId, mode);
+      if (stayTab) toast('🎲 ゲーム発生！（締めが終わったらゲームタブで参加してね）');
       window.scrollTo(0, 0);
     };
     var ov = $('omakase-overlay'), nm = $('omakase-name'), sb = $('omakase-sub');
