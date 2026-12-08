@@ -947,28 +947,23 @@
           </div>
           <div id="goal-setup-form">
           <div class="field">
-            <label for="goal-type">目標の種類</label>
-            <select id="goal-type" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="total">全員で合計 ○杯</option>
-              <option value="kanpai">全員で乾杯 ○回</option>
-              <option value="each">各自 ○杯ずつ</option>
-              <option value="manners">全員潰れずに帰る（マナー目標）</option>
+            <label for="goal-diff">難易度</label>
+            <select id="goal-diff" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="trial">🌱 お試し（1人あたり 2）</option>
+              <option value="easy">😊 簡単（1人あたり 5）</option>
+              <option value="normal" selected>🔥 普通（1人あたり 9）</option>
+              <option value="hard">💀 ハード（1人あたり 14）</option>
             </select>
           </div>
           <div class="field">
-            <label for="goal-theme">テーマ</label>
-            <select id="goal-theme" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-              <option value="boss">⚔️ 討伐バトル（敵をたおす）</option>
-              <option value="love">💘 恋に落とす（好感度を上げる）</option>
-              <option value="case">🔍 謎解き（手がかりを集める）</option>
+            <label for="goal-rank">段階（ランク）</label>
+            <select id="goal-rank" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+              <option value="1">第1段階（挑戦中）</option>
             </select>
-          </div>
-          <div class="field" id="goal-num-field">
-            <label for="goal-num" id="goal-num-label">杯数</label>
-            <input type="number" id="goal-num" min="1" max="999" value="30" />
+            <p class="desc" id="goal-rank-note" style="margin-top:6px"></p>
+            <p class="desc" id="goal-hp-preview" style="margin-top:2px"></p>
           </div>
           <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
-          <button class="btn sub block hidden" id="btn-goal-done" style="margin-top:10px">✅ 全員無事に帰れた！（達成）</button>
           <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
           </div>
         </div>
@@ -2818,10 +2813,16 @@ https://ksbshiba.github.io/bakunomi/
         }
         break;
       }
+      case 'hostranks': {
+        state.hostRanks = ev.ranks || {};
+        renderGoalRankOptions();
+        state.seq++;
+        break;
+      }
       case 'goal': {
-        var prevGoalKey = state.goal ? state.goal.type + ':' + state.goal.target + ':' + (state.goal.theme || 'boss') : '';
+        var prevGoalKey = state.goal ? JSON.stringify(state.goal) : '';
         state.goal = ev.goal || null;
-        var newGoalKey = state.goal ? state.goal.type + ':' + state.goal.target + ':' + (state.goal.theme || 'boss') : '';
+        var newGoalKey = state.goal ? JSON.stringify(state.goal) : '';
         if (state.goal && newGoalKey !== prevGoalKey) {
           state.goalBoost = 0;
         }
@@ -3169,6 +3170,11 @@ https://ksbshiba.github.io/bakunomi/
   function goalProgress() {
     if (!state.goal) return null;
     var g = state.goal;
+    if (g.diff) {
+      var b = bossInfo();
+      if (!b) return null;
+      return { label: '🎯 ' + goalThemeLabel(g.theme) + ' 第' + (g.rank || 1) + '段階（' + (GOAL_DIFFS[g.diff] || GOAL_DIFFS.normal).label + '）', now: b.dmg, target: b.maxHP, remain: b.remain, unit: '' };
+    }
     if (g.type === 'total') {
       var tot = totalDrinks();
       return { label: '🎯 全員で ' + g.target + ' 杯', now: tot, target: g.target, remain: Math.max(0, g.target - tot), unit: ' 杯' };
@@ -3190,7 +3196,10 @@ https://ksbshiba.github.io/bakunomi/
     if (achieved && !goalCelebrated) {
       goalCelebrated = true;
       if (state.goal && !state.goal.done && state.goal.type !== 'manners') { /* display only */ }
-      $('celebrate-text').textContent = state.goal.type === 'manners'
+      if (state.goal.diff) recordRankClear(state.goal.theme || 'boss', state.goal.rank || 1);
+      $('celebrate-text').textContent = state.goal.diff
+        ? (state.goal.theme === 'love' ? '好感度MAX！両思い成立です！' : state.goal.theme === 'case' ? '事件解決！すべての謎が解けました！' : 'ボスをたおしました！') + ' 第' + (state.goal.rank || 1) + '段階クリア！'
+        : state.goal.type === 'manners'
         ? '全員潰れずに帰れました！えらい！'
         : state.goal.theme === 'love' ? '好感度MAX！両思い成立です！'
         : state.goal.theme === 'case' ? '事件解決！すべての謎が解けました！'
@@ -3267,10 +3276,9 @@ https://ksbshiba.github.io/bakunomi/
     $('goal-label').textContent = p.label;
     $('goal-remain').textContent = p.manners
       ? (state.goal.done ? '達成！🎉' : 'みんな無事に帰ろう')
-      : (p.remain > 0 ? 'あと ' + p.remain + (p.each ? ' 人' : (p.unit || ' 杯')) : '達成！🎉');
+      : (p.remain > 0 ? 'あと ' + p.remain + (p.each ? ' 人' : (p.unit !== undefined ? p.unit : ' 杯')) : '達成！🎉');
     $('goal-fill').style.width = Math.min(100, p.target ? (p.now / p.target) * 100 : 0) + '%';
     $('goal-track').className = 'track' + (p.remain === 0 ? ' done' : '');
-    $('btn-goal-done').classList.toggle('hidden', !(state.goal && state.goal.type === 'manners' && !state.goal.done));
     $('btn-goal-clear').classList.toggle('hidden', !state.goal);
     renderBoss();
   }
@@ -3284,13 +3292,83 @@ https://ksbshiba.github.io/bakunomi/
     { max: 80, emoji: '👺', name: 'テング大王' },
     { max: 999999, emoji: '🐲', name: 'ドラゴンキング' }
   ];
+  var GOAL_DIFFS = {
+    trial: { label: '🌱 お試し', per: 2 },
+    easy: { label: '😊 簡単', per: 5 },
+    normal: { label: '🔥 普通', per: 9 },
+    hard: { label: '💀 ハード', per: 14 }
+  };
+  function goalThemeLabel(theme) { return theme === 'love' ? '💘 恋に落とす' : theme === 'case' ? '🔍 謎解き' : '⚔️ 討伐バトル'; }
+  function rankMult(rank) { return 1 + (Math.max(1, rank || 1) - 1) * 0.15; }
+  function rankBand(rank) { var r = Math.max(1, rank || 1); return r >= 20 ? 5 : r >= 17 ? 4 : r >= 13 ? 3 : r >= 9 ? 2 : r >= 5 ? 1 : 0; }
+  function goalMaxHP(g) {
+    var per = (GOAL_DIFFS[g.diff] || GOAL_DIFFS.normal).per;
+    var members = g.members || Math.max(1, Object.keys(state.members || {}).length);
+    return Math.max(1, Math.round(per * members * rankMult(g.rank)));
+  }
+  /* Host-carried stage ladder: clears are recorded on the host's device
+     and shared to the room as state.hostRanks. */
+  var HOST_RANKS_KEY = 'bakunomi_host_ranks_v1';
+  function loadHostRanks() { try { return JSON.parse(localStorage.getItem(HOST_RANKS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function isHostDevice() { return !!(isHost || (typeof lobbyHost !== 'undefined' && lobbyHost)); }
+  function clearedRank(theme) {
+    var srcR = (state && state.hostRanks) || (isHostDevice() ? loadHostRanks() : {});
+    return srcR[theme] || 0;
+  }
+  function recordRankClear(theme, rank) {
+    if (!isHostDevice()) return;
+    var r = loadHostRanks();
+    if ((r[theme] || 0) >= rank) return;
+    r[theme] = rank;
+    try { localStorage.setItem(HOST_RANKS_KEY, JSON.stringify(r)); } catch (e) {}
+    if (state) state.hostRanks = r;
+    publish({ t: 'hostranks', ranks: r, by: me.id, ts: Date.now() });
+    toast('🏅 幹事の記録：' + goalThemeLabel(theme) + ' 第' + rank + '段階クリア！次の段階が解放されたよ', true);
+  }
+  var hostRanksPushed = '';
+  function maybePublishHostRanks() {
+    if (!isHostDevice() || !state || !me) return;
+    var r = loadHostRanks();
+    var key = JSON.stringify(r);
+    if (hostRanksPushed === key) return;
+    hostRanksPushed = key;
+    state.hostRanks = r;
+    publish({ t: 'hostranks', ranks: r, by: me.id, ts: Date.now() });
+  }
+  function renderGoalRankOptions() {
+    var sel = $('goal-rank'); if (!sel) return;
+    var theme = ($('goal-theme') && $('goal-theme').value) || 'boss';
+    var cleared = clearedRank(theme);
+    var maxAvail = Math.min(20, cleared + 1);
+    var cur = parseInt(sel.value, 10) || 1;
+    if (cur > maxAvail) cur = maxAvail;
+    var html = '';
+    for (var r = 1; r <= maxAvail; r++) {
+      html += '<option value="' + r + '"' + (r === cur ? ' selected' : '') + '>第' + r + '段階' + (r <= cleared ? '（クリア済み）' : '（挑戦中）') + '</option>';
+    }
+    sel.innerHTML = html;
+    var note = $('goal-rank-note');
+    if (note) note.textContent = cleared > 0
+      ? '幹事の到達記録：' + goalThemeLabel(theme) + ' 第' + cleared + '段階までクリア済み。選べるのは第' + maxAvail + '段階まで。'
+      : 'まだクリア記録なし。まず第1段階から。クリアすると次の段階が解放されます（記録は幹事の端末に残ります）。';
+    renderGoalHpPreview();
+  }
+  function renderGoalHpPreview() {
+    var el = $('goal-hp-preview'); if (!el) return;
+    var diff = ($('goal-diff') && $('goal-diff').value) || 'normal';
+    var rank = parseInt(($('goal-rank') && $('goal-rank').value) || '1', 10) || 1;
+    var members = state && state.members ? Math.max(1, Object.keys(state.members).length) : 1;
+    var hp = goalMaxHP({ diff: diff, rank: rank, members: members });
+    el.textContent = '体力（HP）＝ ' + hp + '（1人あたり ' + (GOAL_DIFFS[diff] || GOAL_DIFFS.normal).per + ' × ' + members + '人 × 第' + rank + '段階の倍率）';
+  }
   var lastBossDmg = -1, lastBossKey = '';
   function bossInfo() {
     if (!state.goal) return null;
     var g = state.goal;
     if (g.type === 'manners') return { manners: true };
     var maxHP;
-    if (g.type === 'total') { maxHP = g.target; }
+    if (g.diff) { maxHP = goalMaxHP(g); }
+    else if (g.type === 'total') { maxHP = g.target; }
     else if (g.type === 'kanpai') { maxHP = g.target; }
     else {
       var ids = Object.keys(state.members);
@@ -3301,9 +3379,13 @@ https://ksbshiba.github.io/bakunomi/
     var photoCount = (state.photos || []).length;
     var goodCount = (state.photos || []).reduce(function (s, p) { return s + Object.keys(p.goods || {}).length; }, 0);
     var dmg = totalDrinks() + (state.kanpai || 0) * 3 + photoCount * 2 + goodCount + (state.goalBoost || 0);
-    var tier = BOSS_TIERS[BOSS_TIERS.length - 1];
-    for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
-    return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name, theme: g.theme || 'boss' };
+    var tier;
+    if (g.diff) { tier = BOSS_TIERS[rankBand(g.rank)]; }
+    else {
+      tier = BOSS_TIERS[BOSS_TIERS.length - 1];
+      for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
+    }
+    return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name, theme: g.theme || 'boss', rank: g.rank || 0, diff: g.diff || null };
   }
   var CASE_CLUES = ['🐾 足跡を発見', '🧤 証拠品を確保', '🗣️ 目撃証言ゲット', '💡 トリックが判明', '🎯 犯人の目星がついた'];
   function bossHitFx(amount, theme) {
@@ -3336,9 +3418,13 @@ https://ksbshiba.github.io/bakunomi/
       sum.classList.toggle('hidden', showForm);
       if (!showForm && state.goal) {
         var g = state.goal;
-        var typeLabel = g.type === 'total' ? '全員で合計' + g.target + '杯' : g.type === 'kanpai' ? '全員で乾杯' + g.target + '回' : g.type === 'each' ? '各自' + g.target + '杯ずつ' : '全員潰れずに帰る';
-        var themeLabel = g.theme === 'love' ? '💘 恋に落とす' : g.theme === 'case' ? '🔍 謎解き' : '⚔️ 討伐バトル';
-        $('goal-setup-summary-text').textContent = '現在の目標：' + typeLabel + '（' + themeLabel + '）';
+        if (g.diff) {
+          $('goal-setup-summary-text').textContent = '現在の目標：' + goalThemeLabel(g.theme) + ' 第' + (g.rank || 1) + '段階（' + (GOAL_DIFFS[g.diff] || GOAL_DIFFS.normal).label + '）・HP ' + goalMaxHP(g) + '（' + (g.members || 1) + '人で計算）';
+        } else {
+          var typeLabel = g.type === 'total' ? '全員で合計' + g.target + '杯' : g.type === 'kanpai' ? '全員で乾杯' + g.target + '回' : g.type === 'each' ? '各自' + g.target + '杯ずつ' : '全員潰れずに帰る';
+          var themeLabel = g.theme === 'love' ? '💘 恋に落とす' : g.theme === 'case' ? '🔍 謎解き' : '⚔️ 討伐バトル';
+          $('goal-setup-summary-text').textContent = '現在の目標：' + typeLabel + '（' + themeLabel + '）';
+        }
       }
     }
   }
@@ -3350,6 +3436,7 @@ https://ksbshiba.github.io/bakunomi/
     var done = b.remain === 0;
     if (b.theme === 'love') return 'img/rpg/love-' + (done ? 3 : ratio >= 0.67 ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
     if (b.theme === 'case') return 'img/rpg/case-' + (done ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
+    if (b.diff) return 'img/rpg/boss-' + rankBand(b.rank) + '.jpg';
     var idx = BOSS_TIERS.length - 1;
     for (var i = 0; i < BOSS_TIERS.length; i++) { if (b.maxHP <= BOSS_TIERS[i].max) { idx = i; break; } }
     return 'img/rpg/boss-' + idx + '.jpg';
@@ -3391,7 +3478,7 @@ https://ksbshiba.github.io/bakunomi/
       return;
     }
     var theme = b.theme;
-    var key = state.goal.type + ':' + theme + ':' + b.maxHP;
+    var key = (state.goal.diff ? 'd' + state.goal.rank : state.goal.type) + ':' + theme + ':' + b.maxHP;
     var done = b.remain === 0;
     if (lastBossKey === key && lastBossDmg >= 0 && b.dmg > lastBossDmg) bossHitFx(b.dmg - lastBossDmg, theme);
     lastBossKey = key; lastBossDmg = b.dmg;
@@ -9123,7 +9210,7 @@ https://ksbshiba.github.io/bakunomi/
       if (window.showKaraokeView) window.showKaraokeView('menu');
       if (window.refreshKaraoke) window.refreshKaraoke();
     }
-    if (id === 'rpg') { renderBoss(); }
+    if (id === 'rpg') { maybePublishHostRanks(); renderGoalRankOptions(); renderBoss(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
@@ -9700,22 +9787,19 @@ https://ksbshiba.github.io/bakunomi/
     publish({ t: 'roulette', by: me.id, picked: picked, ts: Date.now() });
   });
   /* ================= goal / menu settings ================= */
-  $('goal-type').addEventListener('change', function () {
-    $('goal-num-field').style.display = $('goal-type').value === 'manners' ? 'none' : '';
-    $('goal-num-label').textContent = $('goal-type').value === 'kanpai' ? '回数' : '杯数';
-  });
+  $('goal-theme').addEventListener('change', renderGoalRankOptions);
+  $('goal-diff').addEventListener('change', renderGoalHpPreview);
+  $('goal-rank').addEventListener('change', renderGoalHpPreview);
   $('btn-goal-set').addEventListener('click', function () {
     goalEditOpen = false;
-    var type = $('goal-type').value;
     var theme = $('goal-theme').value;
-    var target = parseInt($('goal-num').value, 10) || 0;
-    if (type !== 'manners' && (target < 1 || target > 999)) { toast('数字は1〜999で入れてください'); return; }
-    publish({ t: 'goal', goal: { type: type, target: type === 'manners' ? 0 : target, done: false, theme: theme } });
-    toast('🎯 目標を設定しました');
-  });
-  $('btn-goal-done').addEventListener('click', function () {
-    if (!state.goal) return;
-    publish({ t: 'goal', goal: { type: state.goal.type, target: state.goal.target, done: true, theme: state.goal.theme || 'boss' } });
+    var diff = $('goal-diff').value;
+    var rank = parseInt($('goal-rank').value, 10) || 1;
+    var maxAvail = Math.min(20, clearedRank(theme) + 1);
+    if (rank > maxAvail) rank = maxAvail;
+    var members = Math.max(1, Object.keys(state.members || {}).length);
+    publish({ t: 'goal', goal: { theme: theme, diff: diff, rank: rank, members: members, done: false } });
+    toast('🎯 目標を設定しました（' + goalThemeLabel(theme) + ' 第' + rank + '段階）');
   });
   $('btn-goal-clear').addEventListener('click', function () { goalEditOpen = false; publish({ t: 'goal', goal: null }); });
   $('btn-goal-edit').addEventListener('click', function () { goalEditOpen = true; renderBoss(); });
