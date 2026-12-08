@@ -95,16 +95,16 @@
       .hidden { display: none !important; }
 
       /* ---------- start / join screens ---------- */
-      .start-hero { padding: 0 4px 8px; text-align: center; position: relative; }
+      .start-hero { padding: 0; text-align: center; position: relative; flex: 1; display: flex; flex-direction: column; }
       /* The start screen is a retro poster sheet: cream paper, halftone dots, black frame */
-      #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 16px 26px; margin-top: 16px; color: #241d16; }
-      .hero-art { position: relative; margin: 0 -16px; border-bottom: 3px solid #16130f; border-radius: 23px 23px 0 0; overflow: hidden; line-height: 0; }
-      .hero-art img { width: 100%; height: auto; display: block; }
+      #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 16px 22px; margin-top: 10px; color: #241d16; min-height: calc(100dvh - 30px); display: flex; flex-direction: column; }
+      .hero-art { position: relative; margin: auto -16px; overflow: hidden; line-height: 0; aspect-ratio: 1000 / 666; } .hero-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      
       .hero-sign { position: absolute; left: 50%; top: 33.5%; transform: translate(-50%, -50%); width: 38%; color: #1a1512; line-height: 1; pointer-events: none; }
       .hero-sign-main { display: block; font-family: 'Anton', 'M PLUS Rounded 1c', sans-serif; letter-spacing: .015em; font-size: clamp(21px, 7.4vw, 36px); }
       .hero-sign-sub { display: block; margin-top: 6px; font-weight: 900; font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .42em; text-indent: .42em; text-decoration: underline; text-underline-offset: 3px; }
       .hero-hanko { position: absolute; right: -14px; top: -12px; width: 26px; height: 26px; background: #e2483d; color: #fff; font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center; border-radius: 5px; transform: rotate(9deg); box-shadow: 2px 2px 0 rgba(22, 19, 15, .55); }
-      .hero-marquee { margin: 0 -16px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 7px 0; }
+      .hero-marquee { margin: 0 -16px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 8px 0; border-radius: 22px 22px 0 0; border-bottom: 3px solid #16130f; }
       .hero-marquee-in { display: inline-block; white-space: nowrap; font-weight: 900; font-size: 13px; letter-spacing: .16em; animation: hero-marquee 20s linear infinite; }
       @keyframes hero-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
       .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 10px 20px; margin-top: 20px; transform: rotate(-1.2deg); }
@@ -684,6 +684,7 @@
     <!-- ============ START ============ -->
     <main id="screen-start" class="wrap">
       <div class="start-hero">
+        <div class="hero-marquee" aria-hidden="true"><div class="hero-marquee-in">今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★ 今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★&nbsp;</div></div>
         <div class="hero-art">
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
           <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
@@ -692,10 +693,9 @@
           <div class="door-hint" aria-hidden="true">👇 扉をタップして入ってね</div>
           <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag">🍻 幹事はここ</span></button>
         </div>
-        <div class="hero-marquee" aria-hidden="true"><div class="hero-marquee-in">今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★ 今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★&nbsp;</div></div>
         <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
-        <p>幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
       </div>
+      <button class="btn sub block" id="btn-guide-open" style="margin-top:16px">📖 説明・設定・幹事プランはこちら</button>
 
       <div class="card hidden" id="resume-card" style="border:2px solid #ffd166">
         <h2>🍶 さっきの宴に戻る</h2>
@@ -704,505 +704,6 @@
         <button class="btn sub block" id="btn-resume-clear" style="margin-top:8px">戻らない（記録を消す）</button>
       </div>
 
-      <div class="card">
-        <h2>📚 過去の履歴（この端末）</h2>
-        <p class="desc">参加した飲み会の記録は、この端末の中にだけ自動保存されます（サーバーには送られません）。ページを閉じても残るので、前回の飲み会や仲間の記録をいつでも見返せます。</p>
-        <button class="btn sub block" id="btn-history-open">履歴を見る</button>
-      </div>
-
-      <div class="card">
-        <h2>🚃 終電リマインド（この端末）</h2>
-        <p class="desc">終電の時間を設定しておくと、出る時間の少し前に画面でお知らせします。設定はこの端末だけに保存されます。</p>
-        <div class="field">
-          <label for="train-time">終電の時間</label>
-          <input type="time" id="train-time" />
-        </div>
-        <div class="field">
-          <label for="train-before">何分前に知らせる？</label>
-          <select id="train-before" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
-            <option value="5">5分前</option>
-            <option value="10">10分前</option>
-            <option value="15" selected>15分前</option>
-            <option value="30">30分前</option>
-          </select>
-        </div>
-        <button class="btn block" id="btn-train-set">設定する</button>
-        <button class="btn sub block hidden" id="btn-train-clear" style="margin-top:10px">設定を消す</button>
-        <div id="train-status" style="margin-top:10px;font-weight:700"></div>
-      </div>
-
-      <div class="card premium-card">
-        <h2>⭐ 幹事プラン</h2>
-        <p class="desc">飲み会のあとまで、幹事の仕事を軽くする有料プランです。使ってみたい幹事の声が集まった順に、機能を育てています。</p>
-        <p class="premium-price">¥500<small> / 月（税込）</small></p>
-        <a class="btn block" href="https://buy.stripe.com/eVq3cu8qE6sI8DJ7Lr9EI00" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px">⭐ 幹事プランを申し込む（月額500円）</a>
-        <ul class="premium-list">
-          <li>飲み会レポート：杯数・ランキング・乾杯の記録を、みんなに送れる1枚のまとめ画像に（試作版が使えます：「履歴」の各飲み会から画像を作成）</li>
-          <li>幹事テンプレ：集合時刻・店・会費メモを1枚の案内文に（試作版が使えます：下のフォームで保存・コピー）</li>
-          <li>リピート幹事向け：よく行くメンバーと店の呼び出し（試作版が使えます：下の「リピート呼び出し」で前回の店・メンバーから呼び出し文を作成）</li>
-          <li>月次サマリー：直近の飲み会があった月の回数・合計杯数・乾杯回数を、みんなに送れる1枚文に（試作版が使えます：下の「今月の飲み会サマリー」で作成）</li>
-          <li>写真の保存（直近3回分）：飲み会で共有した写真が、直近3回分の飲み会までこの端末に残り、履歴から見返せます（トライアル中・正式版で有効。無料のままだと写真は当日の宴だけです）</li>
-          <li>割り勘・精算メモ：合計金額と人数から1人あたりを切り上げ計算し、集金額と端数まで入れた精算文に（試作版が使えます：下の「割り勘・精算メモ」で作成）</li>
-          <li>出欠確認：飲み会名・日時・回答締切から、出欠確認文と締切前のリマインド文の2本をまとめて作成（試作版が使えます：下の「出欠確認」で作成）</li>
-          <li>出欠集計メモ：参加・未定・不参加・未返信の人数から、集計文とお店への予約人数の目安をまとめて作成（試作版が使えます：下の「出欠集計メモ」で作成）</li>
-          <li>店選び・会費設定メモ：店の候補（最大2つ）と1人予算・推しポイントを並べた比較メモと、みんなに聞く相談文を作成し、会費の目安まで決められる（試作版が使えます：下の「店選び・会費設定メモ」で作成）</li>
-          <li>お店への連絡文：集計した人数をもとに、予約の確認・人数変更をお店へ伝える連絡文と電話用の短いメモを作成（試作版が使えます：下の「お店への連絡文」で作成）</li>
-          <li>参加者への最終案内文：お店への連絡が終わったあと、確定した日時・店・人数・会費を参加者全員へ送る最終案内文と、前日・当日に送れる短いリマインド文を作成（試作版が使えます：下の「最終案内文」で作成）</li>
-          <li>当日の進行メモ：当日の幹事が見る進行チェックリスト（到着確認・乾杯・締めの目安・二次会の判断）と、そのまま読める短い乾杯の挨拶文を作成（試作版が使えます：下の「当日の進行メモ」で作成）</li>
-          <li>参加者へのお礼文：飲み会のあとに送るお礼文と、次回へつなぐ一言を添えた予告文を作成（試作版が使えます：下の「お礼文」で作成）</li>
-          <li>幹事プラン進捗チェック：日程調整から月末まで全12工程のうち、この端末で作成済みの工程を一覧表示し、進捗（％）と「次にやること」を提示（試作版が使えます：下の「進捗チェック」で確認）</li>
-          <li>日程調整：飲み会名と候補日（最大3つ）・回答締切から、参加できる候補を番号で答えてもらう「日程調整文」と、締切前に送れる「リマインド文」の2本を作成（試作版が使えます：下の「日程調整」で作成）</li>
-          <li>幹事引き継ぎメモ：この端末に保存済みの全工程の内容を1枚の引き継ぎ文にまとめ、次の幹事へそのまま渡せる（試作版が使えます：下の「幹事引き継ぎメモ」で作成）</li>
-          <li>二次会案内文：一次会の終わりに出す「二次会の案内文（店・開始目安・会費目安・希望確認）」と「二次会なしの解散案内文」の2本を作成し、その場の流れでどちらかを使える（試作版が使えます：下の「二次会案内文」で作成）</li>
-          <li>中止・延期連絡文：飲み会が中止・延期になったときに、参加者へ出す「中止・延期のお知らせ」と、お店へ出す「予約の取り消し・変更のお願い」の2本を作成し、両方への連絡漏れを防ぐ（試作版が使えます：下の「中止・延期連絡文」で作成）</li>
-          <li>アレルギー・飲酒希望の確認：店選びの前に、参加者へ「お酒を飲む／少しだけ／飲まない」「アレルギー」「苦手な食材・ドリンク」をまとめて聞く確認文と、返ってきた答えを数えて店選びへ渡せる集計メモの2本を作成し、飲まない人も苦手がある人も当日困らない店選びにする（試作版が使えます：下の「アレルギー・飲酒希望の確認」で作成）</li>
-          <li>精算の支払い依頼・未払いリマインド：精算文を出したあとに、1人あたりの金額・支払い方法・締切を入れた「支払い依頼文」と、締切が近づいた／過ぎたときに角が立たない「未払いリマインド文」の2本を作成し、支払い済み・未払いの人数メモまで残せる（試作版が使えます：下の「精算の支払い依頼・未払いリマインド」で作成）</li>
-          <li>当日連絡の返信文：当日に届く「遅れます」「行けなくなりました」という連絡へ、その場で返せる「遅刻への返信文（店・入り方・取り分けのひと言つき）」と「当日欠席への返信文（店への人数変更に触れる・次回へのひと言つき）」の2本を作成し、幹事が慌てて文面を考えなくて済むようにする（試作版が使えます：下の「当日連絡の返信文」で作成）</li>
-          <li>参加者アンケート文：お礼のあとに、店・料理・会費・進行と「飲む・飲まないに関係なく楽しめたか」、次回の希望をまとめて聞く「アンケート依頼文」と、返ってきた答えを次回に生かすための「集計メモ（ひな型）」の2本を作成し、感想が流れずに次回の店選び・日程調整へつながるようにする（試作版が使えます：下の「参加者アンケート文」で作成）</li>
-          <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
-          <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
-          <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
-          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：思い出タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
-        </ul>
-        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
-          <p class="desc">試作機能を全部つなぐと、幹事の仕事はこうなります。これは説明用の架空のサンプルです（実在の人名・店名・記録ではありません）。気になった工程は、下の各フォームでそのまま試せます。課金は始まっていません。</p>
-          <div style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">① 日程調整：「サンプル忘年会の日程調整です。参加できる候補を番号で教えてください。候補1：12月19日（金）19:00／候補2：12月20日（土）18:30」
-② 出欠確認→集計：参加8名・未定0名・不参加2名で確定。お店へ伝える予約人数は8名。
-③ 店選び・会費設定：候補を比べて「飲む人も飲まない人も選べる店」に決定。会費の目安は1人4,000円前後。
-④ 最終案内：「12月19日（金）19:00、居酒屋（サンプル）に8名で集まります。会費は当日精算します」
-⑤ 当日：進行メモで乾杯→料理→締め→二次会の判断まで確認。席は4名×2卓に分けて案内済み。
-⑥ 精算：合計31,600円÷8名＝1人4,000円（100円単位で切り上げ）。集金額32,000円、端数400円は幹事預かり。支払い依頼文と未払いリマインド文まで作成済み。
-⑦ お礼→写真共有→アンケート：お礼文を送り、写真・動画は共有先と締切を添えてお願い。最後にアンケートで次回の希望を聞くところまでが1セット。</div>
-          <p class="desc" style="margin-top:8px">見本で気になった機能は、この下の「いちばん使いたい機能はどれ？」で1票入れられます（この端末の中にだけ保存されます）。</p>
-        </div>
-        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🤝 幹事仲間への紹介文（試作版）</h3>
-          <p class="desc">このアプリを気に入った幹事が、次の幹事へ渡せる紹介文です。コピーして、幹事をしそうな友達へのメッセージに貼るだけで使えます。このアプリが紹介文を送信することはありません。課金は始まっていません。</p>
-          <div id="share-intro-preview" style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">飲み会の幹事、おつかれさまです。ルームコードで集まってリアルタイムで盛り上がれる「爆飲みアプリ」、今度の飲み会で一緒に使ってみませんか？ 飲む人も飲まない人も一緒に楽しめる設計で、幹事の仕事（日程調整から精算・お礼まで）をまとめて助ける「幹事プラン」は月額500円で販売中です。幹事プランは初回1回だけ無料で試せます。
-https://ksbshiba.github.io/bakunomi/
-まずは次の飲み会でルームを作って試してみてください。</div>
-          <button class="btn block" id="btn-share-intro-copy" style="margin-top:12px">紹介文をコピーする</button>
-          <p class="premium-status" id="share-intro-status" aria-live="polite"></p>
-        </div>
-        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎁 初回トライアル（試作版）</h3>
-          <p class="desc">幹事プランは、初回だけ1回分を無料で試せます（この端末で1回限り）。トライアル中は、この下の幹事プラン試作機能をすべて使えます。有料プランの申し込みは、このカード上部のボタンからできます。</p>
-          <button class="btn block" id="btn-trial-start">初回1回だけ無料で試す</button>
-          <button class="btn sub block" id="btn-trial-end" style="margin-top:8px;display:none">トライアルを終了する</button>
-          <p class="premium-status" id="trial-status" aria-live="polite"></p>
-        </div>
-        <div style="margin-top:12px">
-          <button class="btn sub block" id="btn-trash-restore" style="display:none">🗑 さっき消した内容を復元する</button>
-          <p class="premium-status" id="trash-status" aria-live="polite"></p>
-        </div>
-        <button class="btn block" id="btn-premium-interest">使ってみたい（無料で関心登録）</button>
-        <p class="premium-status" id="premium-status" aria-live="polite"></p>
-        <details class="premium-more">
-          <summary>🧪 試作機能をひらく（幹事向けフォーム集）</summary>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🗳 いちばん使いたい機能はどれ？（試作版）</h3>
-          <p class="desc">幹事プランで最初に正式版にしたい機能を1つ選んでください。選んだ機能はこの端末の中にだけ保存され、外部に送信されません。あとから選び直せます。課金は始まっていません。</p>
-          <div id="feature-vote-btns">
-            <button class="btn sub block" data-vote="report" style="margin-top:8px">📸 飲み会レポート画像</button>
-            <button class="btn sub block" data-vote="template" style="margin-top:8px">📋 幹事テンプレ（案内文）</button>
-            <button class="btn sub block" data-vote="repeat" style="margin-top:8px">🔁 リピート呼び出し</button>
-            <button class="btn sub block" data-vote="monthly" style="margin-top:8px">📊 月次サマリー</button>
-            <button class="btn sub block" data-vote="split" style="margin-top:8px">🧾 割り勘・精算メモ</button>
-            <button class="btn sub block" data-vote="rsvp" style="margin-top:8px">✋ 出欠確認（確認文＋リマインド文）</button>
-            <button class="btn sub block" data-vote="tally" style="margin-top:8px">🔢 出欠集計メモ（集計文＋予約人数の目安）</button>
-            <button class="btn sub block" data-vote="shopick" style="margin-top:8px">🍽 店選び・会費設定メモ（候補の比較＋相談文）</button>
-            <button class="btn sub block" data-vote="shop" style="margin-top:8px">🏪 お店への連絡文（確認・人数変更）</button>
-            <button class="btn sub block" data-vote="final" style="margin-top:8px">📣 最終案内文（確定案内＋前日リマインド）</button>
-            <button class="btn sub block" data-vote="dayof" style="margin-top:8px">🎤 当日の進行メモ（チェックリスト＋乾杯の挨拶）</button>
-            <button class="btn sub block" data-vote="thanks" style="margin-top:8px">🙏 お礼文（お礼＋次回予告）</button>
-            <button class="btn sub block" data-vote="progress" style="margin-top:8px">🧭 進捗チェック（全工程＋次にやること）</button>
-            <button class="btn sub block" data-vote="schedule" style="margin-top:8px">📅 日程調整（候補日＋回答リマインド）</button>
-            <button class="btn sub block" data-vote="handover" style="margin-top:8px">🤝 幹事引き継ぎメモ（保存済み全工程を1枚に）</button>
-            <button class="btn sub block" data-vote="nijikai" style="margin-top:8px">🍻 二次会案内文（案内＋解散の2本）</button>
-            <button class="btn sub block" data-vote="cancel" style="margin-top:8px">📢 中止・延期連絡文（参加者＋お店の2本）</button>
-            <button class="btn sub block" data-vote="dietary" style="margin-top:8px">🥗 アレルギー・飲酒希望の確認（確認文＋集計メモ）</button>
-            <button class="btn sub block" data-vote="payreq" style="margin-top:8px">💸 精算の支払い依頼・未払いリマインド（依頼文＋リマインド文）</button>
-            <button class="btn sub block" data-vote="dayreply" style="margin-top:8px">📱 当日連絡の返信文（遅刻＋当日欠席の2本）</button>
-            <button class="btn sub block" data-vote="feedback" style="margin-top:8px">📝 参加者アンケート文（依頼文＋集計メモ）</button>
-            <button class="btn sub block" data-vote="seating" style="margin-top:8px">💺 席順・テーブル分けメモ（配分計算＋席の案内文）</button>
-            <button class="btn sub block" data-vote="photoshare" style="margin-top:8px">📷 写真・動画の共有案内（お願い文＋リマインド文）</button>
-            <button class="btn sub block" data-vote="lostitem" style="margin-top:8px">🧺 忘れ物・落とし物の連絡文（参加者確認＋店への問い合わせ）</button>
-            <button class="btn sub block" data-vote="memory" style="margin-top:8px">📸 思い出メーカー（写真＋記録の合体画像）</button>
-          </div>
-          <p class="premium-status" id="feature-vote-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📋 幹事テンプレ（試作版）</h3>
-          <p class="desc">次回の飲み会の案内を先に作っておけます。保存はこの端末の中だけです。できあがった案内文はコピーして、グループチャット等へそのまま貼れます。課金は始まっていません。</p>
-          <div class="field"><label for="kanji-meet">集合日時</label><input type="text" id="kanji-meet" maxlength="40" placeholder="例：12/26（金）19:00 集合" autocomplete="off" /></div>
-          <div class="field"><label for="kanji-shop">店名・場所</label><input type="text" id="kanji-shop" maxlength="60" placeholder="例：○○ ○○店（駅から徒歩5分）" autocomplete="off" /></div>
-          <div class="field"><label for="kanji-fee">会費メモ</label><input type="text" id="kanji-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
-          <div class="field"><label for="kanji-note">ひとことメモ</label><input type="text" id="kanji-note" maxlength="80" placeholder="例：遅れる人は幹事まで連絡ください" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-kanji-save">テンプレを保存する（試作版）</button>
-          <div id="kanji-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだテンプレは保存されていません。</div>
-          <button class="btn block" id="btn-kanji-copy" style="margin-top:12px">案内文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-kanji-clear" style="margin-top:10px">テンプレを削除</button>
-          <p class="premium-status" id="kanji-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🔁 リピート呼び出し（試作版）</h3>
-          <p class="desc">この端末に残っている過去の飲み会履歴から、よく行く店・よく一緒に飲むメンバー・前回の飲み会を呼び出します。次回の呼び出し文はコピーして、グループチャット等へそのまま貼れます。履歴の読み取りはこの端末の中だけです。課金は始まっていません。</p>
-          <div id="repeat-summary" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.7" aria-live="polite">履歴を確認しています…</div>
-          <button class="btn sub block" id="btn-repeat-build" style="margin-top:12px">前回の店・メンバーで呼び出し文を作る（試作版）</button>
-          <div id="repeat-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ呼び出し文は作られていません。</div>
-          <button class="btn block" id="btn-repeat-copy" style="margin-top:12px">呼び出し文をコピーする</button>
-          <p class="premium-status" id="repeat-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📊 月次サマリー（試作版）</h3>
-          <p class="desc">この端末に残っている履歴から、いちばん最近の飲み会があった月を集計します（飲み会の回数・合計杯数・参加人数・乾杯回数・ないすぅ件数・よく行った店・いちばん飲んだメンバー）。集計はこの端末の中だけです。課金は始まっていません。</p>
-          <div id="monthly-summary" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.7" aria-live="polite">履歴を確認しています…</div>
-          <button class="btn sub block" id="btn-monthly-build" style="margin-top:12px">サマリー文を作る（試作版）</button>
-          <div id="monthly-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだサマリー文は作られていません。</div>
-          <button class="btn block" id="btn-monthly-copy" style="margin-top:12px">サマリー文をコピーする</button>
-          <p class="premium-status" id="monthly-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧾 割り勘・精算メモ（試作版）</h3>
-          <p class="desc">合計金額と人数を入れると、1人あたり（切り上げ単位つき）と集金額・端数を計算し、グループチャットへ貼れる精算文を作ります。計算と保存はこの端末の中だけです。支払い・送金は行いません。課金は始まっていません。</p>
-          <div class="field"><label for="split-total">合計金額（円）</label><input type="number" id="split-total" min="0" step="1" inputmode="numeric" placeholder="例：23800" autocomplete="off" /></div>
-          <div class="field"><label for="split-people">人数</label><input type="number" id="split-people" min="1" step="1" inputmode="numeric" placeholder="例：6" autocomplete="off" /></div>
-          <div class="field"><label for="split-unit">切り上げ単位</label>
-            <select id="split-unit">
-              <option value="1">1円（端数なし）</option>
-              <option value="100" selected>100円</option>
-              <option value="500">500円</option>
-              <option value="1000">1,000円</option>
-            </select>
-          </div>
-          <div class="field"><label for="split-memo">メモ（任意）</label><input type="text" id="split-memo" maxlength="60" placeholder="例：○○ ○○店／幹事が立て替え済み" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-split-build">精算文を作る（試作版）</button>
-          <div id="split-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ精算文は作られていません。</div>
-          <button class="btn block" id="btn-split-copy" style="margin-top:12px">精算文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-split-clear" style="margin-top:10px">精算メモを削除</button>
-          <p class="premium-status" id="split-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">✋ 出欠確認（試作版）</h3>
-          <p class="desc">飲み会名・日時・回答締切を入れると、グループチャットへ貼れる「出欠確認文」と、締切前にそのまま送れる「リマインド文」の2本を作ります。回答の集計はチャット側の返信で行い、このアプリは送信・集計をしません。保存はこの端末の中だけです。課金は始まっていません。</p>
-          <div class="field"><label for="rsvp-title">飲み会名</label><input type="text" id="rsvp-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="rsvp-when">日時</label><input type="text" id="rsvp-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="rsvp-deadline">回答締切</label><input type="text" id="rsvp-deadline" maxlength="40" placeholder="例：12/20（土）まで" autocomplete="off" /></div>
-          <div class="field"><label for="rsvp-note">ひとことメモ（任意）</label><input type="text" id="rsvp-note" maxlength="80" placeholder="例：お店を予約するので人数を確定したいです" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-rsvp-build">出欠確認文とリマインド文を作る（試作版）</button>
-          <div id="rsvp-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ出欠確認文は作られていません。</div>
-          <button class="btn block" id="btn-rsvp-copy" style="margin-top:12px">出欠確認文をコピーする</button>
-          <div id="rsvp-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
-          <button class="btn block" id="btn-rsvp-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-rsvp-clear" style="margin-top:10px">出欠確認を削除</button>
-          <p class="premium-status" id="rsvp-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🔢 出欠集計メモ（試作版）</h3>
-          <p class="desc">チャットに集まった返信を数えて、参加・未定・不参加・未返信の人数を入れると、グループチャットへ貼れる「集計文」と、お店へ伝える予約人数の目安（確定人数／未定を含む最大人数）を作ります。集計はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
-          <div class="field"><label for="tally-yes">○ 参加（人）</label><input type="number" id="tally-yes" min="0" max="999" inputmode="numeric" placeholder="例：8" /></div>
-          <div class="field"><label for="tally-maybe">△ 未定（人）</label><input type="number" id="tally-maybe" min="0" max="999" inputmode="numeric" placeholder="例：2" /></div>
-          <div class="field"><label for="tally-no">× 不参加（人）</label><input type="number" id="tally-no" min="0" max="999" inputmode="numeric" placeholder="例：1" /></div>
-          <div class="field"><label for="tally-none">未返信（人）</label><input type="number" id="tally-none" min="0" max="999" inputmode="numeric" placeholder="例：3" /></div>
-          <button class="btn sub block" id="btn-tally-build">集計文と予約人数の目安を作る（試作版）</button>
-          <div id="tally-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計文は作られていません。</div>
-          <button class="btn block" id="btn-tally-copy" style="margin-top:12px">集計文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-tally-clear" style="margin-top:10px">出欠集計を削除</button>
-          <p class="premium-status" id="tally-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🍽 店選び・会費設定メモ（試作版）</h3>
-          <p class="desc">出欠集計で人数の目安が出たあと、お店へ連絡する前に使う試作です。店の候補（最大2つ）と1人予算・推しポイントを入れると、候補を並べた「比較メモ」と、グループチャットでみんなに聞ける「相談文」の2本を作り、会費の目安まで一緒に決められます。飲み会名と人数は、出欠確認・出欠集計で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="pick-title">飲み会名</label><input type="text" id="pick-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="pick-people">確定人数（人）</label><input type="number" id="pick-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
-          <div class="field"><label for="pick-max">最大人数（人・未定を含む、任意）</label><input type="number" id="pick-max" min="0" max="999" inputmode="numeric" placeholder="例：10" /></div>
-          <div class="field"><label for="pick-shop1">店の候補 1</label><input type="text" id="pick-shop1" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="pick-budget1">候補1の1人予算（任意）</label><input type="text" id="pick-budget1" maxlength="40" placeholder="例：4,000円くらい（飲み放題つき）" autocomplete="off" /></div>
-          <div class="field"><label for="pick-point1">候補1の推しポイント（任意）</label><input type="text" id="pick-point1" maxlength="80" placeholder="例：駅から徒歩3分、個室あり" autocomplete="off" /></div>
-          <div class="field"><label for="pick-shop2">店の候補 2（任意）</label><input type="text" id="pick-shop2" maxlength="60" placeholder="例：△△ △△店" autocomplete="off" /></div>
-          <div class="field"><label for="pick-budget2">候補2の1人予算（任意）</label><input type="text" id="pick-budget2" maxlength="40" placeholder="例：3,500円くらい" autocomplete="off" /></div>
-          <div class="field"><label for="pick-point2">候補2の推しポイント（任意）</label><input type="text" id="pick-point2" maxlength="80" placeholder="例：料理が評判、少し駅から歩く" autocomplete="off" /></div>
-          <div class="field"><label for="pick-fee">会費の目安（任意）</label><input type="text" id="pick-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
-          <div class="field"><label for="pick-note">ひとことメモ（任意）</label><input type="text" id="pick-note" maxlength="80" placeholder="例：人数が固まったら候補1を予約します" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-pick-build">比較メモと相談文を作る（試作版）</button>
-          <div id="pick-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ比較メモは作られていません。</div>
-          <button class="btn block" id="btn-pick-copy" style="margin-top:12px">比較メモをコピーする</button>
-          <div id="pick-ask-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ相談文は作られていません。</div>
-          <button class="btn block" id="btn-pick-ask-copy" style="margin-top:12px">相談文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-pick-clear" style="margin-top:10px">店選び・会費設定メモを削除</button>
-          <p class="premium-status" id="pick-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🏪 お店への連絡文（試作版）</h3>
-          <p class="desc">集計した人数をお店へ伝えるときの「連絡文」（チャットやメールに貼れる丁寧版）と「電話メモ」（読み上げる短い版）の2本を作ります。日時と人数は、出欠確認・出欠集計で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリがお店へ送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="shop-name">店名</label><input type="text" id="shop-name" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="shop-when">日時</label><input type="text" id="shop-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="shop-type">連絡の種類</label>
-            <select id="shop-type">
-              <option value="confirm" selected>予約の確認（これから予約したい）</option>
-              <option value="increase">人数変更（増える）</option>
-              <option value="decrease">人数変更（減る）</option>
-            </select>
-          </div>
-          <div class="field"><label for="shop-people">確定人数（人）</label><input type="number" id="shop-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
-          <div class="field"><label for="shop-max">最大人数（人・未定を含む、任意）</label><input type="number" id="shop-max" min="0" max="999" inputmode="numeric" placeholder="例：10" /></div>
-          <div class="field"><label for="shop-signer">予約名（任意）</label><input type="text" id="shop-signer" maxlength="20" placeholder="例：幹事の名前・ニックネーム" autocomplete="off" /></div>
-          <div class="field"><label for="shop-note">ひとことメモ（任意）</label><input type="text" id="shop-note" maxlength="80" placeholder="例：人数が変わる場合は前日までに連絡します" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-shop-build">連絡文と電話メモを作る（試作版）</button>
-          <div id="shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ連絡文は作られていません。</div>
-          <button class="btn block" id="btn-shop-copy" style="margin-top:12px">連絡文をコピーする</button>
-          <div id="shop-short-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ電話メモは作られていません。</div>
-          <button class="btn block" id="btn-shop-short-copy" style="margin-top:12px">電話メモをコピーする</button>
-          <button class="btn danger-ghost block" id="btn-shop-clear" style="margin-top:10px">お店への連絡文を削除</button>
-          <p class="premium-status" id="shop-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📣 最終案内文（試作版）</h3>
-          <p class="desc">お店への連絡が終わったあと、参加者全員へ送る「最終案内文」と、前日・当日にそのまま送れる「短いリマインド文」の2本を作ります。飲み会名・日時・店・会費・確定人数は、出欠確認・幹事テンプレ・出欠集計・お店への連絡文で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="final-title">飲み会名</label><input type="text" id="final-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="final-when">日時・集合</label><input type="text" id="final-when" maxlength="40" placeholder="例：12/26（金）19:00 集合" autocomplete="off" /></div>
-          <div class="field"><label for="final-shop">店名・場所</label><input type="text" id="final-shop" maxlength="60" placeholder="例：○○ ○○店（駅から徒歩5分）" autocomplete="off" /></div>
-          <div class="field"><label for="final-people">確定人数（人）</label><input type="number" id="final-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
-          <div class="field"><label for="final-fee">会費メモ（任意）</label><input type="text" id="final-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
-          <div class="field"><label for="final-note">ひとことメモ（任意）</label><input type="text" id="final-note" maxlength="80" placeholder="例：遅れる人は幹事まで連絡ください" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-final-build">最終案内文とリマインド文を作る（試作版）</button>
-          <div id="final-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ最終案内文は作られていません。</div>
-          <button class="btn block" id="btn-final-copy" style="margin-top:12px">最終案内文をコピーする</button>
-          <div id="final-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
-          <button class="btn block" id="btn-final-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-final-clear" style="margin-top:10px">最終案内文を削除</button>
-          <p class="premium-status" id="final-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎤 当日の進行メモ（試作版）</h3>
-          <p class="desc">最終案内が終わったあと、当日の幹事が自分のために見る「進行チェックリスト」と、そのまま読める「短い乾杯の挨拶文」の2本を作ります。飲み会名・開始・店は、最終案内文・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
-          <div class="field"><label for="dayof-title">飲み会名</label><input type="text" id="dayof-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="dayof-when">開始</label><input type="text" id="dayof-when" maxlength="40" placeholder="例：12/26（金）19:00 開始" autocomplete="off" /></div>
-          <div class="field"><label for="dayof-shop">店名・場所（任意）</label><input type="text" id="dayof-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="dayof-close">締め・解散の目安（任意）</label><input type="text" id="dayof-close" maxlength="40" placeholder="例：21:30 ごろ締め、二次会は希望者だけ" autocomplete="off" /></div>
-          <div class="field"><label for="dayof-toast">乾杯のひとこと（任意）</label><input type="text" id="dayof-toast" maxlength="80" placeholder="例：今年もおつかれさまでした" autocomplete="off" /></div>
-          <div class="field"><label for="dayof-note">当日のメモ（任意）</label><input type="text" id="dayof-note" maxlength="80" placeholder="例：会費は締めの前に集める／遅刻連絡は幹事まで" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-dayof-build">進行メモと乾杯の挨拶文を作る（試作版）</button>
-          <div id="dayof-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ進行メモは作られていません。</div>
-          <button class="btn block" id="btn-dayof-copy" style="margin-top:12px">進行メモをコピーする</button>
-          <div id="dayof-toast-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ乾杯の挨拶文は作られていません。</div>
-          <button class="btn block" id="btn-dayof-toast-copy" style="margin-top:12px">乾杯の挨拶文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-dayof-clear" style="margin-top:10px">進行メモを削除</button>
-          <p class="premium-status" id="dayof-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🙏 お礼文（試作版）</h3>
-          <p class="desc">飲み会が終わったあと、参加者へ送る「お礼文」と、次回へつなぐ一言を添えた「次回予告文」の2本を作ります。飲み会名・店は、最終案内文・当日の進行メモ・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="thanks-title">飲み会名</label><input type="text" id="thanks-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="thanks-shop">店名・場所（任意）</label><input type="text" id="thanks-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="thanks-highlight">盛り上がったこと（任意）</label><input type="text" id="thanks-highlight" maxlength="80" placeholder="例：乾杯の回数が過去最多でした" autocomplete="off" /></div>
-          <div class="field"><label for="thanks-next">次回について（任意）</label><input type="text" id="thanks-next" maxlength="80" placeholder="例：次回は新年会を予定しています" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-thanks-build">お礼文と次回予告文を作る（試作版）</button>
-          <div id="thanks-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお礼文は作られていません。</div>
-          <button class="btn block" id="btn-thanks-copy" style="margin-top:12px">お礼文をコピーする</button>
-          <div id="thanks-next-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ次回予告文は作られていません。</div>
-          <button class="btn block" id="btn-thanks-next-copy" style="margin-top:12px">次回予告文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-thanks-clear" style="margin-top:10px">お礼文を削除</button>
-          <p class="premium-status" id="thanks-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📅 日程調整（試作版）</h3>
-          <p class="desc">出欠確認の前に、まず日程を決めるための「日程調整文」と、締切前にそのまま送れる「リマインド文」の2本を作ります。候補日は最大3つまで。参加できる候補を番号で答えてもらう形式なので、集まった返信を見て一番多い日を出欠確認の日時に入れるだけです。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="sched-title">飲み会名</label><input type="text" id="sched-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="sched-c1">候補日 1</label><input type="text" id="sched-c1" maxlength="40" placeholder="例：12/25（木）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="sched-c2">候補日 2（任意）</label><input type="text" id="sched-c2" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="sched-c3">候補日 3（任意）</label><input type="text" id="sched-c3" maxlength="40" placeholder="例：12/27（土）18:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="sched-deadline">回答締切</label><input type="text" id="sched-deadline" maxlength="40" placeholder="例：12/18（木）まで" autocomplete="off" /></div>
-          <div class="field"><label for="sched-note">ひとことメモ（任意）</label><input type="text" id="sched-note" maxlength="80" placeholder="例：お店の予約のため早めに決めたいです" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-sched-build">日程調整文とリマインド文を作る（試作版）</button>
-          <div id="sched-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ日程調整文は作られていません。</div>
-          <button class="btn block" id="btn-sched-copy" style="margin-top:12px">日程調整文をコピーする</button>
-          <div id="sched-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
-          <button class="btn block" id="btn-sched-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-sched-clear" style="margin-top:10px">日程調整を削除</button>
-          <p class="premium-status" id="sched-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧭 進捗チェック（試作版）</h3>
-          <p class="desc">幹事の全12工程（日程調整→出欠確認→出欠集計→店選び・会費設定→お店への連絡→案内テンプレ→最終案内→当日の進行→精算→お礼→次回呼び出し→月次サマリー）のうち、この端末で作成済みのものを一覧表示し、進捗と「次にやること」を示します。読み取りはこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
-          <button class="btn sub block" id="btn-progress-refresh">進捗をチェックする（試作版）</button>
-          <div id="progress-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ進捗はチェックされていません。</div>
-          <button class="btn block" id="btn-progress-copy" style="margin-top:12px">進捗チェック文をコピーする</button>
-          <p class="premium-status" id="progress-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🤝 幹事引き継ぎメモ（試作版）</h3>
-          <p class="desc">幹事が交代するときに使います。この端末に保存済みの工程（日程調整・出欠・店選びなど）の内容を読み取り、1枚の引き継ぎ文にまとめます。次の幹事へはコピーして渡してください。読み取りと保存はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
-          <div class="field"><label for="handover-to">次の幹事の名前（任意）</label><input type="text" id="handover-to" maxlength="40" placeholder="例：たなかさん" autocomplete="off" /></div>
-          <div class="field"><label for="handover-note">申し送りメモ（任意）</label><input type="text" id="handover-note" maxlength="120" placeholder="例：店への人数連絡は来週月曜まで" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-handover-build">引き継ぎメモを作る（試作版）</button>
-          <div id="handover-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ引き継ぎメモは作られていません。</div>
-          <button class="btn block" id="btn-handover-copy" style="margin-top:12px">引き継ぎメモをコピーする</button>
-          <button class="btn danger-ghost block" id="btn-handover-clear" style="margin-top:10px">引き継ぎメモを削除</button>
-          <p class="premium-status" id="handover-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🍻 二次会案内文（試作版）</h3>
-          <p class="desc">一次会の終わりに使います。二次会の店・開始目安・会費目安を入れると「二次会の案内文（希望確認つき）」と、二次会をしない場合の「解散案内文」の2本を作ります。その場の流れでどちらか1本をコピーして使ってください。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
-          <div class="field"><label for="nijikai-title">飲み会名</label><input type="text" id="nijikai-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="nijikai-shop">二次会の店・場所（任意）</label><input type="text" id="nijikai-shop" maxlength="60" placeholder="例：○○ ○○店（一次会の店から徒歩3分）" autocomplete="off" /></div>
-          <div class="field"><label for="nijikai-when">二次会の開始目安（任意）</label><input type="text" id="nijikai-when" maxlength="40" placeholder="例：22:00 ごろから" autocomplete="off" /></div>
-          <div class="field"><label for="nijikai-fee">二次会の会費目安（任意）</label><input type="text" id="nijikai-fee" maxlength="40" placeholder="例：1人 2,000円くらい" autocomplete="off" /></div>
-          <div class="field"><label for="nijikai-note">ひとことメモ（任意）</label><input type="text" id="nijikai-note" maxlength="80" placeholder="例：終電の時間だけ各自で確認してね" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-nijikai-build">二次会案内文と解散案内文を作る（試作版）</button>
-          <div id="nijikai-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ二次会案内文は作られていません。</div>
-          <button class="btn block" id="btn-nijikai-copy" style="margin-top:12px">二次会案内文をコピーする</button>
-          <div id="nijikai-end-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ解散案内文は作られていません。</div>
-          <button class="btn block" id="btn-nijikai-end-copy" style="margin-top:12px">解散案内文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-nijikai-clear" style="margin-top:10px">二次会案内を削除</button>
-          <p class="premium-status" id="nijikai-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📢 中止・延期連絡文（試作版）</h3>
-          <p class="desc">飲み会が中止・延期になったときに使います。参加者へ出す「中止・延期のお知らせ」と、お店へ出す「予約の取り消し・変更のお願い」の2本を作ります。参加者だけ・お店だけへの連絡漏れを防ぐための試作です。飲み会名・日時は、最終案内文・出欠確認で保存済みの内容があれば自動で入ります。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
-          <div class="field"><label for="cancel-title">飲み会名</label><input type="text" id="cancel-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="cancel-when">もとの日時（任意）</label><input type="text" id="cancel-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="cancel-type">連絡の種類</label>
-            <select id="cancel-type">
-              <option value="postpone" selected>延期（日を改めて開催）</option>
-              <option value="cancel">中止（今回の開催なし）</option>
-            </select>
-          </div>
-          <div class="field"><label for="cancel-reason">理由（任意）</label><input type="text" id="cancel-reason" maxlength="80" placeholder="例：参加できる人が少なく、日を改めることにしました" autocomplete="off" /></div>
-          <div class="field"><label for="cancel-next">次の案内（任意）</label><input type="text" id="cancel-next" maxlength="80" placeholder="例：候補日は決まり次第、日程調整から送ります" autocomplete="off" /></div>
-          <div class="field"><label for="cancel-shop">お店の名前（任意）</label><input type="text" id="cancel-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="cancel-note">ひとことメモ（任意）</label><input type="text" id="cancel-note" maxlength="80" placeholder="例：会費はまだ集めていないので返金の手続きはありません" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-cancel-build">参加者向けとお店向けの連絡文を作る（試作版）</button>
-          <div id="cancel-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ参加者向けの連絡文は作られていません。</div>
-          <button class="btn block" id="btn-cancel-copy" style="margin-top:12px">参加者向けの連絡文をコピーする</button>
-          <div id="cancel-shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお店向けの連絡文は作られていません。</div>
-          <button class="btn block" id="btn-cancel-shop-copy" style="margin-top:12px">お店向けの連絡文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-cancel-clear" style="margin-top:10px">中止・延期連絡を削除</button>
-          <p class="premium-status" id="cancel-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🥗 アレルギー・飲酒希望の確認（試作版）</h3>
-          <p class="desc">出欠が集まったあと、店選びの前に使います。参加者へ「お酒を飲む／少しだけ／飲まない」「アレルギー」「苦手な食材・ドリンク」をまとめて聞く確認文と、返ってきた答えの人数を入れて店選び・会費設定メモへそのまま渡せる集計メモの2本を作ります。飲まない人が飲み放題だけの店で困ったり、苦手な食材が当日出てきたりするのを防ぐための試作です。飲み会名は、出欠確認で保存済みの内容があれば自動で入ります。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
-          <div class="field"><label for="dietary-title">飲み会名</label><input type="text" id="dietary-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="dietary-deadline">回答締切（任意）</label><input type="text" id="dietary-deadline" maxlength="40" placeholder="例：12/20（土）まで" autocomplete="off" /></div>
-          <div class="field"><label for="dietary-note">ひとことメモ（任意）</label><input type="text" id="dietary-note" maxlength="80" placeholder="例：苦手は遠慮なく書いてください。店選びにだけ使います" autocomplete="off" /></div>
-          <div class="field"><label for="dietary-drink">お酒を飲む（人）</label><input type="number" id="dietary-drink" min="0" max="999" inputmode="numeric" placeholder="例：5" /></div>
-          <div class="field"><label for="dietary-light">お酒は少しだけ（人）</label><input type="number" id="dietary-light" min="0" max="999" inputmode="numeric" placeholder="例：2" /></div>
-          <div class="field"><label for="dietary-none">お酒は飲まない（人）</label><input type="number" id="dietary-none" min="0" max="999" inputmode="numeric" placeholder="例：3" /></div>
-          <div class="field"><label for="dietary-allergy">アレルギーのまとめ（任意）</label><input type="text" id="dietary-allergy" maxlength="120" placeholder="例：えび 1人／そば 1人" autocomplete="off" /></div>
-          <div class="field"><label for="dietary-dislike">苦手な食材・ドリンクのまとめ（任意）</label><input type="text" id="dietary-dislike" maxlength="120" placeholder="例：辛いもの／炭酸" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-dietary-build">確認文と集計メモを作る（試作版）</button>
-          <div id="dietary-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ確認文は作られていません。</div>
-          <button class="btn block" id="btn-dietary-copy" style="margin-top:12px">確認文をコピーする</button>
-          <div id="dietary-tally-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計メモは作られていません。</div>
-          <button class="btn block" id="btn-dietary-tally-copy" style="margin-top:12px">集計メモをコピーする</button>
-          <button class="btn danger-ghost block" id="btn-dietary-clear" style="margin-top:10px">アレルギー・飲酒希望の確認を削除</button>
-          <p class="premium-status" id="dietary-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💸 精算の支払い依頼・未払いリマインド（試作版）</h3>
-          <p class="desc">精算文を出したあとに使います。1人あたりの金額・支払い方法・締切を入れると、グループチャットへ貼れる「支払い依頼文」と、締切が近づいた／過ぎたときにそのまま送れる角の立たない「未払いリマインド文」の2本を作ります。あわせて、支払い済み・未払いの人数を入れた進み具合のメモも残せます。1人あたりの金額と対象人数は、割り勘・精算メモで保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが支払い・送金・催促の送信をすることはありません。課金は始まっていません。</p>
-          <div class="field"><label for="payreq-title">飲み会名</label><input type="text" id="payreq-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="payreq-amount">1人あたりの金額（円）</label><input type="number" id="payreq-amount" min="0" step="1" inputmode="numeric" placeholder="例：4000" /></div>
-          <div class="field"><label for="payreq-method">支払い方法（任意）</label><input type="text" id="payreq-method" maxlength="60" placeholder="例：当日現金／送金アプリ（幹事まで）" autocomplete="off" /></div>
-          <div class="field"><label for="payreq-deadline">支払い締切（任意）</label><input type="text" id="payreq-deadline" maxlength="40" placeholder="例：12/28（日）まで" autocomplete="off" /></div>
-          <div class="field"><label for="payreq-total">請求対象の人数（人）</label><input type="number" id="payreq-total" min="0" max="999" inputmode="numeric" placeholder="例：8" /></div>
-          <div class="field"><label for="payreq-paid">支払い済みの人数（人）</label><input type="number" id="payreq-paid" min="0" max="999" inputmode="numeric" placeholder="例：5" /></div>
-          <div class="field"><label for="payreq-note">ひとことメモ（任意）</label><input type="text" id="payreq-note" maxlength="80" placeholder="例：幹事が立て替えています。払ったら一言ください" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-payreq-build">支払い依頼文とリマインド文を作る（試作版）</button>
-          <div id="payreq-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ支払い依頼文は作られていません。</div>
-          <button class="btn block" id="btn-payreq-copy" style="margin-top:12px">支払い依頼文をコピーする</button>
-          <div id="payreq-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ未払いリマインド文は作られていません。</div>
-          <button class="btn block" id="btn-payreq-remind-copy" style="margin-top:12px">未払いリマインド文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-payreq-clear" style="margin-top:10px">支払い依頼を削除</button>
-          <p class="premium-status" id="payreq-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📱 当日連絡の返信文（試作版）</h3>
-          <p class="desc">当日に使います。飲み会名・店・集合／入り方のメモを入れると、当日に届く連絡へそのまま返せる「遅刻への返信文」と「当日欠席への返信文」の2本を作ります。店・集合メモは、最終案内や当日の進行メモで保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが返信・送信をすることはありません。課金は始まっていません。</p>
-          <div class="field"><label for="dayreply-title">飲み会名</label><input type="text" id="dayreply-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="dayreply-shop">店（任意）</label><input type="text" id="dayreply-shop" maxlength="60" placeholder="例：○○ 福島店" autocomplete="off" /></div>
-          <div class="field"><label for="dayreply-meet">集合／店への入り方メモ（任意）</label><input type="text" id="dayreply-meet" maxlength="80" placeholder="例：店の入口で幹事の名前を伝えてください" autocomplete="off" /></div>
-          <div class="field"><label for="dayreply-note">ひとことメモ（任意）</label><input type="text" id="dayreply-note" maxlength="80" placeholder="例：料理は取り分けておきます" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-dayreply-build">遅刻への返信文と当日欠席への返信文を作る（試作版）</button>
-          <div id="dayreply-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ遅刻への返信文は作られていません。</div>
-          <button class="btn block" id="btn-dayreply-copy" style="margin-top:12px">遅刻への返信文をコピーする</button>
-          <div id="dayreply-absent-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ当日欠席への返信文は作られていません。</div>
-          <button class="btn block" id="btn-dayreply-absent-copy" style="margin-top:12px">当日欠席への返信文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-dayreply-clear" style="margin-top:10px">当日連絡の返信文を削除</button>
-          <p class="premium-status" id="dayreply-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📝 参加者アンケート文（試作版）</h3>
-          <p class="desc">お礼文を送ったあとに使います。飲み会名・店・回答締切を入れると、参加者へ送れる「アンケート依頼文（店・料理／会費／進行／飲む・飲まないに関係なく楽しめたか／次回の希望）」と、返ってきた答えを次回に生かすための「集計メモ（ひな型）」の2本を作ります。飲み会名・店は、お礼文や最終案内で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信・集計を自動ですることはありません。課金は始まっていません。</p>
-          <div class="field"><label for="feedback-title">飲み会名</label><input type="text" id="feedback-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="feedback-shop">店（任意）</label><input type="text" id="feedback-shop" maxlength="60" placeholder="例：○○ 福島店" autocomplete="off" /></div>
-          <div class="field"><label for="feedback-deadline">回答締切（任意）</label><input type="text" id="feedback-deadline" maxlength="40" placeholder="例：今週末まで" autocomplete="off" /></div>
-          <div class="field"><label for="feedback-note">ひとことメモ（任意）</label><input type="text" id="feedback-note" maxlength="80" placeholder="例：次回はエリアを変えるか検討中です" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-feedback-build">アンケート依頼文と集計メモを作る（試作版）</button>
-          <div id="feedback-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだアンケート依頼文は作られていません。</div>
-          <button class="btn block" id="btn-feedback-copy" style="margin-top:12px">アンケート依頼文をコピーする</button>
-          <div id="feedback-summary-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計メモは作られていません。</div>
-          <button class="btn block" id="btn-feedback-summary-copy" style="margin-top:12px">集計メモをコピーする</button>
-          <button class="btn danger-ghost block" id="btn-feedback-clear" style="margin-top:10px">参加者アンケート文を削除</button>
-          <p class="premium-status" id="feedback-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💺 席順・テーブル分けメモ（試作版）</h3>
-          <p class="desc">最終案内を送ったあと、当日までに使います。飲み会名・参加人数・1卓の人数を入れると、卓数と各卓の人数（偏らない配分）と配慮チェックをまとめた「テーブル分けメモ」と、参加者へそのまま送れる「席の案内文」の2本を作ります。参加人数は、出欠集計や最終案内で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信・割り当てを自動ですることはありません。課金は始まっていません。</p>
-          <div class="field"><label for="seating-title">飲み会名</label><input type="text" id="seating-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="seating-total">参加人数</label><input type="number" id="seating-total" min="1" max="200" inputmode="numeric" placeholder="例：10" /></div>
-          <div class="field"><label for="seating-per">1卓の人数（目安）</label><input type="number" id="seating-per" min="1" max="50" inputmode="numeric" placeholder="例：4" /></div>
-          <div class="field"><label for="seating-note">配慮メモ（任意）</label><input type="text" id="seating-note" maxlength="80" placeholder="例：初対面の2人は幹事の卓へ" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-seating-build">テーブル分けメモと席の案内文を作る（試作版）</button>
-          <div id="seating-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだテーブル分けメモは作られていません。</div>
-          <button class="btn block" id="btn-seating-copy" style="margin-top:12px">テーブル分けメモをコピーする</button>
-          <div id="seating-guide-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ席の案内文は作られていません。</div>
-          <button class="btn block" id="btn-seating-guide-copy" style="margin-top:12px">席の案内文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-seating-clear" style="margin-top:10px">席順・テーブル分けメモを削除</button>
-          <p class="premium-status" id="seating-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📷 写真・動画の共有案内（試作版）</h3>
-          <p class="desc">お礼文を送ったあとに使います。飲み会名・共有先・締切を入れると、参加者へそのまま送れる「共有のお願い文（顔出しNGの確認・SNS投稿前の本人確認つき）」と、締切前に送れる「リマインド文」の2本を作ります。飲み会名は、お礼文・最終案内・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが写真を受け取ったり送信したりすることはありません。課金は始まっていません。</p>
-          <div class="field"><label for="photoshare-title">飲み会名</label><input type="text" id="photoshare-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="photoshare-where">共有先（任意）</label><input type="text" id="photoshare-where" maxlength="60" placeholder="例：グループチャット／共有アルバム" autocomplete="off" /></div>
-          <div class="field"><label for="photoshare-deadline">共有の締切（任意）</label><input type="text" id="photoshare-deadline" maxlength="40" placeholder="例：今週末まで" autocomplete="off" /></div>
-          <div class="field"><label for="photoshare-note">ひとことメモ（任意）</label><input type="text" id="photoshare-note" maxlength="80" placeholder="例：集合写真は全員分をぜひ" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-photoshare-build">共有のお願い文とリマインド文を作る（試作版）</button>
-          <div id="photoshare-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ共有のお願い文は作られていません。</div>
-          <button class="btn block" id="btn-photoshare-copy" style="margin-top:12px">共有のお願い文をコピーする</button>
-          <div id="photoshare-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
-          <button class="btn block" id="btn-photoshare-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-photoshare-clear" style="margin-top:10px">写真・動画の共有案内を削除</button>
-          <p class="premium-status" id="photoshare-status" aria-live="polite"></p>
-        </div>
-        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧺 忘れ物・落とし物の連絡文（試作版）</h3>
-          <p class="desc">飲み会のあと、忘れ物・落とし物が分かったときに使います。飲み会名・店・物・席の場所を入れると、参加者へ持ち物の確認を頼む「参加者への確認文」と、お店へ保管の有無を聞く「お店への問い合わせ文」の2本を作ります。飲み会名・店は、最終案内・お礼文・お店への連絡文で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者やお店へ送信することはありません。課金は始まっていません。</p>
-          <div class="field"><label for="lost-title">飲み会名</label><input type="text" id="lost-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
-          <div class="field"><label for="lost-shop">店名・場所（任意）</label><input type="text" id="lost-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
-          <div class="field"><label for="lost-when">日時（任意）</label><input type="text" id="lost-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
-          <div class="field"><label for="lost-item">忘れ物・落とし物（任意）</label><input type="text" id="lost-item" maxlength="60" placeholder="例：黒い折りたたみ傘／スマホの充電ケーブル" autocomplete="off" /></div>
-          <div class="field"><label for="lost-seat">席・場所の目安（任意）</label><input type="text" id="lost-seat" maxlength="60" placeholder="例：入口から奥のテーブル席" autocomplete="off" /></div>
-          <div class="field"><label for="lost-note">ひとことメモ（任意）</label><input type="text" id="lost-note" maxlength="80" placeholder="例：心当たりがある人は幹事まで連絡ください" autocomplete="off" /></div>
-          <button class="btn sub block" id="btn-lost-build">確認文と問い合わせ文を作る（試作版）</button>
-          <div id="lost-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ参加者への確認文は作られていません。</div>
-          <button class="btn block" id="btn-lost-copy" style="margin-top:12px">参加者への確認文をコピーする</button>
-          <div id="lost-shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお店への問い合わせ文は作られていません。</div>
-          <button class="btn block" id="btn-lost-shop-copy" style="margin-top:12px">お店への問い合わせ文をコピーする</button>
-          <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
-          <p class="premium-status" id="lost-status" aria-live="polite"></p>
-        </div>
-        </details>
-        <p class="desc keep-desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。有料プランの申し込みは、このカード上部のボタンから（Stripeの決済ページに移動します）。</p>
-      </div>
-
-      <div class="note">
-        <b>参加にあたって：</b>ルームコードを知っている人は誰でも参加できます。本名や住所など、知られると困る個人情報は入力しないでください（名前はニックネーム推奨）。通信が混み合うと反映に少し時間がかかることがあります。
-      </div>
-      <p class="footer-note">声ボイスは公開版では同期されません（端末内だけの機能です）。</p>
     <div id="door-sheet" class="hidden">
         <div class="door-sheet-inner">
       <div class="card door-panel" id="card-create">
@@ -2136,6 +1637,508 @@ https://ksbshiba.github.io/bakunomi/
         <div class="history-root"></div>
       </div>
     </main>
+    <main id="screen-guide" class="wrap hidden">
+      <button class="btn sub block" id="btn-guide-back" style="margin-bottom:14px">← 扉にもどる</button>
+      <div class="card">
+        <h2>📖 このアプリについて</h2>
+        <p class="desc">幹事が宴を始めて、みんなは自分のスマホから参加。誰が何杯飲んだか・ないすぅ・乾杯が、全員の画面にリアルタイムで届きます。インストール不要。</p>
+        <p class="desc">入り口の扉が入口そのものです。真ん中の扉＝宴に参加する（ルームコード入力）、右の扉＝幹事が宴を始める、左の扉＝過去の履歴。宴の中では、飲んだ杯数の記録・乾杯・写真・ミニゲーム・目標RPGなどが全員の画面で同期します。</p>
+      </div>
+      <div class="card">
+        <h2>🚃 終電リマインド（この端末）</h2>
+        <p class="desc">終電の時間を設定しておくと、出る時間の少し前に画面でお知らせします。設定はこの端末だけに保存されます。</p>
+        <div class="field">
+          <label for="train-time">終電の時間</label>
+          <input type="time" id="train-time" />
+        </div>
+        <div class="field">
+          <label for="train-before">何分前に知らせる？</label>
+          <select id="train-before" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)">
+            <option value="5">5分前</option>
+            <option value="10">10分前</option>
+            <option value="15" selected>15分前</option>
+            <option value="30">30分前</option>
+          </select>
+        </div>
+        <button class="btn block" id="btn-train-set">設定する</button>
+        <button class="btn sub block hidden" id="btn-train-clear" style="margin-top:10px">設定を消す</button>
+        <div id="train-status" style="margin-top:10px;font-weight:700"></div>
+      </div>
+
+      <div class="card premium-card">
+        <h2>⭐ 幹事プラン</h2>
+        <p class="desc">飲み会のあとまで、幹事の仕事を軽くする有料プランです。使ってみたい幹事の声が集まった順に、機能を育てています。</p>
+        <p class="premium-price">¥500<small> / 月（税込）</small></p>
+        <a class="btn block" href="https://buy.stripe.com/eVq3cu8qE6sI8DJ7Lr9EI00" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px">⭐ 幹事プランを申し込む（月額500円）</a>
+        <ul class="premium-list">
+          <li>飲み会レポート：杯数・ランキング・乾杯の記録を、みんなに送れる1枚のまとめ画像に（試作版が使えます：「履歴」の各飲み会から画像を作成）</li>
+          <li>幹事テンプレ：集合時刻・店・会費メモを1枚の案内文に（試作版が使えます：下のフォームで保存・コピー）</li>
+          <li>リピート幹事向け：よく行くメンバーと店の呼び出し（試作版が使えます：下の「リピート呼び出し」で前回の店・メンバーから呼び出し文を作成）</li>
+          <li>月次サマリー：直近の飲み会があった月の回数・合計杯数・乾杯回数を、みんなに送れる1枚文に（試作版が使えます：下の「今月の飲み会サマリー」で作成）</li>
+          <li>写真の保存（直近3回分）：飲み会で共有した写真が、直近3回分の飲み会までこの端末に残り、履歴から見返せます（トライアル中・正式版で有効。無料のままだと写真は当日の宴だけです）</li>
+          <li>割り勘・精算メモ：合計金額と人数から1人あたりを切り上げ計算し、集金額と端数まで入れた精算文に（試作版が使えます：下の「割り勘・精算メモ」で作成）</li>
+          <li>出欠確認：飲み会名・日時・回答締切から、出欠確認文と締切前のリマインド文の2本をまとめて作成（試作版が使えます：下の「出欠確認」で作成）</li>
+          <li>出欠集計メモ：参加・未定・不参加・未返信の人数から、集計文とお店への予約人数の目安をまとめて作成（試作版が使えます：下の「出欠集計メモ」で作成）</li>
+          <li>店選び・会費設定メモ：店の候補（最大2つ）と1人予算・推しポイントを並べた比較メモと、みんなに聞く相談文を作成し、会費の目安まで決められる（試作版が使えます：下の「店選び・会費設定メモ」で作成）</li>
+          <li>お店への連絡文：集計した人数をもとに、予約の確認・人数変更をお店へ伝える連絡文と電話用の短いメモを作成（試作版が使えます：下の「お店への連絡文」で作成）</li>
+          <li>参加者への最終案内文：お店への連絡が終わったあと、確定した日時・店・人数・会費を参加者全員へ送る最終案内文と、前日・当日に送れる短いリマインド文を作成（試作版が使えます：下の「最終案内文」で作成）</li>
+          <li>当日の進行メモ：当日の幹事が見る進行チェックリスト（到着確認・乾杯・締めの目安・二次会の判断）と、そのまま読める短い乾杯の挨拶文を作成（試作版が使えます：下の「当日の進行メモ」で作成）</li>
+          <li>参加者へのお礼文：飲み会のあとに送るお礼文と、次回へつなぐ一言を添えた予告文を作成（試作版が使えます：下の「お礼文」で作成）</li>
+          <li>幹事プラン進捗チェック：日程調整から月末まで全12工程のうち、この端末で作成済みの工程を一覧表示し、進捗（％）と「次にやること」を提示（試作版が使えます：下の「進捗チェック」で確認）</li>
+          <li>日程調整：飲み会名と候補日（最大3つ）・回答締切から、参加できる候補を番号で答えてもらう「日程調整文」と、締切前に送れる「リマインド文」の2本を作成（試作版が使えます：下の「日程調整」で作成）</li>
+          <li>幹事引き継ぎメモ：この端末に保存済みの全工程の内容を1枚の引き継ぎ文にまとめ、次の幹事へそのまま渡せる（試作版が使えます：下の「幹事引き継ぎメモ」で作成）</li>
+          <li>二次会案内文：一次会の終わりに出す「二次会の案内文（店・開始目安・会費目安・希望確認）」と「二次会なしの解散案内文」の2本を作成し、その場の流れでどちらかを使える（試作版が使えます：下の「二次会案内文」で作成）</li>
+          <li>中止・延期連絡文：飲み会が中止・延期になったときに、参加者へ出す「中止・延期のお知らせ」と、お店へ出す「予約の取り消し・変更のお願い」の2本を作成し、両方への連絡漏れを防ぐ（試作版が使えます：下の「中止・延期連絡文」で作成）</li>
+          <li>アレルギー・飲酒希望の確認：店選びの前に、参加者へ「お酒を飲む／少しだけ／飲まない」「アレルギー」「苦手な食材・ドリンク」をまとめて聞く確認文と、返ってきた答えを数えて店選びへ渡せる集計メモの2本を作成し、飲まない人も苦手がある人も当日困らない店選びにする（試作版が使えます：下の「アレルギー・飲酒希望の確認」で作成）</li>
+          <li>精算の支払い依頼・未払いリマインド：精算文を出したあとに、1人あたりの金額・支払い方法・締切を入れた「支払い依頼文」と、締切が近づいた／過ぎたときに角が立たない「未払いリマインド文」の2本を作成し、支払い済み・未払いの人数メモまで残せる（試作版が使えます：下の「精算の支払い依頼・未払いリマインド」で作成）</li>
+          <li>当日連絡の返信文：当日に届く「遅れます」「行けなくなりました」という連絡へ、その場で返せる「遅刻への返信文（店・入り方・取り分けのひと言つき）」と「当日欠席への返信文（店への人数変更に触れる・次回へのひと言つき）」の2本を作成し、幹事が慌てて文面を考えなくて済むようにする（試作版が使えます：下の「当日連絡の返信文」で作成）</li>
+          <li>参加者アンケート文：お礼のあとに、店・料理・会費・進行と「飲む・飲まないに関係なく楽しめたか」、次回の希望をまとめて聞く「アンケート依頼文」と、返ってきた答えを次回に生かすための「集計メモ（ひな型）」の2本を作成し、感想が流れずに次回の店選び・日程調整へつながるようにする（試作版が使えます：下の「参加者アンケート文」で作成）</li>
+          <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
+          <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
+          <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
+          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：思い出タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
+        </ul>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
+          <p class="desc">試作機能を全部つなぐと、幹事の仕事はこうなります。これは説明用の架空のサンプルです（実在の人名・店名・記録ではありません）。気になった工程は、下の各フォームでそのまま試せます。課金は始まっていません。</p>
+          <div style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">① 日程調整：「サンプル忘年会の日程調整です。参加できる候補を番号で教えてください。候補1：12月19日（金）19:00／候補2：12月20日（土）18:30」
+② 出欠確認→集計：参加8名・未定0名・不参加2名で確定。お店へ伝える予約人数は8名。
+③ 店選び・会費設定：候補を比べて「飲む人も飲まない人も選べる店」に決定。会費の目安は1人4,000円前後。
+④ 最終案内：「12月19日（金）19:00、居酒屋（サンプル）に8名で集まります。会費は当日精算します」
+⑤ 当日：進行メモで乾杯→料理→締め→二次会の判断まで確認。席は4名×2卓に分けて案内済み。
+⑥ 精算：合計31,600円÷8名＝1人4,000円（100円単位で切り上げ）。集金額32,000円、端数400円は幹事預かり。支払い依頼文と未払いリマインド文まで作成済み。
+⑦ お礼→写真共有→アンケート：お礼文を送り、写真・動画は共有先と締切を添えてお願い。最後にアンケートで次回の希望を聞くところまでが1セット。</div>
+          <p class="desc" style="margin-top:8px">見本で気になった機能は、この下の「いちばん使いたい機能はどれ？」で1票入れられます（この端末の中にだけ保存されます）。</p>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🤝 幹事仲間への紹介文（試作版）</h3>
+          <p class="desc">このアプリを気に入った幹事が、次の幹事へ渡せる紹介文です。コピーして、幹事をしそうな友達へのメッセージに貼るだけで使えます。このアプリが紹介文を送信することはありません。課金は始まっていません。</p>
+          <div id="share-intro-preview" style="white-space:pre-wrap;font-size:14.5px;line-height:1.7">飲み会の幹事、おつかれさまです。ルームコードで集まってリアルタイムで盛り上がれる「爆飲みアプリ」、今度の飲み会で一緒に使ってみませんか？ 飲む人も飲まない人も一緒に楽しめる設計で、幹事の仕事（日程調整から精算・お礼まで）をまとめて助ける「幹事プラン」は月額500円で販売中です。幹事プランは初回1回だけ無料で試せます。
+https://ksbshiba.github.io/bakunomi/
+まずは次の飲み会でルームを作って試してみてください。</div>
+          <button class="btn block" id="btn-share-intro-copy" style="margin-top:12px">紹介文をコピーする</button>
+          <p class="premium-status" id="share-intro-status" aria-live="polite"></p>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface-2)">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎁 初回トライアル（試作版）</h3>
+          <p class="desc">幹事プランは、初回だけ1回分を無料で試せます（この端末で1回限り）。トライアル中は、この下の幹事プラン試作機能をすべて使えます。有料プランの申し込みは、このカード上部のボタンからできます。</p>
+          <button class="btn block" id="btn-trial-start">初回1回だけ無料で試す</button>
+          <button class="btn sub block" id="btn-trial-end" style="margin-top:8px;display:none">トライアルを終了する</button>
+          <p class="premium-status" id="trial-status" aria-live="polite"></p>
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn sub block" id="btn-trash-restore" style="display:none">🗑 さっき消した内容を復元する</button>
+          <p class="premium-status" id="trash-status" aria-live="polite"></p>
+        </div>
+        <button class="btn block" id="btn-premium-interest">使ってみたい（無料で関心登録）</button>
+        <p class="premium-status" id="premium-status" aria-live="polite"></p>
+        <details class="premium-more">
+          <summary>🧪 試作機能をひらく（幹事向けフォーム集）</summary>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🗳 いちばん使いたい機能はどれ？（試作版）</h3>
+          <p class="desc">幹事プランで最初に正式版にしたい機能を1つ選んでください。選んだ機能はこの端末の中にだけ保存され、外部に送信されません。あとから選び直せます。課金は始まっていません。</p>
+          <div id="feature-vote-btns">
+            <button class="btn sub block" data-vote="report" style="margin-top:8px">📸 飲み会レポート画像</button>
+            <button class="btn sub block" data-vote="template" style="margin-top:8px">📋 幹事テンプレ（案内文）</button>
+            <button class="btn sub block" data-vote="repeat" style="margin-top:8px">🔁 リピート呼び出し</button>
+            <button class="btn sub block" data-vote="monthly" style="margin-top:8px">📊 月次サマリー</button>
+            <button class="btn sub block" data-vote="split" style="margin-top:8px">🧾 割り勘・精算メモ</button>
+            <button class="btn sub block" data-vote="rsvp" style="margin-top:8px">✋ 出欠確認（確認文＋リマインド文）</button>
+            <button class="btn sub block" data-vote="tally" style="margin-top:8px">🔢 出欠集計メモ（集計文＋予約人数の目安）</button>
+            <button class="btn sub block" data-vote="shopick" style="margin-top:8px">🍽 店選び・会費設定メモ（候補の比較＋相談文）</button>
+            <button class="btn sub block" data-vote="shop" style="margin-top:8px">🏪 お店への連絡文（確認・人数変更）</button>
+            <button class="btn sub block" data-vote="final" style="margin-top:8px">📣 最終案内文（確定案内＋前日リマインド）</button>
+            <button class="btn sub block" data-vote="dayof" style="margin-top:8px">🎤 当日の進行メモ（チェックリスト＋乾杯の挨拶）</button>
+            <button class="btn sub block" data-vote="thanks" style="margin-top:8px">🙏 お礼文（お礼＋次回予告）</button>
+            <button class="btn sub block" data-vote="progress" style="margin-top:8px">🧭 進捗チェック（全工程＋次にやること）</button>
+            <button class="btn sub block" data-vote="schedule" style="margin-top:8px">📅 日程調整（候補日＋回答リマインド）</button>
+            <button class="btn sub block" data-vote="handover" style="margin-top:8px">🤝 幹事引き継ぎメモ（保存済み全工程を1枚に）</button>
+            <button class="btn sub block" data-vote="nijikai" style="margin-top:8px">🍻 二次会案内文（案内＋解散の2本）</button>
+            <button class="btn sub block" data-vote="cancel" style="margin-top:8px">📢 中止・延期連絡文（参加者＋お店の2本）</button>
+            <button class="btn sub block" data-vote="dietary" style="margin-top:8px">🥗 アレルギー・飲酒希望の確認（確認文＋集計メモ）</button>
+            <button class="btn sub block" data-vote="payreq" style="margin-top:8px">💸 精算の支払い依頼・未払いリマインド（依頼文＋リマインド文）</button>
+            <button class="btn sub block" data-vote="dayreply" style="margin-top:8px">📱 当日連絡の返信文（遅刻＋当日欠席の2本）</button>
+            <button class="btn sub block" data-vote="feedback" style="margin-top:8px">📝 参加者アンケート文（依頼文＋集計メモ）</button>
+            <button class="btn sub block" data-vote="seating" style="margin-top:8px">💺 席順・テーブル分けメモ（配分計算＋席の案内文）</button>
+            <button class="btn sub block" data-vote="photoshare" style="margin-top:8px">📷 写真・動画の共有案内（お願い文＋リマインド文）</button>
+            <button class="btn sub block" data-vote="lostitem" style="margin-top:8px">🧺 忘れ物・落とし物の連絡文（参加者確認＋店への問い合わせ）</button>
+            <button class="btn sub block" data-vote="memory" style="margin-top:8px">📸 思い出メーカー（写真＋記録の合体画像）</button>
+          </div>
+          <p class="premium-status" id="feature-vote-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📋 幹事テンプレ（試作版）</h3>
+          <p class="desc">次回の飲み会の案内を先に作っておけます。保存はこの端末の中だけです。できあがった案内文はコピーして、グループチャット等へそのまま貼れます。課金は始まっていません。</p>
+          <div class="field"><label for="kanji-meet">集合日時</label><input type="text" id="kanji-meet" maxlength="40" placeholder="例：12/26（金）19:00 集合" autocomplete="off" /></div>
+          <div class="field"><label for="kanji-shop">店名・場所</label><input type="text" id="kanji-shop" maxlength="60" placeholder="例：○○ ○○店（駅から徒歩5分）" autocomplete="off" /></div>
+          <div class="field"><label for="kanji-fee">会費メモ</label><input type="text" id="kanji-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
+          <div class="field"><label for="kanji-note">ひとことメモ</label><input type="text" id="kanji-note" maxlength="80" placeholder="例：遅れる人は幹事まで連絡ください" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-kanji-save">テンプレを保存する（試作版）</button>
+          <div id="kanji-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだテンプレは保存されていません。</div>
+          <button class="btn block" id="btn-kanji-copy" style="margin-top:12px">案内文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-kanji-clear" style="margin-top:10px">テンプレを削除</button>
+          <p class="premium-status" id="kanji-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🔁 リピート呼び出し（試作版）</h3>
+          <p class="desc">この端末に残っている過去の飲み会履歴から、よく行く店・よく一緒に飲むメンバー・前回の飲み会を呼び出します。次回の呼び出し文はコピーして、グループチャット等へそのまま貼れます。履歴の読み取りはこの端末の中だけです。課金は始まっていません。</p>
+          <div id="repeat-summary" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.7" aria-live="polite">履歴を確認しています…</div>
+          <button class="btn sub block" id="btn-repeat-build" style="margin-top:12px">前回の店・メンバーで呼び出し文を作る（試作版）</button>
+          <div id="repeat-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ呼び出し文は作られていません。</div>
+          <button class="btn block" id="btn-repeat-copy" style="margin-top:12px">呼び出し文をコピーする</button>
+          <p class="premium-status" id="repeat-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📊 月次サマリー（試作版）</h3>
+          <p class="desc">この端末に残っている履歴から、いちばん最近の飲み会があった月を集計します（飲み会の回数・合計杯数・参加人数・乾杯回数・ないすぅ件数・よく行った店・いちばん飲んだメンバー）。集計はこの端末の中だけです。課金は始まっていません。</p>
+          <div id="monthly-summary" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px;line-height:1.7" aria-live="polite">履歴を確認しています…</div>
+          <button class="btn sub block" id="btn-monthly-build" style="margin-top:12px">サマリー文を作る（試作版）</button>
+          <div id="monthly-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだサマリー文は作られていません。</div>
+          <button class="btn block" id="btn-monthly-copy" style="margin-top:12px">サマリー文をコピーする</button>
+          <p class="premium-status" id="monthly-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧾 割り勘・精算メモ（試作版）</h3>
+          <p class="desc">合計金額と人数を入れると、1人あたり（切り上げ単位つき）と集金額・端数を計算し、グループチャットへ貼れる精算文を作ります。計算と保存はこの端末の中だけです。支払い・送金は行いません。課金は始まっていません。</p>
+          <div class="field"><label for="split-total">合計金額（円）</label><input type="number" id="split-total" min="0" step="1" inputmode="numeric" placeholder="例：23800" autocomplete="off" /></div>
+          <div class="field"><label for="split-people">人数</label><input type="number" id="split-people" min="1" step="1" inputmode="numeric" placeholder="例：6" autocomplete="off" /></div>
+          <div class="field"><label for="split-unit">切り上げ単位</label>
+            <select id="split-unit">
+              <option value="1">1円（端数なし）</option>
+              <option value="100" selected>100円</option>
+              <option value="500">500円</option>
+              <option value="1000">1,000円</option>
+            </select>
+          </div>
+          <div class="field"><label for="split-memo">メモ（任意）</label><input type="text" id="split-memo" maxlength="60" placeholder="例：○○ ○○店／幹事が立て替え済み" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-split-build">精算文を作る（試作版）</button>
+          <div id="split-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ精算文は作られていません。</div>
+          <button class="btn block" id="btn-split-copy" style="margin-top:12px">精算文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-split-clear" style="margin-top:10px">精算メモを削除</button>
+          <p class="premium-status" id="split-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">✋ 出欠確認（試作版）</h3>
+          <p class="desc">飲み会名・日時・回答締切を入れると、グループチャットへ貼れる「出欠確認文」と、締切前にそのまま送れる「リマインド文」の2本を作ります。回答の集計はチャット側の返信で行い、このアプリは送信・集計をしません。保存はこの端末の中だけです。課金は始まっていません。</p>
+          <div class="field"><label for="rsvp-title">飲み会名</label><input type="text" id="rsvp-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="rsvp-when">日時</label><input type="text" id="rsvp-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="rsvp-deadline">回答締切</label><input type="text" id="rsvp-deadline" maxlength="40" placeholder="例：12/20（土）まで" autocomplete="off" /></div>
+          <div class="field"><label for="rsvp-note">ひとことメモ（任意）</label><input type="text" id="rsvp-note" maxlength="80" placeholder="例：お店を予約するので人数を確定したいです" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-rsvp-build">出欠確認文とリマインド文を作る（試作版）</button>
+          <div id="rsvp-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ出欠確認文は作られていません。</div>
+          <button class="btn block" id="btn-rsvp-copy" style="margin-top:12px">出欠確認文をコピーする</button>
+          <div id="rsvp-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
+          <button class="btn block" id="btn-rsvp-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-rsvp-clear" style="margin-top:10px">出欠確認を削除</button>
+          <p class="premium-status" id="rsvp-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🔢 出欠集計メモ（試作版）</h3>
+          <p class="desc">チャットに集まった返信を数えて、参加・未定・不参加・未返信の人数を入れると、グループチャットへ貼れる「集計文」と、お店へ伝える予約人数の目安（確定人数／未定を含む最大人数）を作ります。集計はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
+          <div class="field"><label for="tally-yes">○ 参加（人）</label><input type="number" id="tally-yes" min="0" max="999" inputmode="numeric" placeholder="例：8" /></div>
+          <div class="field"><label for="tally-maybe">△ 未定（人）</label><input type="number" id="tally-maybe" min="0" max="999" inputmode="numeric" placeholder="例：2" /></div>
+          <div class="field"><label for="tally-no">× 不参加（人）</label><input type="number" id="tally-no" min="0" max="999" inputmode="numeric" placeholder="例：1" /></div>
+          <div class="field"><label for="tally-none">未返信（人）</label><input type="number" id="tally-none" min="0" max="999" inputmode="numeric" placeholder="例：3" /></div>
+          <button class="btn sub block" id="btn-tally-build">集計文と予約人数の目安を作る（試作版）</button>
+          <div id="tally-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計文は作られていません。</div>
+          <button class="btn block" id="btn-tally-copy" style="margin-top:12px">集計文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-tally-clear" style="margin-top:10px">出欠集計を削除</button>
+          <p class="premium-status" id="tally-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🍽 店選び・会費設定メモ（試作版）</h3>
+          <p class="desc">出欠集計で人数の目安が出たあと、お店へ連絡する前に使う試作です。店の候補（最大2つ）と1人予算・推しポイントを入れると、候補を並べた「比較メモ」と、グループチャットでみんなに聞ける「相談文」の2本を作り、会費の目安まで一緒に決められます。飲み会名と人数は、出欠確認・出欠集計で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="pick-title">飲み会名</label><input type="text" id="pick-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="pick-people">確定人数（人）</label><input type="number" id="pick-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
+          <div class="field"><label for="pick-max">最大人数（人・未定を含む、任意）</label><input type="number" id="pick-max" min="0" max="999" inputmode="numeric" placeholder="例：10" /></div>
+          <div class="field"><label for="pick-shop1">店の候補 1</label><input type="text" id="pick-shop1" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="pick-budget1">候補1の1人予算（任意）</label><input type="text" id="pick-budget1" maxlength="40" placeholder="例：4,000円くらい（飲み放題つき）" autocomplete="off" /></div>
+          <div class="field"><label for="pick-point1">候補1の推しポイント（任意）</label><input type="text" id="pick-point1" maxlength="80" placeholder="例：駅から徒歩3分、個室あり" autocomplete="off" /></div>
+          <div class="field"><label for="pick-shop2">店の候補 2（任意）</label><input type="text" id="pick-shop2" maxlength="60" placeholder="例：△△ △△店" autocomplete="off" /></div>
+          <div class="field"><label for="pick-budget2">候補2の1人予算（任意）</label><input type="text" id="pick-budget2" maxlength="40" placeholder="例：3,500円くらい" autocomplete="off" /></div>
+          <div class="field"><label for="pick-point2">候補2の推しポイント（任意）</label><input type="text" id="pick-point2" maxlength="80" placeholder="例：料理が評判、少し駅から歩く" autocomplete="off" /></div>
+          <div class="field"><label for="pick-fee">会費の目安（任意）</label><input type="text" id="pick-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
+          <div class="field"><label for="pick-note">ひとことメモ（任意）</label><input type="text" id="pick-note" maxlength="80" placeholder="例：人数が固まったら候補1を予約します" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-pick-build">比較メモと相談文を作る（試作版）</button>
+          <div id="pick-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ比較メモは作られていません。</div>
+          <button class="btn block" id="btn-pick-copy" style="margin-top:12px">比較メモをコピーする</button>
+          <div id="pick-ask-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ相談文は作られていません。</div>
+          <button class="btn block" id="btn-pick-ask-copy" style="margin-top:12px">相談文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-pick-clear" style="margin-top:10px">店選び・会費設定メモを削除</button>
+          <p class="premium-status" id="pick-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🏪 お店への連絡文（試作版）</h3>
+          <p class="desc">集計した人数をお店へ伝えるときの「連絡文」（チャットやメールに貼れる丁寧版）と「電話メモ」（読み上げる短い版）の2本を作ります。日時と人数は、出欠確認・出欠集計で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリがお店へ送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="shop-name">店名</label><input type="text" id="shop-name" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="shop-when">日時</label><input type="text" id="shop-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="shop-type">連絡の種類</label>
+            <select id="shop-type">
+              <option value="confirm" selected>予約の確認（これから予約したい）</option>
+              <option value="increase">人数変更（増える）</option>
+              <option value="decrease">人数変更（減る）</option>
+            </select>
+          </div>
+          <div class="field"><label for="shop-people">確定人数（人）</label><input type="number" id="shop-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
+          <div class="field"><label for="shop-max">最大人数（人・未定を含む、任意）</label><input type="number" id="shop-max" min="0" max="999" inputmode="numeric" placeholder="例：10" /></div>
+          <div class="field"><label for="shop-signer">予約名（任意）</label><input type="text" id="shop-signer" maxlength="20" placeholder="例：幹事の名前・ニックネーム" autocomplete="off" /></div>
+          <div class="field"><label for="shop-note">ひとことメモ（任意）</label><input type="text" id="shop-note" maxlength="80" placeholder="例：人数が変わる場合は前日までに連絡します" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-shop-build">連絡文と電話メモを作る（試作版）</button>
+          <div id="shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ連絡文は作られていません。</div>
+          <button class="btn block" id="btn-shop-copy" style="margin-top:12px">連絡文をコピーする</button>
+          <div id="shop-short-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ電話メモは作られていません。</div>
+          <button class="btn block" id="btn-shop-short-copy" style="margin-top:12px">電話メモをコピーする</button>
+          <button class="btn danger-ghost block" id="btn-shop-clear" style="margin-top:10px">お店への連絡文を削除</button>
+          <p class="premium-status" id="shop-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📣 最終案内文（試作版）</h3>
+          <p class="desc">お店への連絡が終わったあと、参加者全員へ送る「最終案内文」と、前日・当日にそのまま送れる「短いリマインド文」の2本を作ります。飲み会名・日時・店・会費・確定人数は、出欠確認・幹事テンプレ・出欠集計・お店への連絡文で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="final-title">飲み会名</label><input type="text" id="final-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="final-when">日時・集合</label><input type="text" id="final-when" maxlength="40" placeholder="例：12/26（金）19:00 集合" autocomplete="off" /></div>
+          <div class="field"><label for="final-shop">店名・場所</label><input type="text" id="final-shop" maxlength="60" placeholder="例：○○ ○○店（駅から徒歩5分）" autocomplete="off" /></div>
+          <div class="field"><label for="final-people">確定人数（人）</label><input type="number" id="final-people" min="1" max="999" inputmode="numeric" placeholder="例：8" /></div>
+          <div class="field"><label for="final-fee">会費メモ（任意）</label><input type="text" id="final-fee" maxlength="40" placeholder="例：会費 4,000円（当日現金）" autocomplete="off" /></div>
+          <div class="field"><label for="final-note">ひとことメモ（任意）</label><input type="text" id="final-note" maxlength="80" placeholder="例：遅れる人は幹事まで連絡ください" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-final-build">最終案内文とリマインド文を作る（試作版）</button>
+          <div id="final-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ最終案内文は作られていません。</div>
+          <button class="btn block" id="btn-final-copy" style="margin-top:12px">最終案内文をコピーする</button>
+          <div id="final-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
+          <button class="btn block" id="btn-final-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-final-clear" style="margin-top:10px">最終案内文を削除</button>
+          <p class="premium-status" id="final-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎤 当日の進行メモ（試作版）</h3>
+          <p class="desc">最終案内が終わったあと、当日の幹事が自分のために見る「進行チェックリスト」と、そのまま読める「短い乾杯の挨拶文」の2本を作ります。飲み会名・開始・店は、最終案内文・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
+          <div class="field"><label for="dayof-title">飲み会名</label><input type="text" id="dayof-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="dayof-when">開始</label><input type="text" id="dayof-when" maxlength="40" placeholder="例：12/26（金）19:00 開始" autocomplete="off" /></div>
+          <div class="field"><label for="dayof-shop">店名・場所（任意）</label><input type="text" id="dayof-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="dayof-close">締め・解散の目安（任意）</label><input type="text" id="dayof-close" maxlength="40" placeholder="例：21:30 ごろ締め、二次会は希望者だけ" autocomplete="off" /></div>
+          <div class="field"><label for="dayof-toast">乾杯のひとこと（任意）</label><input type="text" id="dayof-toast" maxlength="80" placeholder="例：今年もおつかれさまでした" autocomplete="off" /></div>
+          <div class="field"><label for="dayof-note">当日のメモ（任意）</label><input type="text" id="dayof-note" maxlength="80" placeholder="例：会費は締めの前に集める／遅刻連絡は幹事まで" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-dayof-build">進行メモと乾杯の挨拶文を作る（試作版）</button>
+          <div id="dayof-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ進行メモは作られていません。</div>
+          <button class="btn block" id="btn-dayof-copy" style="margin-top:12px">進行メモをコピーする</button>
+          <div id="dayof-toast-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ乾杯の挨拶文は作られていません。</div>
+          <button class="btn block" id="btn-dayof-toast-copy" style="margin-top:12px">乾杯の挨拶文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-dayof-clear" style="margin-top:10px">進行メモを削除</button>
+          <p class="premium-status" id="dayof-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🙏 お礼文（試作版）</h3>
+          <p class="desc">飲み会が終わったあと、参加者へ送る「お礼文」と、次回へつなぐ一言を添えた「次回予告文」の2本を作ります。飲み会名・店は、最終案内文・当日の進行メモ・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="thanks-title">飲み会名</label><input type="text" id="thanks-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="thanks-shop">店名・場所（任意）</label><input type="text" id="thanks-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="thanks-highlight">盛り上がったこと（任意）</label><input type="text" id="thanks-highlight" maxlength="80" placeholder="例：乾杯の回数が過去最多でした" autocomplete="off" /></div>
+          <div class="field"><label for="thanks-next">次回について（任意）</label><input type="text" id="thanks-next" maxlength="80" placeholder="例：次回は新年会を予定しています" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-thanks-build">お礼文と次回予告文を作る（試作版）</button>
+          <div id="thanks-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお礼文は作られていません。</div>
+          <button class="btn block" id="btn-thanks-copy" style="margin-top:12px">お礼文をコピーする</button>
+          <div id="thanks-next-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ次回予告文は作られていません。</div>
+          <button class="btn block" id="btn-thanks-next-copy" style="margin-top:12px">次回予告文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-thanks-clear" style="margin-top:10px">お礼文を削除</button>
+          <p class="premium-status" id="thanks-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📅 日程調整（試作版）</h3>
+          <p class="desc">出欠確認の前に、まず日程を決めるための「日程調整文」と、締切前にそのまま送れる「リマインド文」の2本を作ります。候補日は最大3つまで。参加できる候補を番号で答えてもらう形式なので、集まった返信を見て一番多い日を出欠確認の日時に入れるだけです。作成と保存はこの端末の中だけで、このアプリが参加者へ送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="sched-title">飲み会名</label><input type="text" id="sched-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="sched-c1">候補日 1</label><input type="text" id="sched-c1" maxlength="40" placeholder="例：12/25（木）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="sched-c2">候補日 2（任意）</label><input type="text" id="sched-c2" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="sched-c3">候補日 3（任意）</label><input type="text" id="sched-c3" maxlength="40" placeholder="例：12/27（土）18:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="sched-deadline">回答締切</label><input type="text" id="sched-deadline" maxlength="40" placeholder="例：12/18（木）まで" autocomplete="off" /></div>
+          <div class="field"><label for="sched-note">ひとことメモ（任意）</label><input type="text" id="sched-note" maxlength="80" placeholder="例：お店の予約のため早めに決めたいです" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-sched-build">日程調整文とリマインド文を作る（試作版）</button>
+          <div id="sched-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ日程調整文は作られていません。</div>
+          <button class="btn block" id="btn-sched-copy" style="margin-top:12px">日程調整文をコピーする</button>
+          <div id="sched-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
+          <button class="btn block" id="btn-sched-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-sched-clear" style="margin-top:10px">日程調整を削除</button>
+          <p class="premium-status" id="sched-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧭 進捗チェック（試作版）</h3>
+          <p class="desc">幹事の全12工程（日程調整→出欠確認→出欠集計→店選び・会費設定→お店への連絡→案内テンプレ→最終案内→当日の進行→精算→お礼→次回呼び出し→月次サマリー）のうち、この端末で作成済みのものを一覧表示し、進捗と「次にやること」を示します。読み取りはこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
+          <button class="btn sub block" id="btn-progress-refresh">進捗をチェックする（試作版）</button>
+          <div id="progress-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ進捗はチェックされていません。</div>
+          <button class="btn block" id="btn-progress-copy" style="margin-top:12px">進捗チェック文をコピーする</button>
+          <p class="premium-status" id="progress-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🤝 幹事引き継ぎメモ（試作版）</h3>
+          <p class="desc">幹事が交代するときに使います。この端末に保存済みの工程（日程調整・出欠・店選びなど）の内容を読み取り、1枚の引き継ぎ文にまとめます。次の幹事へはコピーして渡してください。読み取りと保存はこの端末の中だけで、送信・同期はしません。課金は始まっていません。</p>
+          <div class="field"><label for="handover-to">次の幹事の名前（任意）</label><input type="text" id="handover-to" maxlength="40" placeholder="例：たなかさん" autocomplete="off" /></div>
+          <div class="field"><label for="handover-note">申し送りメモ（任意）</label><input type="text" id="handover-note" maxlength="120" placeholder="例：店への人数連絡は来週月曜まで" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-handover-build">引き継ぎメモを作る（試作版）</button>
+          <div id="handover-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ引き継ぎメモは作られていません。</div>
+          <button class="btn block" id="btn-handover-copy" style="margin-top:12px">引き継ぎメモをコピーする</button>
+          <button class="btn danger-ghost block" id="btn-handover-clear" style="margin-top:10px">引き継ぎメモを削除</button>
+          <p class="premium-status" id="handover-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🍻 二次会案内文（試作版）</h3>
+          <p class="desc">一次会の終わりに使います。二次会の店・開始目安・会費目安を入れると「二次会の案内文（希望確認つき）」と、二次会をしない場合の「解散案内文」の2本を作ります。その場の流れでどちらか1本をコピーして使ってください。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
+          <div class="field"><label for="nijikai-title">飲み会名</label><input type="text" id="nijikai-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="nijikai-shop">二次会の店・場所（任意）</label><input type="text" id="nijikai-shop" maxlength="60" placeholder="例：○○ ○○店（一次会の店から徒歩3分）" autocomplete="off" /></div>
+          <div class="field"><label for="nijikai-when">二次会の開始目安（任意）</label><input type="text" id="nijikai-when" maxlength="40" placeholder="例：22:00 ごろから" autocomplete="off" /></div>
+          <div class="field"><label for="nijikai-fee">二次会の会費目安（任意）</label><input type="text" id="nijikai-fee" maxlength="40" placeholder="例：1人 2,000円くらい" autocomplete="off" /></div>
+          <div class="field"><label for="nijikai-note">ひとことメモ（任意）</label><input type="text" id="nijikai-note" maxlength="80" placeholder="例：終電の時間だけ各自で確認してね" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-nijikai-build">二次会案内文と解散案内文を作る（試作版）</button>
+          <div id="nijikai-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ二次会案内文は作られていません。</div>
+          <button class="btn block" id="btn-nijikai-copy" style="margin-top:12px">二次会案内文をコピーする</button>
+          <div id="nijikai-end-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ解散案内文は作られていません。</div>
+          <button class="btn block" id="btn-nijikai-end-copy" style="margin-top:12px">解散案内文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-nijikai-clear" style="margin-top:10px">二次会案内を削除</button>
+          <p class="premium-status" id="nijikai-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📢 中止・延期連絡文（試作版）</h3>
+          <p class="desc">飲み会が中止・延期になったときに使います。参加者へ出す「中止・延期のお知らせ」と、お店へ出す「予約の取り消し・変更のお願い」の2本を作ります。参加者だけ・お店だけへの連絡漏れを防ぐための試作です。飲み会名・日時は、最終案内文・出欠確認で保存済みの内容があれば自動で入ります。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
+          <div class="field"><label for="cancel-title">飲み会名</label><input type="text" id="cancel-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="cancel-when">もとの日時（任意）</label><input type="text" id="cancel-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="cancel-type">連絡の種類</label>
+            <select id="cancel-type">
+              <option value="postpone" selected>延期（日を改めて開催）</option>
+              <option value="cancel">中止（今回の開催なし）</option>
+            </select>
+          </div>
+          <div class="field"><label for="cancel-reason">理由（任意）</label><input type="text" id="cancel-reason" maxlength="80" placeholder="例：参加できる人が少なく、日を改めることにしました" autocomplete="off" /></div>
+          <div class="field"><label for="cancel-next">次の案内（任意）</label><input type="text" id="cancel-next" maxlength="80" placeholder="例：候補日は決まり次第、日程調整から送ります" autocomplete="off" /></div>
+          <div class="field"><label for="cancel-shop">お店の名前（任意）</label><input type="text" id="cancel-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="cancel-note">ひとことメモ（任意）</label><input type="text" id="cancel-note" maxlength="80" placeholder="例：会費はまだ集めていないので返金の手続きはありません" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-cancel-build">参加者向けとお店向けの連絡文を作る（試作版）</button>
+          <div id="cancel-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ参加者向けの連絡文は作られていません。</div>
+          <button class="btn block" id="btn-cancel-copy" style="margin-top:12px">参加者向けの連絡文をコピーする</button>
+          <div id="cancel-shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお店向けの連絡文は作られていません。</div>
+          <button class="btn block" id="btn-cancel-shop-copy" style="margin-top:12px">お店向けの連絡文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-cancel-clear" style="margin-top:10px">中止・延期連絡を削除</button>
+          <p class="premium-status" id="cancel-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🥗 アレルギー・飲酒希望の確認（試作版）</h3>
+          <p class="desc">出欠が集まったあと、店選びの前に使います。参加者へ「お酒を飲む／少しだけ／飲まない」「アレルギー」「苦手な食材・ドリンク」をまとめて聞く確認文と、返ってきた答えの人数を入れて店選び・会費設定メモへそのまま渡せる集計メモの2本を作ります。飲まない人が飲み放題だけの店で困ったり、苦手な食材が当日出てきたりするのを防ぐための試作です。飲み会名は、出欠確認で保存済みの内容があれば自動で入ります。保存はこの端末の中だけで、送信・課金はしません。課金は始まっていません。</p>
+          <div class="field"><label for="dietary-title">飲み会名</label><input type="text" id="dietary-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="dietary-deadline">回答締切（任意）</label><input type="text" id="dietary-deadline" maxlength="40" placeholder="例：12/20（土）まで" autocomplete="off" /></div>
+          <div class="field"><label for="dietary-note">ひとことメモ（任意）</label><input type="text" id="dietary-note" maxlength="80" placeholder="例：苦手は遠慮なく書いてください。店選びにだけ使います" autocomplete="off" /></div>
+          <div class="field"><label for="dietary-drink">お酒を飲む（人）</label><input type="number" id="dietary-drink" min="0" max="999" inputmode="numeric" placeholder="例：5" /></div>
+          <div class="field"><label for="dietary-light">お酒は少しだけ（人）</label><input type="number" id="dietary-light" min="0" max="999" inputmode="numeric" placeholder="例：2" /></div>
+          <div class="field"><label for="dietary-none">お酒は飲まない（人）</label><input type="number" id="dietary-none" min="0" max="999" inputmode="numeric" placeholder="例：3" /></div>
+          <div class="field"><label for="dietary-allergy">アレルギーのまとめ（任意）</label><input type="text" id="dietary-allergy" maxlength="120" placeholder="例：えび 1人／そば 1人" autocomplete="off" /></div>
+          <div class="field"><label for="dietary-dislike">苦手な食材・ドリンクのまとめ（任意）</label><input type="text" id="dietary-dislike" maxlength="120" placeholder="例：辛いもの／炭酸" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-dietary-build">確認文と集計メモを作る（試作版）</button>
+          <div id="dietary-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ確認文は作られていません。</div>
+          <button class="btn block" id="btn-dietary-copy" style="margin-top:12px">確認文をコピーする</button>
+          <div id="dietary-tally-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計メモは作られていません。</div>
+          <button class="btn block" id="btn-dietary-tally-copy" style="margin-top:12px">集計メモをコピーする</button>
+          <button class="btn danger-ghost block" id="btn-dietary-clear" style="margin-top:10px">アレルギー・飲酒希望の確認を削除</button>
+          <p class="premium-status" id="dietary-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💸 精算の支払い依頼・未払いリマインド（試作版）</h3>
+          <p class="desc">精算文を出したあとに使います。1人あたりの金額・支払い方法・締切を入れると、グループチャットへ貼れる「支払い依頼文」と、締切が近づいた／過ぎたときにそのまま送れる角の立たない「未払いリマインド文」の2本を作ります。あわせて、支払い済み・未払いの人数を入れた進み具合のメモも残せます。1人あたりの金額と対象人数は、割り勘・精算メモで保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが支払い・送金・催促の送信をすることはありません。課金は始まっていません。</p>
+          <div class="field"><label for="payreq-title">飲み会名</label><input type="text" id="payreq-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="payreq-amount">1人あたりの金額（円）</label><input type="number" id="payreq-amount" min="0" step="1" inputmode="numeric" placeholder="例：4000" /></div>
+          <div class="field"><label for="payreq-method">支払い方法（任意）</label><input type="text" id="payreq-method" maxlength="60" placeholder="例：当日現金／送金アプリ（幹事まで）" autocomplete="off" /></div>
+          <div class="field"><label for="payreq-deadline">支払い締切（任意）</label><input type="text" id="payreq-deadline" maxlength="40" placeholder="例：12/28（日）まで" autocomplete="off" /></div>
+          <div class="field"><label for="payreq-total">請求対象の人数（人）</label><input type="number" id="payreq-total" min="0" max="999" inputmode="numeric" placeholder="例：8" /></div>
+          <div class="field"><label for="payreq-paid">支払い済みの人数（人）</label><input type="number" id="payreq-paid" min="0" max="999" inputmode="numeric" placeholder="例：5" /></div>
+          <div class="field"><label for="payreq-note">ひとことメモ（任意）</label><input type="text" id="payreq-note" maxlength="80" placeholder="例：幹事が立て替えています。払ったら一言ください" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-payreq-build">支払い依頼文とリマインド文を作る（試作版）</button>
+          <div id="payreq-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ支払い依頼文は作られていません。</div>
+          <button class="btn block" id="btn-payreq-copy" style="margin-top:12px">支払い依頼文をコピーする</button>
+          <div id="payreq-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ未払いリマインド文は作られていません。</div>
+          <button class="btn block" id="btn-payreq-remind-copy" style="margin-top:12px">未払いリマインド文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-payreq-clear" style="margin-top:10px">支払い依頼を削除</button>
+          <p class="premium-status" id="payreq-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📱 当日連絡の返信文（試作版）</h3>
+          <p class="desc">当日に使います。飲み会名・店・集合／入り方のメモを入れると、当日に届く連絡へそのまま返せる「遅刻への返信文」と「当日欠席への返信文」の2本を作ります。店・集合メモは、最終案内や当日の進行メモで保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが返信・送信をすることはありません。課金は始まっていません。</p>
+          <div class="field"><label for="dayreply-title">飲み会名</label><input type="text" id="dayreply-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="dayreply-shop">店（任意）</label><input type="text" id="dayreply-shop" maxlength="60" placeholder="例：○○ 福島店" autocomplete="off" /></div>
+          <div class="field"><label for="dayreply-meet">集合／店への入り方メモ（任意）</label><input type="text" id="dayreply-meet" maxlength="80" placeholder="例：店の入口で幹事の名前を伝えてください" autocomplete="off" /></div>
+          <div class="field"><label for="dayreply-note">ひとことメモ（任意）</label><input type="text" id="dayreply-note" maxlength="80" placeholder="例：料理は取り分けておきます" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-dayreply-build">遅刻への返信文と当日欠席への返信文を作る（試作版）</button>
+          <div id="dayreply-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ遅刻への返信文は作られていません。</div>
+          <button class="btn block" id="btn-dayreply-copy" style="margin-top:12px">遅刻への返信文をコピーする</button>
+          <div id="dayreply-absent-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ当日欠席への返信文は作られていません。</div>
+          <button class="btn block" id="btn-dayreply-absent-copy" style="margin-top:12px">当日欠席への返信文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-dayreply-clear" style="margin-top:10px">当日連絡の返信文を削除</button>
+          <p class="premium-status" id="dayreply-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📝 参加者アンケート文（試作版）</h3>
+          <p class="desc">お礼文を送ったあとに使います。飲み会名・店・回答締切を入れると、参加者へ送れる「アンケート依頼文（店・料理／会費／進行／飲む・飲まないに関係なく楽しめたか／次回の希望）」と、返ってきた答えを次回に生かすための「集計メモ（ひな型）」の2本を作ります。飲み会名・店は、お礼文や最終案内で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信・集計を自動ですることはありません。課金は始まっていません。</p>
+          <div class="field"><label for="feedback-title">飲み会名</label><input type="text" id="feedback-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="feedback-shop">店（任意）</label><input type="text" id="feedback-shop" maxlength="60" placeholder="例：○○ 福島店" autocomplete="off" /></div>
+          <div class="field"><label for="feedback-deadline">回答締切（任意）</label><input type="text" id="feedback-deadline" maxlength="40" placeholder="例：今週末まで" autocomplete="off" /></div>
+          <div class="field"><label for="feedback-note">ひとことメモ（任意）</label><input type="text" id="feedback-note" maxlength="80" placeholder="例：次回はエリアを変えるか検討中です" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-feedback-build">アンケート依頼文と集計メモを作る（試作版）</button>
+          <div id="feedback-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだアンケート依頼文は作られていません。</div>
+          <button class="btn block" id="btn-feedback-copy" style="margin-top:12px">アンケート依頼文をコピーする</button>
+          <div id="feedback-summary-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ集計メモは作られていません。</div>
+          <button class="btn block" id="btn-feedback-summary-copy" style="margin-top:12px">集計メモをコピーする</button>
+          <button class="btn danger-ghost block" id="btn-feedback-clear" style="margin-top:10px">参加者アンケート文を削除</button>
+          <p class="premium-status" id="feedback-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">💺 席順・テーブル分けメモ（試作版）</h3>
+          <p class="desc">最終案内を送ったあと、当日までに使います。飲み会名・参加人数・1卓の人数を入れると、卓数と各卓の人数（偏らない配分）と配慮チェックをまとめた「テーブル分けメモ」と、参加者へそのまま送れる「席の案内文」の2本を作ります。参加人数は、出欠集計や最終案内で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが送信・割り当てを自動ですることはありません。課金は始まっていません。</p>
+          <div class="field"><label for="seating-title">飲み会名</label><input type="text" id="seating-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="seating-total">参加人数</label><input type="number" id="seating-total" min="1" max="200" inputmode="numeric" placeholder="例：10" /></div>
+          <div class="field"><label for="seating-per">1卓の人数（目安）</label><input type="number" id="seating-per" min="1" max="50" inputmode="numeric" placeholder="例：4" /></div>
+          <div class="field"><label for="seating-note">配慮メモ（任意）</label><input type="text" id="seating-note" maxlength="80" placeholder="例：初対面の2人は幹事の卓へ" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-seating-build">テーブル分けメモと席の案内文を作る（試作版）</button>
+          <div id="seating-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだテーブル分けメモは作られていません。</div>
+          <button class="btn block" id="btn-seating-copy" style="margin-top:12px">テーブル分けメモをコピーする</button>
+          <div id="seating-guide-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ席の案内文は作られていません。</div>
+          <button class="btn block" id="btn-seating-guide-copy" style="margin-top:12px">席の案内文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-seating-clear" style="margin-top:10px">席順・テーブル分けメモを削除</button>
+          <p class="premium-status" id="seating-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📷 写真・動画の共有案内（試作版）</h3>
+          <p class="desc">お礼文を送ったあとに使います。飲み会名・共有先・締切を入れると、参加者へそのまま送れる「共有のお願い文（顔出しNGの確認・SNS投稿前の本人確認つき）」と、締切前に送れる「リマインド文」の2本を作ります。飲み会名は、お礼文・最終案内・出欠確認で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが写真を受け取ったり送信したりすることはありません。課金は始まっていません。</p>
+          <div class="field"><label for="photoshare-title">飲み会名</label><input type="text" id="photoshare-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="photoshare-where">共有先（任意）</label><input type="text" id="photoshare-where" maxlength="60" placeholder="例：グループチャット／共有アルバム" autocomplete="off" /></div>
+          <div class="field"><label for="photoshare-deadline">共有の締切（任意）</label><input type="text" id="photoshare-deadline" maxlength="40" placeholder="例：今週末まで" autocomplete="off" /></div>
+          <div class="field"><label for="photoshare-note">ひとことメモ（任意）</label><input type="text" id="photoshare-note" maxlength="80" placeholder="例：集合写真は全員分をぜひ" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-photoshare-build">共有のお願い文とリマインド文を作る（試作版）</button>
+          <div id="photoshare-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ共有のお願い文は作られていません。</div>
+          <button class="btn block" id="btn-photoshare-copy" style="margin-top:12px">共有のお願い文をコピーする</button>
+          <div id="photoshare-remind-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだリマインド文は作られていません。</div>
+          <button class="btn block" id="btn-photoshare-remind-copy" style="margin-top:12px">リマインド文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-photoshare-clear" style="margin-top:10px">写真・動画の共有案内を削除</button>
+          <p class="premium-status" id="photoshare-status" aria-live="polite"></p>
+        </div>
+        <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🧺 忘れ物・落とし物の連絡文（試作版）</h3>
+          <p class="desc">飲み会のあと、忘れ物・落とし物が分かったときに使います。飲み会名・店・物・席の場所を入れると、参加者へ持ち物の確認を頼む「参加者への確認文」と、お店へ保管の有無を聞く「お店への問い合わせ文」の2本を作ります。飲み会名・店は、最終案内・お礼文・お店への連絡文で保存済みの内容があれば自動で入ります。作成と保存はこの端末の中だけで、このアプリが参加者やお店へ送信することはありません。課金は始まっていません。</p>
+          <div class="field"><label for="lost-title">飲み会名</label><input type="text" id="lost-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
+          <div class="field"><label for="lost-shop">店名・場所（任意）</label><input type="text" id="lost-shop" maxlength="60" placeholder="例：○○ ○○店" autocomplete="off" /></div>
+          <div class="field"><label for="lost-when">日時（任意）</label><input type="text" id="lost-when" maxlength="40" placeholder="例：12/26（金）19:00〜" autocomplete="off" /></div>
+          <div class="field"><label for="lost-item">忘れ物・落とし物（任意）</label><input type="text" id="lost-item" maxlength="60" placeholder="例：黒い折りたたみ傘／スマホの充電ケーブル" autocomplete="off" /></div>
+          <div class="field"><label for="lost-seat">席・場所の目安（任意）</label><input type="text" id="lost-seat" maxlength="60" placeholder="例：入口から奥のテーブル席" autocomplete="off" /></div>
+          <div class="field"><label for="lost-note">ひとことメモ（任意）</label><input type="text" id="lost-note" maxlength="80" placeholder="例：心当たりがある人は幹事まで連絡ください" autocomplete="off" /></div>
+          <button class="btn sub block" id="btn-lost-build">確認文と問い合わせ文を作る（試作版）</button>
+          <div id="lost-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだ参加者への確認文は作られていません。</div>
+          <button class="btn block" id="btn-lost-copy" style="margin-top:12px">参加者への確認文をコピーする</button>
+          <div id="lost-shop-preview" style="white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:14.5px;line-height:1.7" aria-live="polite">まだお店への問い合わせ文は作られていません。</div>
+          <button class="btn block" id="btn-lost-shop-copy" style="margin-top:12px">お店への問い合わせ文をコピーする</button>
+          <button class="btn danger-ghost block" id="btn-lost-clear" style="margin-top:10px">忘れ物・落とし物の連絡文を削除</button>
+          <p class="premium-status" id="lost-status" aria-live="polite"></p>
+        </div>
+        </details>
+        <p class="desc keep-desc">関心登録はこの端末の中にだけ保存され、外部に送信されません。支払い情報は入力しません。有料プランの申し込みは、このカード上部のボタンから（Stripeの決済ページに移動します）。</p>
+      </div>
+
+      <div class="note">
+        <b>参加にあたって：</b>ルームコードを知っている人は誰でも参加できます。本名や住所など、知られると困る個人情報は入力しないでください（名前はニックネーム推奨）。通信が混み合うと反映に少し時間がかかることがあります。
+      </div>
+      <p class="footer-note">声ボイスは公開版では同期されません（端末内だけの機能です）。</p>
+    </main>
+
 
       <div class="info-overlay hidden" id="photo-save-overlay">
         <div class="info-sheet">
@@ -4723,7 +4726,7 @@ https://ksbshiba.github.io/bakunomi/
 
   /* ================= screens / flow ================= */
   function show(id) {
-    ['screen-start', 'screen-profile', 'screen-app', 'screen-history'].forEach(function (s) {
+    ['screen-start', 'screen-profile', 'screen-app', 'screen-history', 'screen-guide'].forEach(function (s) {
       $(s).classList.toggle('hidden', s !== id);
     });
   }
@@ -4731,7 +4734,7 @@ https://ksbshiba.github.io/bakunomi/
   function finishDoor() {
     var scene = $('door-scene');
     scene.classList.add('hidden'); scene.classList.remove('zoom');
-    if (doorKind === 'history') { $('btn-history-open').click(); return; }
+    if (doorKind === 'history') { renderSavedHistory(); show('screen-history'); window.scrollTo(0, 0); return; }
     $('card-join').classList.toggle('hidden', doorKind !== 'join');
     $('card-create').classList.toggle('hidden', doorKind !== 'create');
     $('door-sheet').classList.remove('hidden');
@@ -4753,11 +4756,8 @@ https://ksbshiba.github.io/bakunomi/
   $('door-history').addEventListener('click', function () { openDoor('history'); });
   $('door-scene').addEventListener('click', function () { clearTimeout(doorTimer); finishDoor(); });
   $('btn-sheet-close').addEventListener('click', function () { $('door-sheet').classList.add('hidden'); });
-  $('btn-history-open').addEventListener('click', function () {
-    renderSavedHistory();
-    show('screen-history');
-    window.scrollTo(0, 0);
-  });
+  $('btn-guide-open').addEventListener('click', function () { show('screen-guide'); window.scrollTo(0, 0); });
+  $('btn-guide-back').addEventListener('click', function () { show('screen-start'); window.scrollTo(0, 0); });
   $('btn-history-back').addEventListener('click', function () { show('screen-start'); });
   /* Premium (kanji plan) interest: local-only demand signal, no payment, no send. */
   (function () {
