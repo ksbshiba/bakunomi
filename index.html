@@ -1391,10 +1391,10 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="photochance">
           <h3>📸 フォトチャンス</h3>
-          <p class="desc">写真を撮るきっかけを作る係です。お題を引くと全員の画面に同じお題が出ます。その場で撮った写真は「思い出」に残ります。乾杯が5回ごとの節目でも、乾杯の演出にフォトチャンスのお題が自動で出ます。お酒を飲まない人も主役になれるお題ばかりです。</p>
+          <p class="desc">写真を撮るきっかけを作る係です。「お題をはじめる」を押すと全員にお題が出て、押した人の画面ではカメラが開き、5秒カウントで自動撮影します（みんなは自分の画面からカメラを開けます）。撮った写真は「思い出」に残ります。乾杯が5回ごとの節目でも、乾杯の演出にフォトチャンスのお題が自動で出ます。お酒を飲まない人も主役になれるお題ばかりです。</p>
           <div class="mission-box" id="photochance-box">まだ引いていません</div>
-          <button class="btn block" id="btn-photochance-draw" style="margin-top:12px">🎲 お題を引く（全員に共有）</button>
-          <button class="btn sub block" id="btn-photochance-shoot" style="margin-top:10px">📷 お題で写真を撮る</button>
+          <button class="btn block" id="btn-photochance-start" style="margin-top:12px">📸 お題をはじめる（全員に共有）</button>
+          <button class="btn sub block" id="btn-photochance-draw" style="margin-top:10px">🎲 お題だけ引く</button>
         </div>
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
@@ -2026,6 +2026,35 @@ https://ksbshiba.github.io/bakunomi/
           <button class="btn block" id="btn-photo-both" style="margin-top:14px">💾 端末にも保存して共有</button>
           <button class="btn block" id="btn-photo-share" style="margin-top:8px">共有だけ</button>
           <button class="btn sub block" id="btn-photo-cancel" style="margin-top:8px">やめる</button>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="timer-cam-overlay">
+        <div class="info-sheet" style="text-align:center">
+          <div class="info-title">📸 セルフタイマー（5秒）</div>
+          <div id="timer-cam-theme" style="display:none;margin-top:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:800"></div>
+          <div style="position:relative;margin-top:8px">
+            <video id="timer-cam-video" autoplay playsinline muted style="width:100%;border-radius:12px;background:#000"></video>
+            <div id="timer-cam-count" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.7)">5</div>
+            <div id="timer-cam-flash" style="position:absolute;inset:0;background:#fff;border-radius:12px;display:none"></div>
+          </div>
+          <button class="btn block" id="btn-timer-shutter" style="margin-top:14px">📸 5秒タイマーで撮る</button>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn sub" id="btn-timer-flip" style="flex:1">🔄 カメラ切替</button>
+            <button class="btn sub" id="btn-timer-album" style="flex:1">🖼️ アルバムから選ぶ</button>
+          </div>
+          <button class="btn sub block" id="btn-timer-cancel" style="margin-top:8px">やめる</button>
+          <p class="footer-note" id="timer-cam-note">カメラが使えない環境（LINEなどのアプリ内ブラウザ）では「アルバムから選ぶ」を使ってください。</p>
+        </div>
+      </div>
+
+      <div class="info-overlay hidden" id="photochance-live-overlay">
+        <div class="info-sheet" style="text-align:center">
+          <div class="info-title">📸 フォトチャンス！</div>
+          <div id="photochance-live-theme" style="font-size:20px;font-weight:900;margin-top:10px;line-height:1.5"></div>
+          <p style="margin:10px 0 0;color:var(--ink-soft);font-size:13.5px">ポーズを決めてからカメラを開いてな。開いたら5秒カウントで自動撮影するで。</p>
+          <button class="btn block" id="btn-photochance-live-cam" style="margin-top:14px">📷 カメラを開く（5秒タイマー）</button>
+          <button class="btn sub block" id="btn-photochance-live-close" style="margin-top:8px">閉じる</button>
         </div>
       </div>
 
@@ -2775,7 +2804,18 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'photochance': {
         var pb = $('photochance-box'); if (pb) pb.textContent = ev.text;
-        if (remote) toast('📸 フォトチャンスのお題が出ました');
+        if (ev.shoot) {
+          livePhotoTheme = ev.text;
+          if (remote) {
+            $('photochance-live-theme').textContent = ev.text;
+            $('photochance-live-overlay').classList.remove('hidden');
+            toast('📸 フォトチャンスのお題が出ました');
+          } else {
+            openTimerCam(ev.text, true);
+          }
+        } else if (remote) {
+          toast('📸 フォトチャンスのお題が出ました');
+        }
         state.seq++;
         break;
       }
@@ -8172,12 +8212,24 @@ https://ksbshiba.github.io/bakunomi/
     'グラスを並べて「乾杯タワー」を撮影',
     '〆の一枚：全員で「おつかれさま」ポーズ'
   ];
+  var livePhotoTheme = '';
   $('btn-photochance-draw').addEventListener('click', function () {
     var text = PHOTO_THEMES[Math.floor(Math.random() * PHOTO_THEMES.length)];
     $('photochance-box').textContent = text;
     publish({ t: 'photochance', text: text, ts: Date.now() });
   });
-  $('btn-photochance-shoot').addEventListener('click', function () { $('chat-photo-input').click(); });
+  $('btn-photochance-start').addEventListener('click', function () {
+    var text = PHOTO_THEMES[Math.floor(Math.random() * PHOTO_THEMES.length)];
+    $('photochance-box').textContent = text;
+    publish({ t: 'photochance', text: text, shoot: true, ts: Date.now() });
+  });
+  $('btn-photochance-live-cam').addEventListener('click', function () {
+    $('photochance-live-overlay').classList.add('hidden');
+    openTimerCam(livePhotoTheme, true);
+  });
+  $('btn-photochance-live-close').addEventListener('click', function () {
+    $('photochance-live-overlay').classList.add('hidden');
+  });
 
   /* ================= wani (crocodile teeth) ================= */
   var waniCountSel = 8;
@@ -8713,7 +8765,11 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-kanpai-celebrate-close').addEventListener('click', hideKanpaiCelebration);
   $('btn-kanpai-video').addEventListener('click', function () { hideKanpaiCelebration(); $('kanpai-video-input').click(); });
-  $('btn-kc-photo').addEventListener('click', function () { hideKanpaiCelebration(); $('chat-photo-input').click(); });
+  $('btn-kc-photo').addEventListener('click', function () {
+    var theme = $('kc-photochance-theme').textContent;
+    hideKanpaiCelebration();
+    openTimerCam(theme, true);
+  });
   $('btn-kanpai-video2').addEventListener('click', function () { $('kanpai-video-input').click(); });
   $('kanpai-video-input').addEventListener('change', function () {
     var f = this.files && this.files[0];
@@ -8918,7 +8974,7 @@ https://ksbshiba.github.io/bakunomi/
       });
     });
   })();
-  $('btn-chat-photo').addEventListener('click', function () { $('chat-photo-input').click(); });
+  $('btn-chat-photo').addEventListener('click', function () { openTimerCam(); });
   /* After picking a photo, the poster chooses: share only, or also save a
      larger copy to their own device (user request 2026-12-06). */
   var pendingPhoto = null;
@@ -8980,6 +9036,105 @@ https://ksbshiba.github.io/bakunomi/
     img.onerror = function () { URL.revokeObjectURL(url); toast('写真を読み込めませんでした'); };
     img.src = url;
   });
+  /* ============ self-timer camera: 5s countdown, then shutter ============
+     (user request 2026-12-08). Falls back to the file picker when the
+     camera is unavailable (in-app browsers etc.). */
+  var timerStream = null, timerFacing = 'environment', timerCounting = false, timerInterval = null;
+  function stopTimerCam() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    timerCounting = false;
+    if (timerStream) { timerStream.getTracks().forEach(function (t) { t.stop(); }); timerStream = null; }
+    var v = $('timer-cam-video'); if (v) v.srcObject = null;
+    var c = $('timer-cam-count'); if (c) c.style.display = 'none';
+    $('timer-cam-overlay').classList.add('hidden');
+  }
+  function timerCamFallback() {
+    stopTimerCam();
+    toast('カメラが使えないので写真選択を開きます');
+    $('chat-photo-input').click();
+  }
+  var timerAutoStart = false;
+  function startTimerStream() {
+    if (timerStream) { timerStream.getTracks().forEach(function (t) { t.stop(); }); timerStream = null; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: timerFacing }, audio: false }).then(function (stream) {
+      timerStream = stream;
+      var v = $('timer-cam-video');
+      v.srcObject = stream;
+      v.style.transform = timerFacing === 'user' ? 'scaleX(-1)' : '';
+      if (timerAutoStart) {
+        timerAutoStart = false;
+        setTimeout(function () {
+          if (timerStream && !$('timer-cam-overlay').classList.contains('hidden')) startTimerCountdown();
+        }, 700);
+      }
+    }).catch(function () { timerCamFallback(); });
+  }
+  function openTimerCam(theme, auto) {
+    var b = $('timer-cam-theme');
+    if (theme) { b.textContent = 'お題：' + theme; b.style.display = 'block'; }
+    else { b.style.display = 'none'; }
+    timerAutoStart = !!auto;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { timerCamFallback(); return; }
+    $('timer-cam-overlay').classList.remove('hidden');
+    startTimerStream();
+  }
+  function captureTimerPhoto() {
+    var v = $('timer-cam-video');
+    if (!v.videoWidth) { stopTimerCam(); return; }
+    var cv = document.createElement('canvas');
+    cv.width = v.videoWidth; cv.height = v.videoHeight;
+    var ctx = cv.getContext('2d');
+    if (timerFacing === 'user') { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(v, 0, 0);
+    function scaledFrom(max, q) {
+      var scale = Math.min(1, max / Math.max(cv.width, cv.height));
+      var c2 = document.createElement('canvas');
+      c2.width = Math.round(cv.width * scale); c2.height = Math.round(cv.height * scale);
+      c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
+      return c2.toDataURL('image/jpeg', q);
+    }
+    pendingPhoto = {
+      id: 'p-' + Date.now().toString(36) + Math.floor(Math.random() * 999),
+      shareData: scaledFrom(512, 0.68),
+      saveData: scaledFrom(1600, 0.85),
+      name: 'bakunomi-' + new Date().toISOString().slice(0, 10) + '-' + Date.now().toString(36) + '.jpg'
+    };
+    stopTimerCam();
+    $('photo-save-preview').src = pendingPhoto.shareData;
+    $('photo-save-overlay').classList.remove('hidden');
+  }
+  function startTimerCountdown() {
+    if (timerCounting || !timerStream) return;
+    timerCounting = true;
+    var n = 5;
+    var countEl = $('timer-cam-count');
+    countEl.style.display = 'flex'; countEl.textContent = n;
+    beep(880, 0.08);
+    timerInterval = setInterval(function () {
+      n--;
+      if (n <= 0) {
+        clearInterval(timerInterval); timerInterval = null;
+        countEl.style.display = 'none';
+        beep(1320, 0.15);
+        var fl = $('timer-cam-flash');
+        fl.style.display = 'block';
+        setTimeout(function () { fl.style.display = 'none'; }, 180);
+        captureTimerPhoto();
+        timerCounting = false;
+      } else {
+        countEl.textContent = n;
+        beep(880, 0.08);
+      }
+    }, 1000);
+  }
+  $('btn-timer-shutter').addEventListener('click', startTimerCountdown);
+  $('btn-timer-flip').addEventListener('click', function () {
+    if (timerCounting) return;
+    timerFacing = timerFacing === 'environment' ? 'user' : 'environment';
+    startTimerStream();
+  });
+  $('btn-timer-album').addEventListener('click', function () { stopTimerCam(); $('chat-photo-input').click(); });
+  $('btn-timer-cancel').addEventListener('click', stopTimerCam);
   /* Explanations live behind an info (i) button, app-wide (user request
      2026-12-04): static explanation paragraphs (p.desc without id,
      p.footer-note without id, .m-hint) are swapped for a small round
