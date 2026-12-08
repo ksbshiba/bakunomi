@@ -182,6 +182,11 @@
       .boss-emoji.hit { animation: bossHit .45s ease; }
       @keyframes bossHit { 0% { transform: translateX(0); } 20% { transform: translateX(-9px) rotate(-5deg); } 45% { transform: translateX(8px) rotate(4deg); } 70% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
       .boss-emoji.dead { animation: none; filter: grayscale(.5); transform: rotate(-10deg); }
+      .boss-img { width: 176px; height: 176px; object-fit: cover; border-radius: 22px; border: 2px solid var(--line); box-shadow: 0 0 24px rgba(255,46,136,.35); animation: bossIdle 2.2s ease-in-out infinite; }
+      .boss-img.hit { animation: bossHit .45s ease; }
+      .boss-img.dead { animation: none; filter: grayscale(.6); transform: rotate(-6deg); }
+      #boss-stage:not(.art-on) .boss-img { display: none; }
+      #boss-stage.art-on .boss-emoji { display: none; }
       .boss-name { font-size: 19px; font-weight: 800; margin-top: 2px; }
       .boss-hpbar { height: 20px; border-radius: 999px; background: #23234a; border: 2px solid var(--line); overflow: hidden; margin-top: 10px; }
       .goal-steps { display: flex; gap: 6px; margin: 0 0 12px; }
@@ -1347,18 +1352,19 @@ https://ksbshiba.github.io/bakunomi/
         </div>
         <div class="game-card" data-game="rpg">
           <h3>⚔️ ばくののみRPG</h3>
-          <p class="desc">今夜の飲み会そのものが冒険になるRPG。目標を決めると敵が現れて、みんなが飲んだ杯数と乾杯がそのままダメージになります。持ち物カードもここで使えます。</p>
+          <p class="desc">今夜の飲み会そのものが冒険になるRPG。敵が現れたら、飲む（+1）・乾杯（+3）・写真（+2）・ないすぅ（+1）、宴の全部がダメージになります。持ち物カードもここで使えます。</p>
           <div class="goal-steps" id="goal-steps"><span class="on">① 目標を決める</span><span>② のんで攻撃</span><span>③ 達成！</span></div>
         <div class="card" id="boss-card" style="margin-top:0">
           <div class="boss-stage" id="boss-stage">
             <div id="boss-fx"></div>
+            <img id="boss-img" class="boss-img" alt="ボスのイラスト" />
             <div class="boss-emoji" id="boss-emoji">🥚</div>
             <div class="boss-name" id="boss-name">まだ敵はいない</div>
           </div>
           <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
           <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
           <div id="boss-extra"></div>
-          <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 のむタブで攻撃する（1杯＝1ダメージ）</button>
+          <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 飲む・乾杯・写真で攻撃する！</button>
         </div>
         <h3 style="margin-top:18px">🎒 持ち物カード</h3>
         <div class="card" style="margin-top:0">
@@ -3164,14 +3170,18 @@ https://ksbshiba.github.io/bakunomi/
     if (!state.goal) return null;
     var g = state.goal;
     if (g.type === 'manners') return { manners: true };
-    var maxHP, dmg;
-    if (g.type === 'total') { maxHP = g.target; dmg = totalDrinks() + (state.goalBoost || 0); }
-    else if (g.type === 'kanpai') { maxHP = g.target; dmg = state.kanpai + (state.goalBoost || 0); }
+    var maxHP;
+    if (g.type === 'total') { maxHP = g.target; }
+    else if (g.type === 'kanpai') { maxHP = g.target; }
     else {
       var ids = Object.keys(state.members);
       maxHP = Math.max(1, g.target * Math.max(1, ids.length));
-      dmg = ids.reduce(function (s, id) { return s + Math.min(drinkCount(id), g.target); }, 0) + (state.goalBoost || 0);
     }
+    /* Unified damage: every party action hurts the boss.
+       drink +1 / kanpai +3 / photo +2 / nice +1 / boost cards & co-op clears via goalBoost. */
+    var photoCount = (state.photos || []).length;
+    var goodCount = (state.photos || []).reduce(function (s, p) { return s + Object.keys(p.goods || {}).length; }, 0);
+    var dmg = totalDrinks() + (state.kanpai || 0) * 3 + photoCount * 2 + goodCount + (state.goalBoost || 0);
     var tier = BOSS_TIERS[BOSS_TIERS.length - 1];
     for (var i = 0; i < BOSS_TIERS.length; i++) { if (maxHP <= BOSS_TIERS[i].max) { tier = BOSS_TIERS[i]; break; } }
     return { maxHP: maxHP, dmg: Math.min(dmg, maxHP), remain: Math.max(0, maxHP - Math.min(dmg, maxHP)), emoji: tier.emoji, name: tier.name, theme: g.theme || 'boss' };
@@ -3180,6 +3190,7 @@ https://ksbshiba.github.io/bakunomi/
   function bossHitFx(amount, theme) {
     var emojiEl = $('boss-emoji'); if (!emojiEl) return;
     emojiEl.classList.remove('hit'); void emojiEl.offsetWidth; emojiEl.classList.add('hit');
+    var imgEl = $('boss-img'); if (imgEl) { imgEl.classList.remove('hit'); void imgEl.offsetWidth; imgEl.classList.add('hit'); }
     var fx = document.createElement('div');
     fx.className = 'boss-dmg';
     fx.textContent = theme === 'love' ? '💗+' + amount : theme === 'case' ? '🔍+' + amount : '-' + amount;
@@ -3212,10 +3223,33 @@ https://ksbshiba.github.io/bakunomi/
       }
     }
   }
+  function bossArtSrc() {
+    if (!state.goal) return '';
+    var b = bossInfo();
+    if (!b || b.manners) return '';
+    var ratio = b.maxHP ? b.dmg / b.maxHP : 0;
+    var done = b.remain === 0;
+    if (b.theme === 'love') return 'img/rpg/love-' + (done ? 3 : ratio >= 0.67 ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
+    if (b.theme === 'case') return 'img/rpg/case-' + (done ? 2 : ratio > 0 ? 1 : 0) + '.jpg';
+    var idx = BOSS_TIERS.length - 1;
+    for (var i = 0; i < BOSS_TIERS.length; i++) { if (b.maxHP <= BOSS_TIERS[i].max) { idx = i; break; } }
+    return 'img/rpg/boss-' + idx + '.jpg';
+  }
   function renderBoss() {
     var emojiEl = $('boss-emoji'); if (!emojiEl) return;
     var fb = bossInfo();
     updateGoalFlow(!!fb, !!(fb && (fb.manners ? (state.goal && state.goal.done) : fb.remain === 0)));
+    var stageEl = $('boss-stage'), artImg = $('boss-img');
+    if (stageEl && artImg) {
+      var artSrc = bossArtSrc();
+      if (artSrc) {
+        if (artImg.getAttribute('src') !== artSrc) artImg.src = artSrc;
+        artImg.classList.toggle('dead', !!(fb && !fb.manners && fb.remain === 0));
+        stageEl.classList.add('art-on');
+      } else {
+        stageEl.classList.remove('art-on');
+      }
+    }
     var nameEl = $('boss-name'), hpText = $('boss-hp-text'), fill = $('boss-hp-fill');
     var bar = fill.parentElement, extra = $('boss-extra');
     var b = bossInfo();
@@ -3251,7 +3285,7 @@ https://ksbshiba.github.io/bakunomi/
       nameEl.textContent = done ? '両思い成立！💘' : 'お姫様の好感度';
       hpText.textContent = done
         ? '好感度MAX！お姫様が恋に落ちました🎉'
-        : '好感度 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で両思い。' + (state.goal.type === 'kanpai' ? '乾杯1回' : '1杯') + ' = 💗+1）';
+        : '好感度 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で両思い。🍺+1 🥂+3 📸+2 👍+1）';
       fill.style.width = (ratio * 100) + '%';
       return;
     }
@@ -3263,7 +3297,7 @@ https://ksbshiba.github.io/bakunomi/
       nameEl.textContent = done ? '事件解決！' : '謎の事件を捜査中';
       hpText.textContent = done
         ? 'すべての謎が解けた！犯人確保🎉'
-        : '捜査進捗 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で解決。' + (state.goal.type === 'kanpai' ? '乾杯1回' : '1杯') + ' = 🔍+1）';
+        : '捜査進捗 ' + b.dmg + ' ／ ' + b.maxHP + '（あと ' + b.remain + ' で解決。🍺+1 🥂+3 📸+2 👍+1）';
       fill.style.width = (ratio * 100) + '%';
       if (extra) extra.innerHTML = '<ul class="clue-list">' + CASE_CLUES.map(function (c, i) {
         return '<li class="' + (i < unlocked ? 'got' : 'locked') + '">' + (i < unlocked ? '✅ ' + c : '🔒 ？？？') + '</li>';
@@ -3276,7 +3310,7 @@ https://ksbshiba.github.io/bakunomi/
     nameEl.textContent = done ? b.name + ' をたおした！🎉' : b.name + ' が あらわれた！';
     hpText.textContent = done
       ? 'HP 0 ／ ' + b.maxHP + ' ― 撃破！おつかれさま🎉'
-      : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（' + (state.goal.type === 'kanpai' ? '乾杯1回' : '1杯') + ' = 1ダメージ）';
+      : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（🍺飲む+1 🥂乾杯+3 📸写真+2 👍ないすぅ+1）';
     fill.style.width = (b.maxHP ? (b.remain / b.maxHP) * 100 : 0) + '%';
   }
 
