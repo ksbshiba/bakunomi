@@ -230,6 +230,7 @@
         border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 13.5px; min-height: 38px;
       }
       .goal-bar { margin-top: 8px; }
+      .rpg-link { background: none; border: none; color: var(--ink-soft); font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 4px 2px; }
       .goal-bar .glabel { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
       .goal-bar .glabel .remain { color: var(--accent); }
       .boss-stage { position: relative; text-align: center; padding: 8px 0 2px; }
@@ -882,6 +883,7 @@
           </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
+        <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
       </section>
 
@@ -9983,6 +9985,11 @@ https://ksbshiba.github.io/bakunomi/
     openGame('rpg');
   });
   $('goal-bar').style.cursor = 'pointer';
+  $('btn-drink-rpg').addEventListener('click', function () {
+    var b = document.querySelector('#tabbar button[data-tab="game"]');
+    if (b) b.click();
+    openGame('rpg');
+  });
   $('btn-qr-scan').addEventListener('click', startQrScan);
   $('btn-qr-cancel').addEventListener('click', stopQrScan);
   $('btn-qr-manual-toggle').addEventListener('click', function () { $('qr-manual').classList.toggle('hidden'); });
