@@ -882,6 +882,7 @@
             <p class="desc" id="ci-status" style="margin-top:8px"></p>
           </div>
         </div>
+        <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
@@ -1483,6 +1484,15 @@
           <p class="premium-status" id="warikan-status" aria-live="polite"></p>
         </div>
 
+        <h3>🚃 終電・帰りメモ（全員に共有）</h3>
+        <div class="card" style="margin-top:0">
+          <p class="desc">各自の終電や帰り方を書いておく共有メモです。</p>
+          <div class="field">
+            <textarea id="close-memo" rows="3" placeholder="例：ゆうだい＝福島 0:12発／たろう＝タクシーで帰る"></textarea>
+          </div>
+          <button class="btn block" id="btn-close-memo">メモを共有する</button>
+        </div>
+
         <div class="card">
           <h3 style="margin-top:4px">📸 思い出を残す</h3>
           <p class="desc">写真の投稿・乾杯動画・思い出メーカーはアルバムに集めました。</p>
@@ -1495,22 +1505,13 @@
           <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
         </div>
 
-        <h3>🚃 終電・帰りメモ（全員に共有）</h3>
-        <div class="card" style="margin-top:0">
-          <p class="desc">各自の終電や帰り方を書いておく共有メモです。</p>
-          <div class="field">
-            <textarea id="close-memo" rows="3" placeholder="例：ゆうだい＝福島 0:12発／たろう＝タクシーで帰る"></textarea>
-          </div>
-          <button class="btn block" id="btn-close-memo">メモを共有する</button>
-        </div>
-
         <div class="card" id="note-crosspromo-card">
           <h3 style="margin-top:4px">🌅 飲んだ翌朝は、こっちの戦場</h3>
           <p class="desc">飲み会は今日で終わり。でも、食べすぎた・飲んだ翌朝の立て直しは、別の連載で毎日記録しています。大阪在住の会社員が159cm・72kgから65kgを目指す実録「細マッチョ挑戦記」（note・無料で読めます）。翌朝の合言葉は「記録する／その日は少しだけ絞る／たんぱく質は削らない／歩数を少し足す／負けた場面を1行残す」。自分を責めるためじゃなく、翌日に戻ってくるための5つです。</p>
           <a class="btn sub block" href="https://note.com/yudai_159/n/nf0f44859b1ce" target="_blank" rel="noopener" style="text-align:center">📖 連載を読む（note・無料）</a>
           <p class="desc">リンク先はnoteの連載記事です。爆飲みアプリの記録がnoteへ送信されることはありません。</p>
         </div>
-            </section>
+      </section>
 
 
       <!-- TAB: saved history (this device only) -->
@@ -3522,6 +3523,8 @@ https://ksbshiba.github.io/bakunomi/
   function renderBoss() {
     var emojiEl = $('boss-emoji'); if (!emojiEl) return;
     var fb = bossInfo();
+    var gcta = $('btn-drink-goal-cta');
+    if (gcta) gcta.classList.toggle('hidden', !!state.goal);
     updateGoalFlow(!!fb, !!(fb && (fb.manners ? (state.goal && state.goal.done) : fb.remain === 0)));
     var stageEl = $('boss-stage'), artImg = $('boss-img');
     if (stageEl) {
@@ -9996,6 +9999,11 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('goal-bar').style.cursor = 'pointer';
   $('btn-drink-rpg').addEventListener('click', function () {
+    var b = document.querySelector('#tabbar button[data-tab="game"]');
+    if (b) b.click();
+    openGame('rpg');
+  });
+  $('btn-drink-goal-cta').addEventListener('click', function () {
     var b = document.querySelector('#tabbar button[data-tab="game"]');
     if (b) b.click();
     openGame('rpg');
