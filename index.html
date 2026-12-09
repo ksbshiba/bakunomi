@@ -3432,7 +3432,11 @@ https://ksbshiba.github.io/bakunomi/
        co-op encounter clears add a bonus via goalBoost (members x 3).
        Photos and photo goods no longer deal damage. */
     var memberN = Math.max(1, (state.goal && state.goal.members) || Object.keys(state.members || {}).length);
-    var dmg = totalDrinks() + (state.kanpai || 0) * memberN + (state.goalBoost || 0);
+    /* Baseline: only actions AFTER this goal was set count. Without this,
+       drinks from a previous goal carried over and the next rank could
+       clear instantly (user report, 2026-12-09). */
+    var base = g.base || { d: 0, k: 0, b: 0 };
+    var dmg = Math.max(0, (totalDrinks() - (base.d || 0)) + ((state.kanpai || 0) - (base.k || 0)) * memberN + ((state.goalBoost || 0) - (base.b || 0)));
     var tier;
     if (g.diff) { tier = BOSS_TIERS[diffTierIdx(g)]; }
     else {
@@ -9956,7 +9960,7 @@ https://ksbshiba.github.io/bakunomi/
     var maxAvail = Math.min(20, clearedRank(theme) + 1);
     if (rank > maxAvail) rank = maxAvail;
     var members = Math.max(1, Object.keys(state.members || {}).length);
-    publish({ t: 'goal', goal: { theme: theme, diff: diff, rank: rank, members: members, done: false } });
+    publish({ t: 'goal', goal: { theme: theme, diff: diff, rank: rank, members: members, done: false, base: { d: totalDrinks(), k: state.kanpai || 0, b: state.goalBoost || 0 } } });
     toast('🎯 目標を設定しました（' + goalThemeLabel(theme) + ' 第' + rank + '段階）');
   });
   $('btn-goal-clear').addEventListener('click', function () { goalEditOpen = false; publish({ t: 'goal', goal: null }); });
