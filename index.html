@@ -928,7 +928,7 @@
             <div class="boss-name" id="boss-name">まだ敵はいない</div>
           </div>
           <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
-          <div class="boss-hptext" id="boss-hp-text">下で目標を設定すると、目標に合わせた敵が現れるよ</div>
+          <div class="boss-hptext" id="boss-hp-text">目標を設定すると、目標に合わせた敵が現れるよ</div>
           <div id="boss-extra"></div>
           <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 飲む・乾杯・写真で攻撃する！</button>
           <button class="btn block hidden" id="btn-clear-photo" style="margin-top:10px;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503;border-color:#a86e00">📸 クリア記念写真を撮る</button>
@@ -938,13 +938,16 @@
           <p class="desc keep-desc" style="margin-bottom:10px">飲んでいると、たまにランダムでミニゲームが発生します（⚔️対戦／🤝協力）。下のボタンで今すぐ発生させることもできます。出るゲームは下の設定で選べます（部屋で共有）。</p>
           <button class="btn block" id="btn-rpg-encounter">🎲 ランダムでゲーム発生！</button>
           <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
-            <h4 style="margin:0 0 6px">🎲 ゲーム発生の設定（部屋で共有）</h4>
+            <button class="btn sub block" id="btn-enc-settings-toggle" aria-expanded="false">🎲 ゲーム発生の設定（部屋で共有）<span id="enc-settings-state" style="float:right">開く ▽</span></button>
+            <div id="enc-settings-body" class="hidden" style="margin-top:12px">
             <p class="desc" style="margin-bottom:8px">発生するミニゲームの種類を、宴ごとに選べます。🚫にしたゲームは発生・選択に出ません。</p>
             <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:10px"><input type="checkbox" id="enc-enabled" checked /> ゲーム発生そのもの</label>
             <div id="enc-toggles" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+            </div>
           </div>
         </div>
-        <h3 style="margin-top:18px">🎯 目標を設定する</h3>
+        <div id="goal-setup-wrap">
+        <h3 id="goal-setup-heading" style="margin-top:18px">🎯 目標を設定する</h3>
         <div class="card" id="goal-setup-card" style="margin-top:0">
           <div id="goal-setup-summary" class="hidden">
             <p class="desc" id="goal-setup-summary-text" style="margin-bottom:10px"></p>
@@ -978,7 +981,9 @@
           </div>
           <button class="btn block" id="btn-goal-set">目標を設定する（全員に共有）</button>
           <button class="btn sub block hidden" id="btn-goal-clear" style="margin-top:10px">目標を消す</button>
+          <button class="btn sub block hidden" id="btn-goal-cancel" style="margin-top:10px">閉じる（変更しない）</button>
           </div>
+        </div>
         </div>
         </div>
         <div class="game-card" data-game="chinchiro">
@@ -3429,6 +3434,19 @@ https://ksbshiba.github.io/bakunomi/
     if (atk) atk.classList.toggle('hidden', !(active && !done && !(state.goal && state.goal.type === 'manners')));
     var cp = $('btn-clear-photo');
     if (cp) cp.classList.toggle('hidden', !(active && done && state.goal && state.goal.diff));
+    var cancelBtn = $('btn-goal-cancel');
+    if (cancelBtn) cancelBtn.classList.toggle('hidden', !(active && goalEditOpen));
+    var wrap = $('goal-setup-wrap'), bossCard = $('boss-card');
+    if (wrap && bossCard && bossCard.parentElement) {
+      if (!active) {
+        if (wrap.nextElementSibling !== bossCard) bossCard.parentElement.insertBefore(wrap, bossCard);
+      } else {
+        var rpgCard = document.querySelector('[data-game="rpg"]');
+        if (rpgCard && wrap.parentElement === rpgCard && rpgCard.lastElementChild !== wrap) rpgCard.appendChild(wrap);
+      }
+      var hd = $('goal-setup-heading');
+      if (hd) hd.textContent = active ? '🎯 目標の設定' : '🎯 目標を設定する';
+    }
     var form = $('goal-setup-form'), sum = $('goal-setup-summary');
     if (form && sum) {
       var showForm = !active || goalEditOpen;
@@ -9855,6 +9873,13 @@ https://ksbshiba.github.io/bakunomi/
   });
   $('btn-goal-clear').addEventListener('click', function () { goalEditOpen = false; publish({ t: 'goal', goal: null }); });
   $('btn-goal-edit').addEventListener('click', function () { goalEditOpen = true; renderBoss(); });
+  $('btn-goal-cancel').addEventListener('click', function () { goalEditOpen = false; renderBoss(); });
+  $('btn-enc-settings-toggle').addEventListener('click', function () {
+    var body = $('enc-settings-body'); if (!body) return;
+    var open = body.classList.toggle('hidden') === false;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var st = $('enc-settings-state'); if (st) st.textContent = open ? '閉じる △' : '開く ▽';
+  });
   $('btn-goal-attack').addEventListener('click', function () {
     var b = document.querySelector('#tabbar button[data-tab="drink"]');
     if (b) b.click();
