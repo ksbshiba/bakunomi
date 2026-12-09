@@ -916,8 +916,8 @@
         </div>
         <div class="game-card" data-game="rpg">
           <h3>⚔️ ばくののみRPG</h3>
-          <p class="desc">今夜の飲み会そのものが冒険になるRPG。敵が現れたら、飲む（+1）・乾杯（+3）・写真（+2）・ないすぅ（+1）、宴の全部がダメージになります。飲んでいると、たまにランダムでゲームも発生します。</p>
-          <div class="goal-steps" id="goal-steps"><span class="on">① 目標を決める</span><span>② のんで攻撃</span><span>③ 達成！</span></div>
+          <p class="desc">今夜の飲み会そのものが冒険になるRPG。攻撃は「飲む」こと。飲む（+1）、乾杯は全員が飲むので人数分、ゲーム発生の協力成功でボーナスダメージ。対戦で負けたら飲むのも立派な攻撃です。</p>
+          <div class="goal-steps" id="goal-steps"><span class="on">① 目標を決める</span><span>② 遊んで飲む</span><span>③ 達成！</span></div>
         <div class="card" id="boss-card" style="margin-top:0">
           <div class="boss-stage" id="boss-stage">
             <div id="boss-fx"></div>
@@ -928,7 +928,6 @@
           <div class="boss-hpbar"><div id="boss-hp-fill" style="width:100%"></div></div>
           <div class="boss-hptext" id="boss-hp-text">目標を設定すると、目標に合わせた敵が現れるよ</div>
           <div id="boss-extra"></div>
-          <button class="btn block hidden" id="btn-goal-attack" style="margin-top:12px">🍺 飲む・乾杯・写真で攻撃する！</button>
           <button class="btn block hidden" id="btn-clear-photo" style="margin-top:10px;background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503;border-color:#a86e00">📸 クリア記念写真を撮る</button>
         </div>
         <h3 style="margin-top:18px">🎲 ゲーム発生</h3>
@@ -3080,10 +3079,11 @@ https://ksbshiba.github.io/bakunomi/
         if (currentEncounter && !currentEncounter.cleared && ev.enc === currentEncounter.id) {
           currentEncounter.cleared = true;
           if (state.goal && state.goal.type !== 'manners') {
-            state.goalBoost = (state.goalBoost || 0) + 3;
+            var coopBonus = Math.max(1, (state.goal && state.goal.members) || Object.keys(state.members || {}).length) * 3;
+            state.goalBoost = (state.goalBoost || 0) + coopBonus;
             renderBoss();
           }
-          toast('🤝 協力達成！' + ((state.goal && state.goal.type !== 'manners') ? '目標 +3' : ''));
+          toast('🤝 協力達成！' + ((state.goal && state.goal.type !== 'manners') ? 'ボスに ' + coopBonus + ' ダメージ！' : ''));
           sndFanfare();
           var cb = $('btn-encounter-clear'); if (cb) cb.classList.add('hidden');
           scheduleSave();
@@ -3427,11 +3427,12 @@ https://ksbshiba.github.io/bakunomi/
       var ids = Object.keys(state.members);
       maxHP = Math.max(1, g.target * Math.max(1, ids.length));
     }
-    /* Unified damage: every party action hurts the boss.
-       drink +1 / kanpai +3 / photo +2 / nice +1 / boost cards & co-op clears via goalBoost. */
-    var photoCount = (state.photos || []).length;
-    var goodCount = (state.photos || []).reduce(function (s, p) { return s + Object.keys(p.goods || {}).length; }, 0);
-    var dmg = totalDrinks() + (state.kanpai || 0) * 3 + photoCount * 2 + goodCount + (state.goalBoost || 0);
+    /* Damage policy (user design, 2026-12-09): drinking IS the attack.
+       drink +1 each; kanpai counts once per member (everyone drinks);
+       co-op encounter clears add a bonus via goalBoost (members x 3).
+       Photos and photo goods no longer deal damage. */
+    var memberN = Math.max(1, (state.goal && state.goal.members) || Object.keys(state.members || {}).length);
+    var dmg = totalDrinks() + (state.kanpai || 0) * memberN + (state.goalBoost || 0);
     var tier;
     if (g.diff) { tier = BOSS_TIERS[diffTierIdx(g)]; }
     else {
@@ -3462,8 +3463,6 @@ https://ksbshiba.github.io/bakunomi/
         s.classList.toggle('done', i + 1 < idx);
       });
     }
-    var atk = $('btn-goal-attack');
-    if (atk) atk.classList.toggle('hidden', !(active && !done && !(state.goal && state.goal.type === 'manners')));
     var cp = $('btn-clear-photo');
     if (cp) cp.classList.toggle('hidden', !(active && done && state.goal && state.goal.diff));
     var cancelBtn = $('btn-goal-cancel');
@@ -3588,7 +3587,7 @@ https://ksbshiba.github.io/bakunomi/
     nameEl.textContent = done ? b.name + ' をたおした！🎉' : b.name + ' が あらわれた！' + (b.diff ? '（第' + b.rank + '段階・' + (GOAL_DIFFS[b.diff] || GOAL_DIFFS.normal).label + '）' : '');
     hpText.textContent = done
       ? 'HP 0 ／ ' + b.maxHP + ' ― 撃破！おつかれさま🎉'
-      : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（🍺飲む+1 🥂乾杯+3 📸写真+2 👍ないすぅ+1）';
+      : 'HP あと ' + b.remain + ' ／ ' + b.maxHP + '（🍺飲む+1 🥂乾杯は全員分 🤝協力成功でボーナス）';
     fill.style.width = (b.maxHP ? (b.remain / b.maxHP) * 100 : 0) + '%';
   }
 
@@ -8727,7 +8726,7 @@ https://ksbshiba.github.io/bakunomi/
     var tx = $('encounter-banner-text');
     var cb = $('btn-encounter-clear');
     if (mode === 'coop') {
-      tx.textContent = '🤝 協力モードでゲーム発生中！みんなで成功したら「協力達成！」を押してね（全員にごほうびカード＆目標+3）';
+      tx.textContent = '🤝 協力モードでゲーム発生中！みんなで成功したら「協力達成！」を押してね（ボスにボーナスダメージ）';
       if (cb) cb.classList.remove('hidden');
     } else {
       tx.textContent = '⚔️ 対戦モードでゲーム発生中！勝った人が「🏆 勝った！」でごほうびカードを引けます';
@@ -9974,10 +9973,6 @@ https://ksbshiba.github.io/bakunomi/
     var open = body.classList.toggle('hidden') === false;
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
     var st = $('memory-settings-state'); if (st) st.textContent = open ? '閉じる △' : '開く ▽';
-  });
-  $('btn-goal-attack').addEventListener('click', function () {
-    var b = document.querySelector('#tabbar button[data-tab="drink"]');
-    if (b) b.click();
   });
   $('goal-bar').addEventListener('click', function () {
     var b = document.querySelector('#tabbar button[data-tab="game"]');
