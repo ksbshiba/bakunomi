@@ -430,6 +430,7 @@
       .chat-msg.stamp .c-body { font-size: 17px; font-weight: 800; }
       .chat-stamps { display: flex; gap: 6px; flex-wrap: wrap; }
       .chat-stamps button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .chat-video { width: 100%; border-radius: 12px; background: #000; display: block; }
       .chat-empty { color: var(--ink-soft); font-size: 13px; }
       .chat-photo { width: 100%; max-width: 260px; border-radius: 10px; display: block; margin: 4px 0 6px; }
       .photo-award { color: var(--gold); font-weight: 800; font-size: 13px; margin-bottom: 4px; }
@@ -1359,6 +1360,14 @@
       <section class="tab hidden" id="tab-record">
         <h2>📖 宴記録</h2>
         <div class="record-stats" id="record-stats"></div>
+        <h3>💬 チャット（写真・動画）</h3>
+        <div class="card" style="margin-top:0">
+          <div class="chat-list" id="chat-list-record"></div>
+          <button class="btn block" id="btn-chat-photo-record" style="margin-top:8px">📷 写真を投稿する</button>
+          <button class="btn sub block" id="btn-chat-video" style="margin-top:8px">🎥 動画を投稿する（この端末だけ）</button>
+          <p class="desc" style="margin-top:8px">写真は部屋のみんなに共有されます（最大10枚、古いものから流れます）。動画は容量の都合でこの端末の中だけに貯まります。ページを閉じると消えるので、残したい動画は端末に保存してね。</p>
+          <input type="file" id="chat-video-input" accept="video/*" style="display:none" />
+        </div>
         <h3>🏅 今夜のアワード</h3>
         <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
         <h3>🍺 飲んだ杯数</h3>
@@ -3270,32 +3279,40 @@ https://ksbshiba.github.io/bakunomi/
     ps.forEach(function (p) { var n = p.goods ? Object.keys(p.goods).length : 0; if (n > bestN) { bestN = n; best = p.id; } });
     return bestN > 0 ? best : null;
   }
+  var localChatVideos = [];
   function renderChat() {
-    var list = $('chat-list');
-    if (!list) return;
+    var lists = [$('chat-list'), $('chat-list-record')].filter(function (x) { return !!x; });
+    if (!lists.length) return;
     var photos = state.photos || [];
-    if (!photos.length) {
-      list.innerHTML = '<p class="chat-empty">まだ写真がありません。「📷 写真を投稿する」から送ってみて。</p>';
-    } else {
-      var best = bestPhotoId();
-      var items = photos.map(function (p) {
-        var n = p.goods ? Object.keys(p.goods).length : 0;
-        var mine = p.goods && p.goods[me.id];
-        return { ts: p.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(p.by) + '">' + esc((memberName(p.by) || '?').slice(0, 1)) + '</span>' +
-          '<div class="c-body">' + (p.clear ? '<div class="photo-award" style="background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503">🏆 ' + esc(p.clear) + '</div>' : '') + (best === p.id ? '<div class="photo-award">👑 今夜のベストショット賞</div>' : '') +
-          '<div class="c-name">' + esc(memberName(p.by)) + '</div>' +
-          '<img class="chat-photo" src="' + p.data + '" alt="投稿写真">' +
-          '<button class="mini-btn good-btn' + (mine ? ' on' : '') + '" data-good="' + p.id + '">👍 グッド ' + n + '</button></div></div>' };
-      }).sort(function (a, b) { return a.ts - b.ts; });
-      list.innerHTML = items.map(function (i) { return i.html; }).join('');
+    var items = [];
+    var best = bestPhotoId();
+    photos.forEach(function (p) {
+      var n = p.goods ? Object.keys(p.goods).length : 0;
+      var mine = p.goods && p.goods[me.id];
+      items.push({ ts: p.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(p.by) + '">' + esc((memberName(p.by) || '?').slice(0, 1)) + '</span>' +
+        '<div class="c-body">' + (p.clear ? '<div class="photo-award" style="background:linear-gradient(90deg,#ffc107,#ff8f00);color:#3a2503">🏆 ' + esc(p.clear) + '</div>' : '') + (best === p.id ? '<div class="photo-award">👑 今夜のベストショット賞</div>' : '') +
+        '<div class="c-name">' + esc(memberName(p.by)) + '</div>' +
+        '<img class="chat-photo" src="' + p.data + '" alt="投稿写真">' +
+        '<button class="mini-btn good-btn' + (mine ? ' on' : '') + '" data-good="' + p.id + '">👍 グッド ' + n + '</button></div></div>' });
+    });
+    localChatVideos.forEach(function (v) {
+      items.push({ ts: v.ts || 0, html: '<div class="chat-msg"><span class="c-av" style="background:' + avatarColor(me.id) + '">' + esc((memberName(me.id) || '?').slice(0, 1)) + '</span>' +
+        '<div class="c-body"><div class="c-name">' + esc(memberName(me.id)) + '（この端末だけ）</div>' +
+        '<video class="chat-video" src="' + v.url + '" controls playsinline></video></div></div>' });
+    });
+    items.sort(function (a, b) { return a.ts - b.ts; });
+    var html = items.length ? items.map(function (i) { return i.html; }).join('') :
+      '<p class="chat-empty">まだ投稿がありません。「📷 写真を投稿する」から送ってみて。</p>';
+    lists.forEach(function (list) {
+      list.innerHTML = html;
       list.scrollTop = list.scrollHeight;
-      if (window.refreshMemoryPicker) window.refreshMemoryPicker();
       list.querySelectorAll('[data-good]').forEach(function (b) {
         b.addEventListener('click', function () {
           publish({ t: 'photogood', photo: b.getAttribute('data-good'), by: me.id, ts: Date.now() });
         });
       });
-    }
+    });
+    if (window.refreshMemoryPicker) window.refreshMemoryPicker();
   }
   function renderMembersHead() {
     if (!me) return;
@@ -9425,6 +9442,16 @@ https://ksbshiba.github.io/bakunomi/
     $('kanpai-video-actions').style.display = 'flex';
     $('kanpai-video-save-note').style.display = 'block';
     toast('🎥 撮れた！消える前に「端末に保存」で写真アプリに残してね', true);
+  });
+  $('btn-chat-photo-record').addEventListener('click', function () { $('chat-photo-input').click(); });
+  $('btn-chat-video').addEventListener('click', function () { $('chat-video-input').click(); });
+  $('chat-video-input').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    localChatVideos.push({ url: URL.createObjectURL(f), ts: Date.now() });
+    renderChat();
+    toast('🎥 動画をチャットに投稿しました（この端末だけ）');
   });
   /* chinchiro: hold the button to charge power while the dice spin;
      release to throw. The whole script (including the don-don-don
