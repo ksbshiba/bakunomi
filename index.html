@@ -1362,27 +1362,10 @@
           <input type="file" id="chat-video-input" accept="video/*" style="display:none" />
           <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
-      </section>
-
-      <section class="tab hidden" id="tab-record">
-        <h2>📖 宴記録</h2>
-        <div class="record-stats" id="record-stats"></div>
-        <h3>🏅 今夜のアワード</h3>
-        <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
-        <h3>🍺 飲んだ杯数</h3>
-        <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
-        <h3>🍹 飲んだ種類</h3>
-        <div class="card" style="margin-top:0"><div id="rank-types"></div></div>
-        <h3>⭐ ないすぅランキング</h3>
-        <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
-        <h3>⭐ ないすぅフィード</h3>
-        <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
-
-        <h3>👥 メンバーの履歴</h3>
-        <div class="card" style="margin-top:0"><div id="history-list"></div></div>
-
-
-
+        <div class="card" style="margin-top:14px">
+          <h3 style="margin-top:4px">🎥 乾杯動画と📸 思い出メーカー</h3>
+          <p class="desc">動画と記念画像はここに集めました。乾杯動画はこの端末だけ、思い出メーカーは写真と記録を合体させます。</p>
+        </div>
         <div class="card" id="kanpai-video-card">
           <h3>🎥 乾杯動画（この端末だけ）</h3>
           <p class="desc">乾杯が成立した瞬間に撮ると盛り上がります。ボタンでカメラが開くので、そのまま撮影してください。</p>
@@ -1415,6 +1398,27 @@
           <button class="btn sub block" id="btn-memory-share" style="display:none;margin-top:10px">📤 共有する（Instagramなど）</button>
           <p class="premium-status" id="memory-status" aria-live="polite"></p>
         </div>
+
+      </section>
+
+      <section class="tab hidden" id="tab-record">
+        <h2>📖 宴記録</h2>
+        <div class="record-stats" id="record-stats"></div>
+        <h3>🏅 今夜のアワード</h3>
+        <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
+        <h3>🍺 飲んだ杯数</h3>
+        <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
+        <h3>🍹 飲んだ種類</h3>
+        <div class="card" style="margin-top:0"><div id="rank-types"></div></div>
+        <h3>⭐ ないすぅランキング</h3>
+        <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
+        <h3>⭐ ないすぅフィード</h3>
+        <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
+
+        <h3>👥 メンバーの履歴</h3>
+        <div class="card" style="margin-top:0"><div id="history-list"></div></div>
+
+
 
         <button class="btn ghost block" id="btn-leave" style="margin-top:26px">ルームを退出する</button>
         <p class="footer-note">記録はこの端末に自動保存され、下の「履歴（この端末）」からいつでも見返せます（サーバーには送られません）。参加状態はページを閉じるとリセットされます。再入場は同じルームコードで。</p>
@@ -1740,7 +1744,7 @@
           <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
           <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
           <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
-          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：宴記録タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
+          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：アルバムタブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
         </ul>
         <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
