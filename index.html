@@ -882,15 +882,7 @@
           </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
-        <div class="card" style="margin-top:14px">
-          <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">📷 みんなの写真（この部屋だけ）</h3>
-          <p class="desc">この部屋のメンバーだけが見られる写真置き場。連絡先を交換してなくても大丈夫。</p>
-          <div class="chat-list" id="chat-list"></div>
-          <button class="btn block" id="btn-chat-photo" style="margin-top:8px">📷 写真を投稿する</button>
-          <p class="desc" style="margin-top:8px">写真に「👍 グッド」が一番ついた1枚が「👑 今夜のベストショット賞」になります（写真は最大10枚まで、古いものから流れます）。</p>
-          <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
-        </div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
       </section>
 
       <!-- TAB: games -->
@@ -1367,6 +1359,7 @@
           <button class="btn sub block" id="btn-chat-video" style="margin-top:8px">🎥 動画を投稿する（この端末だけ）</button>
           <p class="desc" style="margin-top:8px">写真は部屋のみんなに共有されます（最大10枚、古いものから流れます）。動画は容量の都合でこの端末の中だけに貯まります。ページを閉じると消えるので、残したい動画は端末に保存してね。</p>
           <input type="file" id="chat-video-input" accept="video/*" style="display:none" />
+          <input type="file" id="chat-photo-input" accept="image/*" style="display:none" />
         </div>
       </section>
 
@@ -9646,7 +9639,6 @@ https://ksbshiba.github.io/bakunomi/
       });
     });
   })();
-  $('btn-chat-photo').addEventListener('click', function () { openTimerCam(); });
   /* After picking a photo, the poster chooses: share only, or also save a
      larger copy to their own device (user request 2026-12-06). */
   var pendingPhoto = null;
