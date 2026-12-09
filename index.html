@@ -905,7 +905,6 @@
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
             <button class="game-tile" data-open-game="photochance"><span class="gt-ic">📸</span><span class="gt-name">フォトチャンス</span></button>
-            <button class="game-tile" data-open-game="omakase"><span class="gt-ic">🍽️</span><span class="gt-name">おまかせ注文</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1061,15 +1060,6 @@
           <div class="mission-box" id="photochance-box">まだ引いていません</div>
           <button class="btn block" id="btn-photochance-start" style="margin-top:12px">📸 お題をはじめる（全員に共有）</button>
           <button class="btn sub block" id="btn-photochance-draw" style="margin-top:10px">🎲 お題だけ引く</button>
-        </div>
-        <div class="game-card" data-game="omakase">
-          <h3>🍽️ おまかせ注文ガチャ</h3>
-          <p class="desc">注文で迷ったら、アプリに決めてもらおう。品数と気分を選んでガチャを回すと、居酒屋の定番からランダムで選ばれて全員に共有されます。決まったら店員さんにこの画面を見せて注文してね（お店への自動注文はできません）。</p>
-          <div class="field"><label for="omakase-count">品数</label><select id="omakase-count" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)"><option value="1">1品</option><option value="2">2品</option><option value="3" selected>3品</option><option value="4">4品</option><option value="5">5品</option></select></div>
-          <div class="field"><label for="omakase-taste">気分</label><select id="omakase-taste" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)"><option value="balance">バランスよく</option><option value="light">さっぱりめ</option><option value="heavy">がっつり</option><option value="drink">ドリンク多め</option></select></div>
-          <div class="mission-box" id="omakase-result">まだ回していません</div>
-          <button class="btn block" id="btn-omakase-draw" style="margin-top:12px">🎰 ガチャを回す（全員に共有）</button>
-          <p class="footer-note">メニューは一般的な居酒屋の例です。実際のお店のメニュー・価格とは異なります。</p>
         </div>
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
@@ -3053,75 +3043,6 @@ https://ksbshiba.github.io/bakunomi/
       }
       case 'ojiend': {
         state.ojisan = null;
-        state.seq++;
-        break;
-      }
-      case 'omakase': {
-        playOmakaseFx(ev.game, ev.by === (me && me.id));
-        state.seq++;
-        break;
-      }
-      case 'packopen': {
-        playPackFx(ev.game, ev.by === (me && me.id));
-        state.seq++;
-        break;
-      }
-      case 'packwin': {
-        if (remote) toast('🏆 ' + memberName(ev.by) + ' さんがミニゲーパックで勝った！');
-        scheduleSave();
-        state.seq++;
-        break;
-      }
-      case 'encounter': {
-        lastEncounterAt = ev.ts || Date.now();
-        currentEncounter = { id: ev.eid || String(ev.ts || ''), game: ev.game, mode: ev.mode, cleared: false, picked: false };
-        playEncounterFx(ev.game, ev.mode, ev.by === (me && me.id));
-        state.seq++;
-        break;
-      }
-      case 'encounter-config': {
-        state.encounterOff = ev.off || {};
-        state.encounterEnabled = ev.enabled !== false;
-        renderEncounterSettings();
-        state.seq++;
-        break;
-      }
-      case 'encounter-pick': {
-        if (currentEncounter && !currentEncounter.picked && ev.enc === currentEncounter.id) {
-          currentEncounter.picked = true;
-          if (encounterTimer) { clearTimeout(encounterTimer); encounterTimer = null; }
-          var eco = $('encounter-choice'); if (eco) eco.classList.add('hidden');
-          openEncounterGame(ev.game, currentEncounter.mode);
-          if (ev.by !== (me && me.id)) toast('🎲 ' + memberName(ev.by) + ' さんがゲームを選んだ！');
-        }
-        state.seq++;
-        break;
-      }
-      case 'encounter-clear': {
-        if (currentEncounter && !currentEncounter.cleared && ev.enc === currentEncounter.id) {
-          currentEncounter.cleared = true;
-          if (state.goal && state.goal.type !== 'manners') {
-            var coopBonus = Math.max(1, (state.goal && state.goal.members) || Object.keys(state.members || {}).length) * 3;
-            state.goalBoost = (state.goalBoost || 0) + coopBonus;
-            renderBoss();
-          }
-          toast('🤝 協力達成！' + ((state.goal && state.goal.type !== 'manners') ? 'ボスに ' + coopBonus + ' ダメージ！' : ''));
-          sndFanfare();
-          var cb = $('btn-encounter-clear'); if (cb) cb.classList.add('hidden');
-          scheduleSave();
-        }
-        state.seq++;
-        break;
-      }
-      case 'kokon': {
-        var kb = $('kokon-box'); if (kb) kb.textContent = ev.text;
-        if (remote) toast('🗣️ 古今東西のお題が出ました');
-        state.seq++;
-        break;
-      }
-      case 'omakase': {
-        renderOmakase(ev.items || [], ev.total || 0, ev.by);
-        if (remote) { toast('🍽️ おまかせ注文が決まった！'); sndFanfare(); }
         state.seq++;
         break;
       }
@@ -8941,65 +8862,6 @@ https://ksbshiba.github.io/bakunomi/
     '〆の一枚：全員で「おつかれさま」ポーズ'
   ];
   var livePhotoTheme = '';
-  /* Omakase order gacha (user request, 2026-12-09; inspired by a Threads
-     post where an AI picks random dishes at an izakaya): the app decides,
-     humans place the actual order with the shop. */
-  var OMAKASE_MENU = [
-    { n: '枝豆', p: 380, c: 'l' }, { n: '冷奴', p: 380, c: 'l' }, { n: 'たたききゅうり', p: 420, c: 'l' },
-    { n: '冷やしトマト', p: 480, c: 'l' }, { n: 'シーザーサラダ', p: 680, c: 'l' }, { n: '刺身の盛り合わせ', p: 1280, c: 'l' },
-    { n: '馬刺し', p: 980, c: 'l' }, { n: 'ポテトサラダ', p: 520, c: 'l' },
-    { n: '鶏の唐揚げ', p: 680, c: 'h' }, { n: 'ポテトフライ', p: 580, c: 'h' }, { n: '焼き鳥の盛り合わせ', p: 880, c: 'h' },
-    { n: '豚キムチ炒め', p: 780, c: 'h' }, { n: '焼き餃子', p: 580, c: 'h' }, { n: 'だし巻き卵', p: 620, c: 'h' },
-    { n: 'ソーセージ盛り合わせ', p: 880, c: 'h' }, { n: 'もつ煮込み', p: 650, c: 'h' },
-    { n: 'おにぎり', p: 380, c: 's' }, { n: '焼きおにぎり', p: 420, c: 's' }, { n: '鮭茶漬け', p: 550, c: 's' },
-    { n: 'ソース焼きそば', p: 780, c: 's' }, { n: '醤油ラーメン', p: 880, c: 's' },
-    { n: '生ビール', p: 600, c: 'd' }, { n: 'ハイボール', p: 550, c: 'd' }, { n: 'レモンサワー', p: 500, c: 'd' },
-    { n: 'ウーロンハイ', p: 450, c: 'd' }, { n: '日本酒（一合）', p: 700, c: 'd' }, { n: 'ソフトドリンク', p: 350, c: 'd' }
-  ];
-  function omakasePick(count, taste) {
-    var pool = OMAKASE_MENU.slice();
-    var caps = { l: 99, h: 99, s: 99, d: 1 };
-    if (taste === 'light') { pool = pool.filter(function (i) { return i.c !== 'h'; }); caps.s = 1; }
-    else if (taste === 'heavy') { pool = pool.filter(function (i) { return i.c !== 'l'; }); }
-    else if (taste === 'drink') { caps = { l: 1, h: 1, s: 0, d: 99 }; }
-    var picked = [], used = {}, guard = 0;
-    while (picked.length < count && guard++ < 300) {
-      var it = pool[Math.floor(Math.random() * pool.length)];
-      if (!it || used[it.n]) continue;
-      var cc = picked.filter(function (p) { return p.c === it.c; }).length;
-      if (cc >= caps[it.c]) continue;
-      used[it.n] = 1; picked.push(it);
-    }
-    return picked;
-  }
-  function renderOmakase(items, total, by) {
-    var box = $('omakase-result'); if (!box) return;
-    if (!items.length) { box.textContent = 'まだ回していません'; return; }
-    box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">🎉 ' + esc(memberName(by)) + ' さんのおまかせ注文</div>' +
-      items.map(function (i) { return '<div>🍽️ <b>' + esc(i.n) + '</b>（目安 ¥' + Number(i.p).toLocaleString('ja-JP') + '）</div>'; }).join('') +
-      '<div style="margin-top:6px;font-weight:900">合計目安 ¥' + Number(total).toLocaleString('ja-JP') + '</div>' +
-      '<div style="margin-top:4px;font-size:12.5px">店員さんにこの画面を見せて注文してね</div>';
-  }
-  $('btn-omakase-draw').addEventListener('click', function () {
-    var count = Number(($('omakase-count') || {}).value || 3);
-    var taste = ($('omakase-taste') || {}).value || 'balance';
-    var box = $('omakase-result');
-    var ticks = 0;
-    var iv = setInterval(function () {
-      ticks++;
-      if (box) {
-        var fake = omakasePick(count, taste);
-        box.innerHTML = fake.map(function (i) { return '<div>🎰 ' + esc(i.n) + '</div>'; }).join('');
-      }
-      beep(500 + ticks * 40, 0.05);
-      if (ticks >= 9) {
-        clearInterval(iv);
-        var picked = omakasePick(count, taste);
-        var total = picked.reduce(function (s, i) { return s + i.p; }, 0);
-        publish({ t: 'omakase', items: picked, total: total, by: me.id });
-      }
-    }, 90);
-  });
   $('btn-photochance-draw').addEventListener('click', function () {
     var text = PHOTO_THEMES[Math.floor(Math.random() * PHOTO_THEMES.length)];
     $('photochance-box').textContent = text;
