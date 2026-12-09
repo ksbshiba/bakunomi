@@ -279,7 +279,7 @@
       }
       .tabbar button .ic { font-size: 21px; line-height: 1; }
       .tabbar button.on { color: var(--accent); }
-      .tabbar { display: grid; grid-template-columns: 1fr auto 1fr 1fr; align-items: end; }
+      .tabbar { display: grid; grid-template-columns: 1fr auto 1fr 1fr 1fr; align-items: end; }
       .tabbar button.center-tab {
         width: 70px; height: 70px; min-height: 70px; border-radius: 50%;
         margin: -26px 4px 8px; padding: 8px 2px 6px; justify-content: center;
@@ -431,6 +431,7 @@
       .chat-stamps { display: flex; gap: 6px; flex-wrap: wrap; }
       .chat-stamps button { border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
       .chat-video { width: 100%; border-radius: 12px; background: #000; display: block; }
+      #chat-list-chat { max-height: 55vh; }
       .chat-empty { color: var(--ink-soft); font-size: 13px; }
       .chat-photo { width: 100%; max-width: 260px; border-radius: 10px; display: block; margin: 4px 0 6px; }
       .photo-award { color: var(--gold); font-weight: 800; font-size: 13px; margin-bottom: 4px; }
@@ -1357,17 +1358,21 @@
 
       <!-- TAB: goal / boss battle -->
       <!-- TAB: record / settings -->
-      <section class="tab hidden" id="tab-record">
-        <h2>📖 宴記録</h2>
-        <div class="record-stats" id="record-stats"></div>
-        <h3>💬 チャット（写真・動画）</h3>
+      <!-- TAB: chat -->
+      <section class="tab hidden" id="tab-chat">
+        <h2>💬 チャット</h2>
         <div class="card" style="margin-top:0">
-          <div class="chat-list" id="chat-list-record"></div>
+          <div class="chat-list" id="chat-list-chat"></div>
           <button class="btn block" id="btn-chat-photo-record" style="margin-top:8px">📷 写真を投稿する</button>
           <button class="btn sub block" id="btn-chat-video" style="margin-top:8px">🎥 動画を投稿する（この端末だけ）</button>
           <p class="desc" style="margin-top:8px">写真は部屋のみんなに共有されます（最大10枚、古いものから流れます）。動画は容量の都合でこの端末の中だけに貯まります。ページを閉じると消えるので、残したい動画は端末に保存してね。</p>
           <input type="file" id="chat-video-input" accept="video/*" style="display:none" />
         </div>
+      </section>
+
+      <section class="tab hidden" id="tab-record">
+        <h2>📖 宴記録</h2>
+        <div class="record-stats" id="record-stats"></div>
         <h3>🏅 今夜のアワード</h3>
         <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
         <h3>🍺 飲んだ杯数</h3>
@@ -1663,6 +1668,7 @@
       <nav class="tabbar" id="tabbar">
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
+        <button data-tab="chat"><span class="ic">💬</span>チャット</button>
         <button data-tab="record"><span class="ic">📖</span>宴記録</button>
         <button data-tab="close"><span class="ic">🧾</span>締め</button>
       </nav>
@@ -3281,7 +3287,7 @@ https://ksbshiba.github.io/bakunomi/
   }
   var localChatVideos = [];
   function renderChat() {
-    var lists = [$('chat-list'), $('chat-list-record')].filter(function (x) { return !!x; });
+    var lists = [$('chat-list'), $('chat-list-chat')].filter(function (x) { return !!x; });
     if (!lists.length) return;
     var photos = state.photos || [];
     var items = [];
@@ -8510,7 +8516,7 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () {
       var tab = b.getAttribute('data-tab');
       $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['drink', 'game', 'record', 'close'].forEach(function (t) {
+      ['drink', 'game', 'chat', 'record', 'close'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'game') showGameMenu();
