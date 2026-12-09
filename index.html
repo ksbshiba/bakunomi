@@ -1427,30 +1427,13 @@
       </section>
 
       <section class="tab hidden" id="tab-close">
-        <h2>🧾 締め</h2>
-        <div class="card">
-          <h3 style="margin-top:4px">🍶 いまの部</h3>
-          <p class="desc" id="phase-status">いまは「一次会」です。</p>
-          <ul class="feed" id="phase-lines" style="margin-top:0"></ul>
-          <p class="desc">「締める」は区切りの記録だけ。杯数はリセットされず、今夜の通算で数え続けます。三次会以降も同じように進められます。割り勘は部ごとでも今夜の合計でも計算できます。</p>
-          <button class="btn block" id="btn-phase-next">一次会を締めて二次会を始める</button>
-          <button class="btn sub block" id="btn-phase-finish" style="margin-top:10px">🌙 今日はこれでお開きにする</button>
-          <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
-          <button class="btn sub block" id="btn-night-copy" style="margin-top:10px">📋 今夜のまとめをコピー（案内・お礼に使えます）</button>
-          <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
-        </div>
-
-        <div class="card" id="note-crosspromo-card">
-          <h3 style="margin-top:4px">🌅 飲んだ翌朝は、こっちの戦場</h3>
-          <p class="desc">飲み会は今日で終わり。でも、食べすぎた・飲んだ翌朝の立て直しは、別の連載で毎日記録しています。大阪在住の会社員が159cm・72kgから65kgを目指す実録「細マッチョ挑戦記」（note・無料で読めます）。翌朝の合言葉は「記録する／その日は少しだけ絞る／たんぱく質は削らない／歩数を少し足す／負けた場面を1行残す」。自分を責めるためじゃなく、翌日に戻ってくるための5つです。</p>
-          <a class="btn sub block" href="https://note.com/yudai_159/n/nf0f44859b1ce" target="_blank" rel="noopener" style="text-align:center">📖 連載を読む（note・無料）</a>
-          <p class="desc">リンク先はnoteの連載記事です。爆飲みアプリの記録がnoteへ送信されることはありません。</p>
-        </div>
-
-        <h3>📋 締めのワークフロー</h3>
+        <h2>🌙 お開き</h2>
         <div class="card" style="margin-top:0">
-          <p class="desc">帰る前のチェックリストです（チェックはこの端末だけに保存）。二次会案内・お礼文・忘れ物の連絡などの文面づくりは、トップ画面の「⭐ 幹事プラン（試作版）」にあります。</p>
-          <div id="close-checks"></div>
+          <p class="desc" id="phase-status" style="margin-top:0">いまは「一次会」です。</p>
+          <ul class="feed" id="phase-lines" style="margin-top:0"></ul>
+          <button class="btn block" id="btn-phase-finish" style="font-size:19px;padding:16px;margin-top:12px">🌙 お開きにする</button>
+          <button class="btn sub block" id="btn-phase-next" style="margin-top:10px">一次会を締めて二次会を始める</button>
+          <button class="btn block hidden" id="btn-phase-new">🍺 新しい飲み会を始める</button>
         </div>
 
         <h3 style="margin-top:4px">🧮 割り勘</h3>
@@ -1499,6 +1482,19 @@
           <button class="btn sub block hidden" id="btn-warikan-copy" style="margin-top:10px">結果をコピー（LINEなどに貼れます）</button>
           <p class="premium-status" id="warikan-status" aria-live="polite"></p>
         </div>
+
+        <div class="card">
+          <h3 style="margin-top:4px">📸 思い出を残す</h3>
+          <p class="desc">写真の投稿・乾杯動画・思い出メーカーはアルバムに集めました。</p>
+          <button class="btn sub block" id="btn-close-to-album">📸 アルバムを開く →</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:4px">📋 今夜のまとめ</h3>
+          <button class="btn sub block" id="btn-night-copy">📋 今夜のまとめをコピー（案内・お礼に使えます）</button>
+          <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
+        </div>
+
         <h3>🚃 終電・帰りメモ（全員に共有）</h3>
         <div class="card" style="margin-top:0">
           <p class="desc">各自の終電や帰り方を書いておく共有メモです。</p>
@@ -1507,7 +1503,14 @@
           </div>
           <button class="btn block" id="btn-close-memo">メモを共有する</button>
         </div>
-      </section>
+
+        <div class="card" id="note-crosspromo-card">
+          <h3 style="margin-top:4px">🌅 飲んだ翌朝は、こっちの戦場</h3>
+          <p class="desc">飲み会は今日で終わり。でも、食べすぎた・飲んだ翌朝の立て直しは、別の連載で毎日記録しています。大阪在住の会社員が159cm・72kgから65kgを目指す実録「細マッチョ挑戦記」（note・無料で読めます）。翌朝の合言葉は「記録する／その日は少しだけ絞る／たんぱく質は削らない／歩数を少し足す／負けた場面を1行残す」。自分を責めるためじゃなく、翌日に戻ってくるための5つです。</p>
+          <a class="btn sub block" href="https://note.com/yudai_159/n/nf0f44859b1ce" target="_blank" rel="noopener" style="text-align:center">📖 連載を読む（note・無料）</a>
+          <p class="desc">リンク先はnoteの連載記事です。爆飲みアプリの記録がnoteへ送信されることはありません。</p>
+        </div>
+            </section>
 
 
       <!-- TAB: saved history (this device only) -->
@@ -1668,7 +1671,7 @@
         <button data-tab="chat"><span class="ic">📸</span>アルバム</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
         <button data-tab="record"><span class="ic">📖</span>宴記録</button>
-        <button data-tab="close"><span class="ic">🧾</span>締め</button>
+        <button data-tab="close"><span class="ic">🌙</span>お開き</button>
       </nav>
     </main>
 
@@ -9576,6 +9579,10 @@ https://ksbshiba.github.io/bakunomi/
       if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.origLabel; }
     }, 4000);
   }
+  $('btn-close-to-album').addEventListener('click', function () {
+    var b = document.querySelector('#tabbar button[data-tab="chat"]');
+    if (b) b.click();
+  });
   $('btn-phase-next').addEventListener('click', function () {
     var to = (state.phase || 1) + 1;
     armConfirm(this, '本当に締めて' + phaseName(to) + 'へ？（もう一度タップ）', function () {
