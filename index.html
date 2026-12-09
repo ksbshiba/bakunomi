@@ -279,7 +279,7 @@
       }
       .tabbar button .ic { font-size: 21px; line-height: 1; }
       .tabbar button.on { color: var(--accent); }
-      .tabbar { display: grid; grid-template-columns: 1fr auto 1fr 1fr 1fr; align-items: end; }
+      .tabbar { display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: end; }
       .tabbar button.center-tab {
         width: 70px; height: 70px; min-height: 70px; border-radius: 50%;
         margin: -26px 4px 8px; padding: 8px 2px 6px; justify-content: center;
@@ -1360,7 +1360,7 @@
       <!-- TAB: record / settings -->
       <!-- TAB: chat -->
       <section class="tab hidden" id="tab-chat">
-        <h2>💬 チャット</h2>
+        <h2>📸 アルバム</h2>
         <div class="card" style="margin-top:0">
           <div class="chat-list" id="chat-list-chat"></div>
           <button class="btn block" id="btn-chat-photo-record" style="margin-top:8px">📷 写真を投稿する</button>
@@ -1667,8 +1667,8 @@
 
       <nav class="tabbar" id="tabbar">
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
+        <button data-tab="chat"><span class="ic">📸</span>アルバム</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
-        <button data-tab="chat"><span class="ic">💬</span>チャット</button>
         <button data-tab="record"><span class="ic">📖</span>宴記録</button>
         <button data-tab="close"><span class="ic">🧾</span>締め</button>
       </nav>
@@ -9457,7 +9457,7 @@ https://ksbshiba.github.io/bakunomi/
     if (!f) return;
     localChatVideos.push({ url: URL.createObjectURL(f), ts: Date.now() });
     renderChat();
-    toast('🎥 動画をチャットに投稿しました（この端末だけ）');
+    toast('🎥 動画をアルバムに投稿しました（この端末だけ）');
   });
   /* chinchiro: hold the button to charge power while the dice spin;
      release to throw. The whole script (including the don-don-don
