@@ -1373,6 +1373,9 @@
 
         <div class="card">
           <h3>📸 思い出メーカー（試作版）</h3>
+          <p class="desc keep-desc" style="margin-bottom:10px">写真と記録を合体させて、雑誌みたいな1枚の思い出画像を作ります。</p>
+          <button class="btn sub block" id="btn-memory-settings-toggle" aria-expanded="false">✏️ タイトル・数字の設定<span id="memory-settings-state" style="float:right">開く ▽</span></button>
+          <div id="memory-settings-body" class="hidden" style="margin-top:12px">
           <p class="desc keep-desc">飲み会の最後に、当日撮った写真（最大4枚）と、この端末に残っている飲み会の記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、雑誌の表紙みたいな「思い出画像」を作ります。デザインは3種類（表紙型・誌面型・帯型）から押すたびにランダムで選ばれます。写真はこの端末の中でだけ処理され、外部に送信されません。記録から自動で入った数字は手で直せます。課金は始まっていません。</p>
           <div class="field"><label for="memory-title">飲み会名・店名</label><input type="text" id="memory-title" maxlength="40" placeholder="例：忘年会" autocomplete="off" /></div>
           <div class="field"><label for="memory-date">日付</label><input type="text" id="memory-date" maxlength="20" placeholder="例：2026/12/26" autocomplete="off" /></div>
@@ -1380,6 +1383,7 @@
           <div class="field"><label for="memory-kanpai">乾杯回数</label><input type="number" id="memory-kanpai" min="0" max="999" inputmode="numeric" /></div>
           <div class="field"><label for="memory-members">参加人数</label><input type="number" id="memory-members" min="0" max="999" inputmode="numeric" /></div>
           <div class="field"><label for="memory-mvp">MVP（任意）</label><input type="text" id="memory-mvp" maxlength="40" placeholder="例：たろう（12杯）" autocomplete="off" /></div>
+          </div>
           <div class="field"><label>使う写真（この会の写真から最大4枚・タップで選ぶ）</label><div id="memory-picker" class="mem-picker"></div><p class="premium-status" id="memory-picker-note" aria-live="polite"></p></div>
           <button class="btn sub block" id="btn-memory-build">思い出画像を作る（試作版）</button>
           <img id="memory-preview" alt="思い出画像のプレビュー" style="display:none;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px" />
@@ -9873,6 +9877,12 @@ https://ksbshiba.github.io/bakunomi/
     var open = body.classList.toggle('hidden') === false;
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
     var st = $('enc-settings-state'); if (st) st.textContent = open ? '閉じる △' : '開く ▽';
+  });
+  $('btn-memory-settings-toggle').addEventListener('click', function () {
+    var body = $('memory-settings-body'); if (!body) return;
+    var open = body.classList.toggle('hidden') === false;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var st = $('memory-settings-state'); if (st) st.textContent = open ? '閉じる △' : '開く ▽';
   });
   $('btn-goal-attack').addEventListener('click', function () {
     var b = document.querySelector('#tabbar button[data-tab="drink"]');
