@@ -905,6 +905,7 @@
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
             <button class="game-tile" data-open-game="photochance"><span class="gt-ic">📸</span><span class="gt-name">フォトチャンス</span></button>
+            <button class="game-tile" data-open-game="omakase"><span class="gt-ic">🤖</span><span class="gt-name">AIにおまかせ</span></button>
             <button class="game-tile" data-open-game="karaoke" style="grid-column:span 2"><span class="gt-ic">🎤</span><span class="gt-name">カラオケ</span></button>
           </div>
           <div class="game-rules-head">📖 ルールを見る</div>
@@ -1060,6 +1061,19 @@
           <div class="mission-box" id="photochance-box">まだ引いていません</div>
           <button class="btn block" id="btn-photochance-start" style="margin-top:12px">📸 お題をはじめる（全員に共有）</button>
           <button class="btn sub block" id="btn-photochance-draw" style="margin-top:10px">🎲 お題だけ引く</button>
+        </div>
+        <div class="game-card" data-game="omakase">
+          <h3>🤖 AI幹事におまかせ注文</h3>
+          <p class="desc">お店のQRコードを読み込むと、注文ページのリンクがこの部屋に残ります。そのリンクと条件を Muse に渡せば、Museが注文ページを開いて、メニューから選んでカートまで入れてくれます（確定ボタンは押さず、手前で止まって確認してくれます）。</p>
+          <p class="desc keep-desc" id="omakase-shop-state">お店のリンク：未登録（のむタブの「📖 お店メニュー」からQRを読み込んでね）</p>
+          <div class="field"><label for="omakase-count">品数</label><select id="omakase-count" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)"><option value="1">1品</option><option value="2">2品</option><option value="3" selected>3品</option><option value="4">4品</option><option value="5">5品</option></select></div>
+          <div class="field"><label for="omakase-taste">気分</label><select id="omakase-taste" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);color:var(--ink)"><option value="balance">バランスよく</option><option value="light">さっぱりめ</option><option value="heavy">がっつり</option><option value="drink">ドリンク多め</option></select></div>
+          <div class="field"><label for="omakase-budget">予算（一人あたり・任意）</label><input type="number" id="omakase-budget" min="0" step="100" placeholder="例：3000" /></div>
+          <div class="field"><label for="omakase-ng">苦手なもの・NG（任意）</label><input type="text" id="omakase-ng" maxlength="60" placeholder="例：辛いもの、内臓系" autocomplete="off" /></div>
+          <div class="field"><label for="omakase-prompt">Museへのお願い文（リンク＋条件）</label><textarea id="omakase-prompt" rows="8" readonly></textarea></div>
+          <button class="btn block" id="btn-omakase-copy">📋 お願い文をコピー</button>
+          <a class="btn sub block" href="https://muse.ai/" target="_blank" rel="noopener" style="text-align:center;margin-top:10px">🤖 Museを開く</a>
+          <p class="premium-status" id="omakase-copy-status" aria-live="polite"></p>
         </div>
         <div class="game-card" data-game="cards">
           <h3>🃏 飲み会カード（試作版）</h3>
@@ -8439,6 +8453,7 @@ https://ksbshiba.github.io/bakunomi/
   function renderQrMenu() {
     var cur = $('qr-menu-current'), openBtn = $('btn-qr-open');
     if (!cur || !openBtn) return;
+    if (typeof refreshOmakasePrompt === 'function') refreshOmakasePrompt();
     if (state.menu && state.menu.url) {
       cur.classList.remove('hidden');
       cur.textContent = state.menu.name || state.menu.url;
@@ -8862,6 +8877,43 @@ https://ksbshiba.github.io/bakunomi/
     '〆の一枚：全員で「おつかれさま」ポーズ'
   ];
   var livePhotoTheme = '';
+  /* AI幹事におまかせ注文 (user design, 2026-12-09): the shop QR scan leaves
+     the order-page URL in state.menu.url. This screen builds one request
+     text (URL + conditions + "stop before confirming") for the user to
+     paste into Muse, which then opens the page and fills the cart. */
+  function omakasePromptText() {
+    var count = ($('omakase-count') || {}).value || '3';
+    var tasteEl = $('omakase-taste');
+    var taste = tasteEl ? tasteEl.options[tasteEl.selectedIndex].text : 'バランスよく';
+    var budget = ($('omakase-budget') || {}).value || '';
+    var ng = (($('omakase-ng') || {}).value || '').trim();
+    var url = (state.menu && state.menu.url) ? state.menu.url : '';
+    return '居酒屋で注文をお願いします。\n' +
+      (url ? '注文ページ：' + url + '\n' : '（注文ページのリンクはあとで送ります）\n') +
+      '・品数：' + count + '品\n' +
+      '・気分：' + taste + '\n' +
+      '・予算：一人あたり' + (budget ? 'だいたい' + Number(budget).toLocaleString('ja-JP') + '円' : '気にしない') + '\n' +
+      '・苦手なもの：' + (ng || 'なし') + '\n' +
+      '注文ページを開いて、メニューの中から条件に合うものを選んでカートに入れてください。注文確定のボタンは押さず、確定の手前で止めて、選んだ内容と合計を教えてください。';
+  }
+  function refreshOmakasePrompt() {
+    var ta = $('omakase-prompt'); if (ta) ta.value = omakasePromptText();
+    var ss = $('omakase-shop-state');
+    if (ss) ss.textContent = (state.menu && state.menu.url)
+      ? 'お店のリンク：登録済み（' + (state.menu.name || state.menu.url) + '）'
+      : 'お店のリンク：未登録（のむタブの「📖 お店メニュー」からQRを読み込んでね）';
+  }
+  ['omakase-count', 'omakase-taste', 'omakase-budget', 'omakase-ng'].forEach(function (id) {
+    var el = $(id);
+    if (el) { el.addEventListener('change', refreshOmakasePrompt); el.addEventListener('input', refreshOmakasePrompt); }
+  });
+  refreshOmakasePrompt();
+  var omCopyBtn = $('btn-omakase-copy');
+  if (omCopyBtn) omCopyBtn.addEventListener('click', function () {
+    copyText(omakasePromptText()).then(function () {
+      var st = $('omakase-copy-status'); if (st) st.textContent = 'お願い文をコピーしました。Museに貼って送ってね。';
+    });
+  });
   $('btn-photochance-draw').addEventListener('click', function () {
     var text = PHOTO_THEMES[Math.floor(Math.random() * PHOTO_THEMES.length)];
     $('photochance-box').textContent = text;
