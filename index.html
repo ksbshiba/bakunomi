@@ -1482,6 +1482,7 @@
           <div id="warikan-result" style="margin-top:12px"></div>
           <button class="btn sub block hidden" id="btn-warikan-copy" style="margin-top:10px">結果をコピー（LINEなどに貼れます）</button>
           <p class="premium-status" id="warikan-status" aria-live="polite"></p>
+          <div id="warikan-saved"></div>
         </div>
 
         <h3>🚃 終電・帰りメモ（全員に共有）</h3>
@@ -4993,6 +4994,44 @@ https://ksbshiba.github.io/bakunomi/
       }
     } catch (e) {}
     var lastText = '';
+    /* Per-phase saved results (user request, 2026-12-09): each scope
+       （今夜の合計 / 一次会 / 二次会…) keeps its own inputs and result for
+       this party, so switching scope restores that phase's bill split. */
+    var KEY2 = 'bakunomi_warikan_v2';
+    function histKey() { return (typeof currentHistId !== 'undefined' && currentHistId) || 'none'; }
+    function loadAll() { try { return JSON.parse(localStorage.getItem(KEY2) || '{}'); } catch (e) { return {}; } }
+    function getRec(scope) { var all = loadAll(); var byScope = all[histKey()] || {}; return byScope[scope] || null; }
+    function saveRec(scope, rec) {
+      var all = loadAll(); var k = histKey();
+      if (!all[k]) all[k] = {};
+      all[k][scope] = rec;
+      try { localStorage.setItem(KEY2, JSON.stringify(all)); } catch (e) {}
+      renderSaved();
+    }
+    function scopeLabel(scope) { return scope === 'all' ? '今夜の合計' : phaseName(Number(scope)); }
+    function renderSaved() {
+      var box = $('warikan-saved'); if (!box) return;
+      var all = loadAll(); var byScope = all[histKey()] || {};
+      var keys = Object.keys(byScope);
+      if (!keys.length) { box.innerHTML = ''; return; }
+      keys.sort(function (a, b) { return (a === 'all' ? 99 : Number(a)) - (b === 'all' ? 99 : Number(b)); });
+      box.innerHTML = '<p class="note">💾 保存済みの割り勘：' + keys.map(function (s) { return scopeLabel(s) + ' ' + yen(byScope[s].total); }).join(' ／ ') + '</p>';
+    }
+    function restoreScope(scope) {
+      var rec = getRec(scope);
+      if (rec) {
+        totalEl.value = rec.total; modeEl.value = rec.mode; unitEl.value = String(rec.unit);
+        if (genderEl && rec.gender) genderEl.value = rec.gender;
+        resEl.innerHTML = rec.html; lastText = rec.text;
+        copyBtn.classList.remove('hidden');
+        statusEl.textContent = scopeLabel(scope) + 'の割り勘を復元しました。';
+      } else {
+        totalEl.value = ''; resEl.innerHTML = ''; lastText = '';
+        copyBtn.classList.add('hidden');
+        statusEl.textContent = scopeLabel(scope) + 'の割り勘はまだ保存されていません。';
+      }
+      renderSaved();
+    }
     function yen(n) { return '¥' + n.toLocaleString('ja-JP'); }
     function calc() {
       errEl.textContent = ''; statusEl.textContent = '';
@@ -5061,8 +5100,12 @@ https://ksbshiba.github.io/bakunomi/
       lastText = lines.join('\n');
       copyBtn.classList.remove('hidden');
       try { localStorage.setItem(KEY, JSON.stringify({ total: total, mode: mode, unit: unit, gender: gAdj })); } catch (e) {}
+      saveRec(scopeNow, { total: total, mode: mode, unit: unit, gender: gAdj, html: html, text: lastText, ts: Date.now() });
     }
     $('btn-warikan-calc').addEventListener('click', calc);
+    var scopeEl = $('warikan-scope');
+    if (scopeEl) scopeEl.addEventListener('change', function () { restoreScope(scopeEl.value); });
+    if (getRec('all')) restoreScope('all'); else renderSaved();
     copyBtn.addEventListener('click', function () {
       copyText(lastText).then(function () { statusEl.textContent = '割り勘の結果をコピーしました。'; });
     });
