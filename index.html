@@ -98,7 +98,9 @@
       .start-hero { padding: 0; text-align: center; position: relative; flex: 1; display: flex; flex-direction: column; }
       /* The start screen is a retro poster sheet: cream paper, halftone dots, black frame */
       #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 16px 22px; margin-top: 10px; color: #241d16; min-height: calc(100dvh - 30px); display: flex; flex-direction: column; }
-      .hero-art { position: relative; margin: auto -16px; overflow: hidden; line-height: 0; aspect-ratio: 1000 / 666; } .hero-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .hero-art { position: relative; margin: 12px -16px 0; overflow: hidden; line-height: 0; aspect-ratio: 1000 / 666; } .hero-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .hero-feats { margin-top: auto; padding-top: 20px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+      .hero-feats span { background: #16130f; color: #fdf6e0; font-weight: 900; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; letter-spacing: .04em; }
       
       .hero-sign { position: absolute; left: 50%; top: 33.5%; transform: translate(-50%, -50%); width: 38%; color: #1a1512; line-height: 1; pointer-events: none; }
       .hero-sign-main { display: block; font-family: 'Anton', 'M PLUS Rounded 1c', sans-serif; letter-spacing: .015em; font-size: clamp(21px, 7.4vw, 36px); }
@@ -107,7 +109,7 @@
       .hero-marquee { margin: 0 -16px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 8px 0; border-radius: 22px 22px 0 0; border-bottom: 3px solid #16130f; }
       .hero-marquee-in { display: inline-block; white-space: nowrap; font-weight: 900; font-size: 13px; letter-spacing: .16em; animation: hero-marquee 20s linear infinite; }
       @keyframes hero-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 10px 20px; margin-top: 20px; transform: rotate(-1.2deg); }
+      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 12px 22px; margin-top: 14px; transform: rotate(-1.2deg); }
       .hero-bubble::before { content: ''; position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 18px; height: 18px; background: #fdf6e0; border-left: 2.5px solid #16130f; border-top: 2.5px solid #16130f; }
       .hero-bubble h1 { font-size: 24px; font-weight: 900; margin: 0; color: #1a1512; letter-spacing: .02em; }
       .start-hero p { color: #5c5245; margin: 14px auto 0; max-width: 30em; font-size: 15px; line-height: 1.7; }
@@ -725,7 +727,8 @@
           <div class="door-hint" aria-hidden="true">扉をタップして入ってね<span class="hint-arrow">↓</span></div>
           <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag"><span class="tag-en">HOST</span><span class="tag-jp">宴を始める</span></span></button>
         </div>
-        <div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div>
+        <div class="hero-feats" aria-hidden="true"><span>🍺 飲んで記録</span><span>🎲 ゲーム発生</span><span>📸 思い出が残る</span></div>
+        <div><div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div></div>
       </div>
       <button class="btn sub block" id="btn-guide-open" style="margin-top:16px">説明・設定・幹事プランはこちら →</button>
 
