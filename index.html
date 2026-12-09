@@ -97,20 +97,29 @@
       /* ---------- start / join screens ---------- */
       .start-hero { padding: 0; text-align: center; position: relative; flex: 1; display: flex; flex-direction: column; }
       /* The start screen is a retro poster sheet: cream paper, halftone dots, black frame */
-      #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 16px 22px; margin-top: 10px; color: #241d16; min-height: calc(100dvh - 30px); display: flex; flex-direction: column; }
-      .hero-art { position: relative; margin: 12px -16px 0; overflow: hidden; line-height: 0; aspect-ratio: 1000 / 666; } .hero-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #screen-start { background-color: #f6ecd3; background-image: radial-gradient(rgba(22, 19, 15, .13) 1.2px, transparent 1.35px); background-size: 18px 18px; border: 3px solid #16130f; border-radius: 26px; box-shadow: 8px 8px 0 rgba(0, 0, 0, .45); padding: 0 8px 22px; margin-top: 10px; color: #241d16; min-height: calc(100dvh - 30px); display: flex; flex-direction: column; }
+      .hero-art { position: relative; margin: 10px -8px 0; overflow: hidden; line-height: 0; aspect-ratio: 1000 / 666; } .hero-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); }
       .hero-feats { margin-top: auto; padding-top: 20px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
       .hero-feats span { background: #16130f; color: #fdf6e0; font-weight: 900; font-size: 12.5px; padding: 7px 12px; border-radius: 999px; letter-spacing: .04em; }
       
-      .hero-sign { position: absolute; left: 50%; top: 33.5%; transform: translate(-50%, -50%); width: 38%; color: #1a1512; line-height: 1; pointer-events: none; }
+      .hero-sign { position: absolute; left: 50%; top: 31%; transform: translate(-50%, -50%); width: 44%; color: #1a1512; line-height: 1; pointer-events: none; }
       .hero-sign-main { display: block; font-family: 'Anton', 'M PLUS Rounded 1c', sans-serif; letter-spacing: .015em; font-size: clamp(21px, 7.4vw, 36px); }
       .hero-sign-sub { display: block; margin-top: 6px; font-weight: 900; font-size: clamp(10px, 2.6vw, 14px); letter-spacing: .42em; text-indent: .42em; text-decoration: underline; text-underline-offset: 3px; }
       .hero-hanko { position: absolute; right: -14px; top: -12px; width: 26px; height: 26px; background: #e2483d; color: #fff; font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center; border-radius: 5px; transform: rotate(9deg); box-shadow: 2px 2px 0 rgba(22, 19, 15, .55); }
-      .hero-marquee { margin: 0 -16px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 8px 0; border-radius: 22px 22px 0 0; border-bottom: 3px solid #16130f; }
+      .hero-marquee { margin: 0 -8px; background: #16130f; color: #fdf6e0; overflow: hidden; padding: 8px 0; border-radius: 22px 22px 0 0; border-bottom: 3px solid #16130f; }
       .hero-marquee-in { display: inline-block; white-space: nowrap; font-weight: 900; font-size: 13px; letter-spacing: .16em; animation: hero-marquee 20s linear infinite; }
       @keyframes hero-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 12px 22px; margin-top: 14px; transform: rotate(-1.2deg); }
-      .hero-bubble::before { content: ''; position: absolute; top: -11px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 18px; height: 18px; background: #fdf6e0; border-left: 2.5px solid #16130f; border-top: 2.5px solid #16130f; }
+      .hero-bubble { display: inline-block; position: relative; background: #fdf6e0; border: 2.5px solid #16130f; border-radius: 16px; box-shadow: 4px 4px 0 #16130f; padding: 12px 22px; margin-top: 12px; transform: rotate(-1.2deg); }
+      .hero-bubble::before { content: ''; position: absolute; bottom: -11px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 18px; height: 18px; background: #fdf6e0; border-right: 2.5px solid #16130f; border-bottom: 2.5px solid #16130f; }
+      .lantern-row { position: absolute; top: 1%; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 5%; pointer-events: none; z-index: 4; line-height: 1; }
+      .lantern { display: flex; flex-direction: column; align-items: center; transform-origin: top center; animation: lantern-sway 3.6s ease-in-out infinite alternate; }
+      .lantern .l-string { width: 2px; background: #16130f; height: 12px; }
+      .lantern:nth-child(1) .l-string { height: 9px; } .lantern:nth-child(2) .l-string { height: 17px; } .lantern:nth-child(4) .l-string { height: 17px; } .lantern:nth-child(5) .l-string { height: 9px; }
+      .lantern:nth-child(2) { animation-delay: .5s; } .lantern:nth-child(3) { animation-delay: 1s; } .lantern:nth-child(4) { animation-delay: .3s; } .lantern:nth-child(5) { animation-delay: .8s; }
+      .lantern .l-lamp { width: 27px; height: 35px; border-radius: 50% / 46%; border: 2px solid #16130f; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; box-shadow: 0 0 16px 5px rgba(255, 176, 58, .5); }
+      .lantern.red .l-lamp { background: radial-gradient(ellipse at 50% 38%, #ff9a8a, #e2483d 60%, #c22e24); color: #fdf6e0; }
+      .lantern.cream .l-lamp { background: radial-gradient(ellipse at 50% 38%, #fff6d8, #ffd98a 60%, #f5b942); color: #b3231b; }
+      @keyframes lantern-sway { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
       .hero-bubble h1 { font-size: 24px; font-weight: 900; margin: 0; color: #1a1512; letter-spacing: .02em; }
       .start-hero p { color: #5c5245; margin: 14px auto 0; max-width: 30em; font-size: 15px; line-height: 1.7; }
       /* Poster-world cards and controls, scoped to the start screen */
@@ -130,9 +139,9 @@
       .door-zone { position: absolute; background: transparent; border: none; cursor: pointer; padding: 0; z-index: 5; }
       .door-zone::after { content: ''; position: absolute; inset: 0; border-radius: 8px; animation: door-glow 2.4s ease-in-out infinite; }
       @keyframes door-glow { 0%, 100% { box-shadow: inset 0 0 16px 2px rgba(255, 210, 63, 0); } 50% { box-shadow: inset 0 0 24px 6px rgba(255, 210, 63, .5); } }
-      .door-center { left: 33%; top: 41%; width: 30%; height: 57%; }
-      .door-right { left: 73.5%; top: 49%; width: 15.5%; height: 49%; }
-      .door-left { left: 10.5%; top: 49%; width: 15.5%; height: 49%; }
+      .door-center { left: 30.4%; top: 39.6%; width: 34.5%; height: 65.6%; }
+      .door-right { left: 77%; top: 48.8%; width: 17.8%; height: 56.4%; }
+      .door-left { left: 4.6%; top: 48.8%; width: 17.8%; height: 56.4%; }
       .door-tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%) rotate(-2deg); background: rgba(255, 253, 245, .85); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: #16130f; border: 3px solid #16130f; border-radius: 12px; box-shadow: 3px 3px 0 #16130f, 0 8px 20px rgba(0, 0, 0, .35); padding: 12px 16px 8px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 0; }
       .door-tag::before, .door-tag::after { content: ''; position: absolute; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: #16130f; }
       .door-tag::before { left: 8px; }
@@ -719,8 +728,10 @@
     <main id="screen-start" class="wrap">
       <div class="start-hero">
         <div class="hero-marquee" aria-hidden="true"><div class="hero-marquee-in">今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★ 今宵はお酒とともに ★ BAKUNOMI ★ 飲み会がゲームになる ★ 乾杯！ ★&nbsp;</div></div>
+        <div><div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div></div>
         <div class="hero-art">
           <img src="img/hero-izakaya.jpg" alt="レトロな居酒屋のイラスト" />
+          <div class="lantern-row" aria-hidden="true"><span class="lantern cream"><span class="l-string"></span><span class="l-lamp">酒</span></span><span class="lantern red"><span class="l-string"></span><span class="l-lamp"></span></span><span class="lantern cream"><span class="l-string"></span><span class="l-lamp">爆</span></span><span class="lantern red"><span class="l-string"></span><span class="l-lamp"></span></span><span class="lantern cream"><span class="l-string"></span><span class="l-lamp">宴</span></span></div>
           <div class="hero-sign"><span class="hero-sign-main">BAKUNOMI</span><span class="hero-sign-sub">爆飲み</span><span class="hero-hanko">爆</span></div>
           <button type="button" class="door-zone door-left" id="door-history" aria-label="過去の履歴を見る"><span class="door-tag"><span class="tag-en">HISTORY</span><span class="tag-jp">履歴</span></span></button>
           <button type="button" class="door-zone door-center" id="door-join" aria-label="宴に参加する"><span class="door-tag" id="join-tag"><span class="tag-en" id="join-tag-en">JOIN</span><span class="tag-jp" id="join-tag-jp">参加する</span><span class="tag-room" id="join-tag-room" hidden></span></span></button>
@@ -728,7 +739,6 @@
           <button type="button" class="door-zone door-right" id="door-create" aria-label="宴を始める（幹事）"><span class="door-tag"><span class="tag-en">HOST</span><span class="tag-jp">宴を始める</span></span></button>
         </div>
         <div class="hero-feats" aria-hidden="true"><span>🍺 飲んで記録</span><span>🎲 ゲーム発生</span><span>📸 思い出が残る</span></div>
-        <div><div class="hero-bubble"><h1>今宵はお酒とともに。</h1></div></div>
       </div>
       <button class="btn sub block" id="btn-guide-open" style="margin-top:16px">説明・設定・幹事プランはこちら →</button>
 
