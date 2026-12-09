@@ -279,7 +279,7 @@
       }
       .tabbar button .ic { font-size: 21px; line-height: 1; }
       .tabbar button.on { color: var(--accent); }
-      .tabbar { display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr; align-items: end; }
+      .tabbar { display: grid; grid-template-columns: 1fr auto 1fr 1fr; align-items: end; }
       .tabbar button.center-tab {
         width: 70px; height: 70px; min-height: 70px; border-radius: 50%;
         margin: -26px 4px 8px; padding: 8px 2px 6px; justify-content: center;
@@ -878,17 +878,6 @@
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。</p>
       </section>
 
-      <!-- TAB: ranking -->
-      <section class="tab hidden" id="tab-rank">
-        <h2>🏆 飲酒ランキング</h2>
-        <h3 style="margin-top:0">🏅 今夜のアワード</h3>
-        <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
-        <h3>🍺 飲んだ杯数</h3>
-        <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
-        <h3>⭐ ないすぅランキング</h3>
-        <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
-      </section>
-
       <!-- TAB: games -->
       <section class="tab hidden" id="tab-game">
         <h2>🎲 ゲーム</h2>
@@ -1055,7 +1044,7 @@
         </div>
         <div class="game-card" data-game="photochance">
           <h3>📸 フォトチャンス</h3>
-          <p class="desc">写真を撮るきっかけを作る係です。「お題をはじめる」を押すと全員にお題が出て、押した人の画面ではカメラが開き、5秒カウントで自動撮影します（みんなは自分の画面からカメラを開けます）。撮った写真は「思い出」に残ります。乾杯が5回ごとの節目でも、乾杯の演出にフォトチャンスのお題が自動で出ます。お酒を飲まない人も主役になれるお題ばかりです。</p>
+          <p class="desc">写真を撮るきっかけを作る係です。「お題をはじめる」を押すと全員にお題が出て、押した人の画面ではカメラが開き、5秒カウントで自動撮影します（みんなは自分の画面からカメラを開けます）。撮った写真は「宴記録」に残ります。乾杯が5回ごとの節目でも、乾杯の演出にフォトチャンスのお題が自動で出ます。お酒を飲まない人も主役になれるお題ばかりです。</p>
           <div class="mission-box" id="photochance-box">まだ引いていません</div>
           <button class="btn block" id="btn-photochance-start" style="margin-top:12px">📸 お題をはじめる（全員に共有）</button>
           <button class="btn sub block" id="btn-photochance-draw" style="margin-top:10px">🎲 お題だけ引く</button>
@@ -1355,7 +1344,13 @@
       <!-- TAB: goal / boss battle -->
       <!-- TAB: record / settings -->
       <section class="tab hidden" id="tab-record">
-        <h2>🖼️ 思い出</h2>
+        <h2>📖 宴記録</h2>
+        <h3 style="margin-top:0">🏅 今夜のアワード</h3>
+        <div class="card" style="margin-top:0"><div id="rank-awards"></div></div>
+        <h3>🍺 飲んだ杯数</h3>
+        <div class="card" style="margin-top:0"><div id="rank-drinks"></div></div>
+        <h3>⭐ ないすぅランキング</h3>
+        <div class="card" style="margin-top:0"><div id="rank-nice"></div></div>
         <h3>⭐ ないすぅフィード</h3>
         <div class="card" style="margin-top:0"><ul class="feed nice-feed" id="nice-feed" style="margin-top:0"></ul></div>
 
@@ -1637,10 +1632,9 @@
       </div>
 
       <nav class="tabbar" id="tabbar">
-        <button data-tab="rank"><span class="ic">🏆</span>ランキング</button>
         <button data-tab="game"><span class="ic">🎲</span>ゲーム</button>
         <button data-tab="drink" class="on center-tab"><span class="ic">🍺</span>のむ</button>
-        <button data-tab="record"><span class="ic">🖼️</span>思い出</button>
+        <button data-tab="record"><span class="ic">📖</span>宴記録</button>
         <button data-tab="close"><span class="ic">🧾</span>締め</button>
       </nav>
     </main>
@@ -1717,7 +1711,7 @@
           <li>席順・テーブル分けメモ：参加人数と1卓の人数から、卓数と各卓の人数（偏らない配分）を計算した「テーブル分けメモ（配慮チェックつき）」と、参加者へ当日そのまま送れる「席の案内文」の2本を作成し、初対面が固まる・飲まない人だけが端に寄るといった当日の気まずさを、店に入る前に防げるようにする（試作版が使えます：下の「席順・テーブル分けメモ」で作成）</li>
           <li>写真・動画の共有案内：飲み会のあとに、撮った写真・動画の共有先と締切を入れた「共有のお願い文」と、締切前に送れる「リマインド文」の2本を作成し、顔出しNGの確認とSNS投稿前の本人確認まで添えることで、思い出が個人のスマホに散らばったまま消えるのを防ぐ（試作版が使えます：下の「写真・動画の共有案内」で作成）</li>
           <li>忘れ物・落とし物の連絡文：飲み会のあとに忘れ物・落とし物が分かったときに、参加者へ「持ち物を確認してほしい」と聞く「参加者への確認文」と、店名・日時・席の場所・物の特徴を入れた「お店への問い合わせ文」の2本を作成し、幹事が誰の物か・店にあるかを一人で抱え込まずに確認できるようにする（試作版が使えます：下の「忘れ物・落とし物の連絡文」で作成）</li>
-          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：思い出タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
+          <li>思い出メーカー：飲み会の最後に、当日撮った写真（最大4枚）と記録（合計杯数・乾杯回数・参加人数・MVP）を合体させて、みんなに送れる1枚の「思い出画像」に（試作版が使えます：宴記録タブの「思い出メーカー」で作成。写真は端末の中だけで処理されます）</li>
         </ul>
         <div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--surface-2)">
           <h3 style="font-size:16px;font-weight:800;margin:0 0 8px">🎬 完成見本：サンプル忘年会のまるごと流れ（試作版）</h3>
@@ -3502,7 +3496,7 @@ https://ksbshiba.github.io/bakunomi/
     if (!b) {
       emojiEl.textContent = '🥚'; emojiEl.className = 'boss-emoji';
       nameEl.textContent = 'まだ何も始まっていない';
-      hpText.textContent = '下で目標とテーマを設定すると、物語が始まるよ';
+      hpText.textContent = '上で目標とテーマを設定すると、物語が始まるよ';
       fill.style.width = '100%'; bar.className = 'boss-hpbar';
       if (extra) extra.innerHTML = '';
       lastBossDmg = -1; lastBossKey = '';
@@ -8431,7 +8425,7 @@ https://ksbshiba.github.io/bakunomi/
     b.addEventListener('click', function () {
       var tab = b.getAttribute('data-tab');
       $('tabbar').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['drink', 'rank', 'game', 'record', 'close'].forEach(function (t) {
+      ['drink', 'game', 'record', 'close'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       if (tab === 'game') showGameMenu();
