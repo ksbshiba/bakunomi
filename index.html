@@ -1061,7 +1061,11 @@
           <ul class="feed" id="roulette-feed"></ul>
         </div>
         <div class="game-card" data-game="shot">
-          <video src="img/shot/devil.mp4" poster="img/shot/devil.jpg" autoplay loop muted playsinline style="width:100%;border-radius:14px;display:block"></video>
+          <div style="position:relative">
+            <video src="img/shot/devil.mp4" poster="img/shot/devil.jpg" autoplay loop muted playsinline style="width:100%;border-radius:14px;display:block"></video>
+            <img id="shot-react-img" class="hidden" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px">
+            <div id="shot-speech" class="hidden" style="position:absolute;left:10px;bottom:10px;max-width:82%;background:rgba(12,8,24,.88);color:#ffe9f4;border:2px solid #b03a6b;border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;line-height:1.45"></div>
+          </div>
           <h3 style="margin-top:10px">🥃 ショットルーレット</h3>
           <p class="desc">中身の見えないショットグラスから1つ選んで飲む、ロシアンルーレット飲みサバイバル。度数はバラバラで、自分の「酔いゲージ」が上限を超えたら潰れて脱落、最後まで残った人が勝ち。飲むたびに「酩酊トリック」カードが1枚もらえて、酔うほど強いカードが使えます。3杯飲まれるごとに悪魔のルール変更も発生。実際に飲むかどうかは自由（ソフトドリンクのショットでもOK）。</p>
           <div id="shot-players"></div>
@@ -2740,12 +2744,15 @@
         var sg = state.shot;
         if (!sg || sg.winner || sg.turn !== ev.by) break;
         if (sg.glasses[ev.idx] == null) break;
-        shotApplyDrink(sg, ev.by, ev.idx);
+        var effPick = shotApplyDrink(sg, ev.by, ev.idx);
         if (ev.draw && (sg.hands[ev.by] || []).length < SHOT_HAND_MAX) {
           sg.hands[ev.by].push(ev.draw);
           shotFeedPush('🃏 ' + shotName(ev.by) + ' はトリックカード「' + shotCardName(ev.draw) + '」を引いた');
         }
         shotAfterDrink(sg, ev);
+        if (sg.winner === SHOT_BOT) shotReact('win', ev.ts);
+        else if (sg.out[SHOT_BOT]) shotReact('dizzy', ev.ts);
+        else shotReactDamage(ev.by, effPick, ev.ts);
         state.seq++;
         renderShot();
         shotMaybeBot();
@@ -2786,6 +2793,8 @@
             sc.gauge[ev.by] -= move;
             sc.gauge[kTarget] = (sc.gauge[kTarget] || 0) + move;
             shotFeedPush('💋 ' + shotName(ev.by) + ' は「ピューキーキス」：酔い ' + move + ' を ' + shotName(kTarget) + ' に押し付けた');
+            if (kTarget === SHOT_BOT) shotReact('hurt', ev.ts);
+            else if (ev.by === SHOT_BOT) shotReact('taunt', ev.ts);
             shotCheckBurst(sc, kTarget);
             var aliveK = sc.players.filter(function (p) { return !sc.out[p]; });
             if (aliveK.length <= 1 && !sc.winner) { sc.winner = aliveK[0] || ev.by; shotFeedPush('🏆 ' + shotName(sc.winner) + ' の勝ち！'); sndFanfare(); shotRecordStats(sc); }
@@ -2815,7 +2824,9 @@
           if (!bTarget) break;
           hand.splice(hi, 1);
           shotFeedPush('🔔 ' + shotName(ev.by) + ' は「錯乱の鐘」：' + shotName(bTarget) + ' に1杯飲ませる');
-          shotApplyDrink(sc, bTarget, ev.idx);
+          var effBell = shotApplyDrink(sc, bTarget, ev.idx);
+          if (sc.out[SHOT_BOT] && bTarget === SHOT_BOT) shotReact('dizzy', ev.ts);
+          else shotReactDamage(bTarget, effBell, ev.ts);
           var aliveB = sc.players.filter(function (p) { return !sc.out[p]; });
           if (aliveB.length <= 1 && !sc.winner) {
             sc.winner = aliveB[0] || ev.by;
@@ -5663,6 +5674,39 @@
     var s = shotStats();
     s.drinks++;
     try { localStorage.setItem('bakunomi_shot_stats_v1', JSON.stringify(s)); } catch (e) {}
+  }
+  var SHOT_LINES = {
+    hurt: ['うわっ…！ いまの、効いた…', 'き、効くじゃない、ダーリン…', 'やるわね…でも、まだまだ♡', 'うぅ…あたまが少し回ってきた…'],
+    taunt: ['あら、もうフラフラ？', 'ふふ、ダーリン弱いのね', 'その調子で潰れちゃいなさい♡', 'もっと飲ませてあげる…覚悟して'],
+    dizzy: ['ま、まだよ…まだ潰れてない…', 'ぐるぐるする…世界が回ってる…', 'うぅ…ダーリンの勝ち、かぁ…'],
+    win: ['はい、わたしの勝ち♡', 'ダーリン、弱すぎて心配になるわ', '地獄のバーは、そう甘くないの']
+  };
+  var SHOT_REACT_IMG = { hurt: 'img/shot/devil-surprised.jpg', taunt: 'img/shot/devil-smug.jpg', dizzy: 'img/shot/devil-dizzy.jpg', win: 'img/shot/devil-smug.jpg' };
+  var shotReactTimer = null;
+  function shotReact(kind, seed) {
+    var g = state.shot;
+    if (!g || g.players.indexOf(SHOT_BOT) < 0) return;
+    var img = $('shot-react-img'), sp = $('shot-speech');
+    if (!img || !sp) return;
+    var lines = SHOT_LINES[kind] || SHOT_LINES.taunt;
+    img.src = SHOT_REACT_IMG[kind] || SHOT_REACT_IMG.taunt;
+    img.classList.remove('hidden');
+    sp.textContent = '😈「' + lines[Math.abs(seed || 0) % lines.length] + '」';
+    sp.classList.remove('hidden');
+    if (shotReactTimer) clearTimeout(shotReactTimer);
+    shotReactTimer = setTimeout(function () {
+      img.classList.add('hidden');
+      sp.classList.add('hidden');
+    }, 3000);
+  }
+  function shotReactDamage(target, eff, ts) {
+    var g = state.shot;
+    if (!g || g.players.indexOf(SHOT_BOT) < 0) return;
+    if (target === SHOT_BOT) {
+      if (eff >= 2) shotReact('hurt', ts);
+    } else {
+      if (g.out[target] || eff >= 3) shotReact('taunt', ts);
+    }
   }
   function renderShot() {
     var box = $('shot-players'), tray = $('shot-tray'), res = $('shot-result'),
