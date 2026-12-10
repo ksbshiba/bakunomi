@@ -1062,7 +1062,7 @@
         </div>
         <div class="game-card" data-game="shot">
           <h3>🥃 ショットルーレット</h3>
-          <p class="desc">中身の見えないショットグラスから1つ選んで飲む、ロシアンルーレット飲みサバイバル。度数はバラバラで、自分の「酔いゲージ」が10を超えたら潰れて脱落、最後まで残った人が勝ち。酔えば酔うほど「酩酊トリック」でルールを曲げられます。実際に飲むかどうかは自由（ソフトドリンクのショットでもOK）。</p>
+          <p class="desc">中身の見えないショットグラスから1つ選んで飲む、ロシアンルーレット飲みサバイバル。度数はバラバラで、自分の「酔いゲージ」が上限を超えたら潰れて脱落、最後まで残った人が勝ち。飲むたびに「酩酊トリック」カードが1枚もらえて、酔うほど強いカードが使えます。3杯飲まれるごとに悪魔のルール変更も発生。実際に飲むかどうかは自由（ソフトドリンクのショットでもOK）。</p>
           <div id="shot-players"></div>
           <div class="shot-tray" id="shot-tray"></div>
           <div class="dice-result" id="shot-result" style="font-size:19px"></div>
@@ -2723,8 +2723,11 @@
         break;
       }
       case 'shot-start': {
-        var sg0 = { players: ev.players.slice(), glasses: ev.glasses.slice(), taken: {}, gauge: {}, out: {}, turn: ev.players[0], host: ev.by, round: 1, used: {}, winner: null, feed: [] };
-        ev.players.forEach(function (p) { sg0.gauge[p] = 0; sg0.used[p] = {}; });
+        var sg0 = { players: ev.players.slice(), glasses: ev.glasses.slice(), taken: {}, gauge: {}, out: {}, turn: ev.players[0], host: ev.by, round: 1, used: {}, winner: null, feed: [], hands: {}, limitMod: {}, halved: {}, extraPick: {}, rule: null, totalDrinks: 0, statsDone: false };
+        ev.players.forEach(function (p) {
+          sg0.gauge[p] = 0; sg0.used[p] = {}; sg0.limitMod[p] = 0;
+          sg0.hands[p] = (ev.draws && ev.draws[p]) ? [ev.draws[p]] : [];
+        });
         state.shot = sg0;
         shotFeedPush('🥃 ショットルーレット開始！ 最初は ' + shotName(ev.players[0]) + ' さんから');
         state.seq++;
@@ -2735,54 +2738,96 @@
       case 'shot-pick': {
         var sg = state.shot;
         if (!sg || sg.winner || sg.turn !== ev.by) break;
-        if (ev.swap != null && sg.glasses[ev.idx] != null && sg.glasses[ev.swap] != null) {
-          var swp = sg.glasses[ev.idx]; sg.glasses[ev.idx] = sg.glasses[ev.swap]; sg.glasses[ev.swap] = swp;
-          sg.used[ev.by].swap = 1;
-          shotFeedPush('🔀 ' + shotName(ev.by) + ' が酩酊トリック「すり替え」！');
+        if (sg.glasses[ev.idx] == null) break;
+        shotApplyDrink(sg, ev.by, ev.idx);
+        if (ev.draw && (sg.hands[ev.by] || []).length < SHOT_HAND_MAX) {
+          sg.hands[ev.by].push(ev.draw);
+          shotFeedPush('🃏 ' + shotName(ev.by) + ' はトリックカード「' + shotCardName(ev.draw) + '」を引いた');
         }
-        var sv = sg.glasses[ev.idx];
-        if (sv == null) break;
-        sg.glasses[ev.idx] = null;
-        sg.taken[ev.idx] = ev.by;
-        sg.gauge[ev.by] = (sg.gauge[ev.by] || 0) + sv;
-        shotFeedPush('🥃 ' + shotName(ev.by) + ' が ' + shotLabel(sv) + ' を飲んだ（ゲージ ' + sg.gauge[ev.by] + '）');
-        beep(sv >= 6 ? 180 : 500 + sv * 90, .12, 0);
-        if (sg.gauge[ev.by] > SHOT_LIMIT && !sg.out[ev.by]) {
-          sg.out[ev.by] = 1;
-          shotFeedPush('💥 ' + shotName(ev.by) + ' は潰れた！ 脱落');
-          sndGloom();
-          if (navigator.vibrate) navigator.vibrate([100, 50, 160]);
-        }
-        var aliveNow = sg.players.filter(function (p) { return !sg.out[p]; });
-        if (aliveNow.length <= 1) {
-          sg.winner = aliveNow[0] || ev.by;
-          shotFeedPush('🏆 ' + shotName(sg.winner) + ' の勝ち！ 最後まで潰れなかった酒豪はこの人');
-          sndFanfare();
-        } else if (sg.glasses.every(function (x) { return x == null; })) {
-          if (ev.next) {
-            sg.glasses = ev.next.slice(); sg.taken = {}; sg.round++;
-            shotFeedPush('🍶 新しいトレイが来た（ラウンド' + sg.round + '）');
-          }
-        }
-        sg.turn = shotNextTurn(sg);
+        shotAfterDrink(sg, ev);
         state.seq++;
         renderShot();
         shotMaybeBot();
         break;
       }
-      case 'shot-trick': {
-        var st = state.shot;
-        if (!st || st.winner || st.turn !== ev.by) break;
-        if (ev.kind === 'spiritus' && st.glasses[ev.idx] != null && !st.used[ev.by].spiritus) {
-          st.glasses[ev.idx] = 6; st.used[ev.by].spiritus = 1;
-          shotFeedPush('💀 ' + shotName(ev.by) + ' がトレイにスピリタスを投入！ どれか1つが激ヤバになった');
-        }
-        if (ev.kind === 'cure' && !st.used[ev.by].cure) {
-          st.gauge[ev.by] = Math.max(0, (st.gauge[ev.by] || 0) - 3); st.used[ev.by].cure = 1;
-          shotFeedPush('💧 ' + shotName(ev.by) + ' は水を飲んで立て直した（ゲージ -3）');
+      case 'shot-card': {
+        var sc = state.shot;
+        if (!sc || sc.winner || sc.turn !== ev.by) break;
+        var card = SHOT_CARDS[ev.card];
+        if (!card) break;
+        var hand = sc.hands[ev.by] || [];
+        var hi = hand.indexOf(ev.card);
+        if (hi < 0) break;
+        if (sc.rule === 'fog') { shotFeedPush('🌫️ ブレインフォグ中！ カードは使えない'); break; }
+        if ((sc.gauge[ev.by] || 0) < card.req) break;
+        if (ev.card === 'check') {
+          hand.splice(hi, 1);
+          shotFeedPush('👁 ' + shotName(ev.by) + ' は「チェック」を使った（中身をのぞき見）');
+          if (ev.by === me.id && ev.idx != null) { shotPeekSet[ev.idx] = sc.glasses[ev.idx]; }
+        } else if (ev.card === 'twohand') {
+          hand.splice(hi, 1);
+          sc.extraPick[ev.by] = (sc.extraPick[ev.by] || 0) + 1;
+          shotFeedPush('✌️ ' + shotName(ev.by) + ' は「トゥーハンド」！ このターン2杯飲む');
+        } else if (ev.card === 'cooldown') {
+          hand.splice(hi, 1);
+          sc.gauge[ev.by] = Math.max(0, (sc.gauge[ev.by] || 0) - 4);
+          sc.limitMod[ev.by] = (sc.limitMod[ev.by] || 0) - 2;
+          shotFeedPush('💧 ' + shotName(ev.by) + ' は「クールダウン」：ゲージ -4、ただし上限も -2');
+        } else if (ev.card === 'doping') {
+          hand.splice(hi, 1);
+          sc.halved[ev.by] = 1;
+          shotFeedPush('💊 ' + shotName(ev.by) + ' は「ドーピング」：悪魔の肝臓で今後の酔いが半分に');
+        } else if (ev.card === 'kiss') {
+          hand.splice(hi, 1);
+          var kTarget = shotNextAlive(sc, ev.by);
+          var move = Math.min(3, sc.gauge[ev.by] || 0);
+          if (kTarget && move > 0) {
+            sc.gauge[ev.by] -= move;
+            sc.gauge[kTarget] = (sc.gauge[kTarget] || 0) + move;
+            shotFeedPush('💋 ' + shotName(ev.by) + ' は「ピューキーキス」：酔い ' + move + ' を ' + shotName(kTarget) + ' に押し付けた');
+            shotCheckBurst(sc, kTarget);
+            var aliveK = sc.players.filter(function (p) { return !sc.out[p]; });
+            if (aliveK.length <= 1 && !sc.winner) { sc.winner = aliveK[0] || ev.by; shotFeedPush('🏆 ' + shotName(sc.winner) + ' の勝ち！'); sndFanfare(); shotRecordStats(sc); }
+          }
+        } else if (ev.card === 'bless') {
+          if (sc.glasses[ev.idx] == null) break;
+          hand.splice(hi, 1);
+          sc.glasses[ev.idx] = Math.min(12, sc.glasses[ev.idx] * 2);
+          shotFeedPush('😈 ' + shotName(ev.by) + ' は「悪魔の祝福」：どれか1つの度数が2倍になった');
+        } else if (ev.card === 'heavenhell') {
+          if (sc.glasses[ev.idx] == null) break;
+          hand.splice(hi, 1);
+          sc.glasses[ev.idx] = ev.big ? 9 : 0;
+          shotFeedPush('🎲 ' + shotName(ev.by) + ' は「天国地獄」：どれか1つが ' + (ev.big ? 'ヘルスピリタス（9）' : 'ただの水（0）') + ' に変わった');
+        } else if (ev.card === 'breakthrough') {
+          if (sc.glasses[ev.idx] == null) break;
+          hand.splice(hi, 1);
+          sc.glasses[ev.idx] = null; sc.taken[ev.idx] = 'smash';
+          shotFeedPush('🔨 ' + shotName(ev.by) + ' は「ブレイクスルー」：グラスを1つ割った');
+          if (sc.glasses.every(function (x) { return x == null; }) && ev.next) {
+            sc.glasses = ev.next.slice(); sc.taken = {}; sc.round++;
+            shotFeedPush('🍶 新しいトレイが来た（ラウンド' + sc.round + '）');
+          }
+        } else if (ev.card === 'bell') {
+          if (sc.glasses[ev.idx] == null) break;
+          var bTarget = shotNextAlive(sc, ev.by);
+          if (!bTarget) break;
+          hand.splice(hi, 1);
+          shotFeedPush('🔔 ' + shotName(ev.by) + ' は「錯乱の鐘」：' + shotName(bTarget) + ' に1杯飲ませる');
+          shotApplyDrink(sc, bTarget, ev.idx);
+          var aliveB = sc.players.filter(function (p) { return !sc.out[p]; });
+          if (aliveB.length <= 1 && !sc.winner) {
+            sc.winner = aliveB[0] || ev.by;
+            shotFeedPush('🏆 ' + shotName(sc.winner) + ' の勝ち！');
+            sndFanfare(); shotRecordStats(sc);
+          } else if (sc.glasses.every(function (x) { return x == null; }) && ev.next) {
+            sc.glasses = ev.next.slice(); sc.taken = {}; sc.round++;
+            shotFeedPush('🍶 新しいトレイが来た（ラウンド' + sc.round + '）');
+          }
         }
         state.seq++;
         renderShot();
+        shotMaybeBot();
         break;
       }
       case 'shot-quit': {
@@ -5459,24 +5504,53 @@
     });
   })();
 
-  /* ================= shot roulette (drinking survival) =================
-     Adapted from the shot-roulette survival idea: face-down shots with
-     hidden strengths, an intoxication gauge, and rule-bending tricks
-     that unlock as your gauge rises. All picks travel as events, so
-     every client applies the same result. The values are points only;
+  /* ================= shot roulette (drinking survival) v2 =================
+     Adapted from PUKEY GODDESS SHOT TRICK and its strategy guides:
+     face-down shots with hidden strengths, an intoxication gauge, a
+     hand of trick cards earned by drinking (stronger cards need a
+     higher gauge), the demon's rule-change every 3 drinks, and
+     carry-over stats so a loss is never wasted. All moves travel as
+     events; every client applies the same result. Points only --
      whether anyone actually drinks is up to the table. */
   var SHOT_LIMIT = 10;
   var SHOT_BOT = '__bot';
+  var SHOT_HAND_MAX = 3;
+  var SHOT_CARDS = {
+    check:       { name: '👁 チェック', req: 0, desc: 'グラス1つの中身を見る' },
+    twohand:     { name: '✌️ トゥーハンド', req: 2, desc: 'このターン2杯飲む（相手を早く酔わせたい時に）' },
+    cooldown:    { name: '💧 クールダウン', req: 0, desc: 'ゲージ -4、ただし自分の上限も -2' },
+    doping:      { name: '💊 ドーピング', req: 3, desc: '悪魔の肝臓：今後の酔いが半分になる' },
+    breakthrough:{ name: '🔨 ブレイクスルー', req: 3, desc: 'グラスを1つ割る（誰も飲まない）' },
+    bless:       { name: '😈 悪魔の祝福', req: 4, desc: 'グラス1つの度数を2倍にする' },
+    heavenhell:  { name: '🎲 天国地獄', req: 5, desc: 'グラス1つが水（0）かヘルスピリタス（9）になる' },
+    bell:        { name: '🔔 錯乱の鐘', req: 6, desc: '次の人にグラス1杯を飲ませる' },
+    kiss:        { name: '💋 ピューキーキス', req: 7, desc: '自分の酔い3を次の人に押し付ける' }
+  };
+  var SHOT_DRAW_POOL = ['check', 'check', 'twohand', 'twohand', 'cooldown', 'cooldown', 'doping', 'breakthrough', 'bless', 'heavenhell', 'bell', 'kiss'];
+  var SHOT_RULES = {
+    double: '🌪️ ダブル：しばらく全グラスの度数が2倍',
+    fog: '🌫️ ブレインフォグ：しばらくカードが使えない',
+    kanpai: '🥂 乾杯タイム：全員ゲージ +1',
+    water: '🚰 お水の時間：全員ゲージ -2',
+    festival: '💀 スピリタス祭り：どれか1つがスピリタス（6）に'
+  };
   var shotPeekSet = {};
+  var shotArmCard = null;
   function shotName(id) {
     if (id === SHOT_BOT) return '😈 悪魔バーテンダー';
+    if (id === 'smash') return '🔨';
     return memberName(id) || 'ゲスト';
   }
+  function shotCardName(id) { return SHOT_CARDS[id] ? SHOT_CARDS[id].name : id; }
+  function shotLimitOf(g, p) { return SHOT_LIMIT + (g.limitMod[p] || 0); }
   function shotLabel(v) {
+    if (v >= 9) return '💀 ヘルスピリタス（9）';
     if (v >= 6) return '💀 スピリタス（6）';
+    if (v >= 4) return 'かなり強いショット（' + v + '）';
     if (v >= 3) return 'ガツンと強いショット（3）';
     if (v >= 2) return 'しっかりショット（2）';
-    return 'ほろ酔いショット（1）';
+    if (v >= 1) return 'ほろ酔いショット（1）';
+    return 'ただの水（0）';
   }
   function shotNewTray(round) {
     var base = round >= 3 ? [1, 2, 2, 3, 3, 6] : [1, 1, 2, 2, 3, 3];
@@ -5486,24 +5560,108 @@
     }
     return base;
   }
+  function shotDrawCard() {
+    return SHOT_DRAW_POOL[Math.floor(Math.random() * SHOT_DRAW_POOL.length)];
+  }
   function shotFeedPush(text) {
     var g = state.shot; if (!g) return;
     g.feed.unshift({ text: text, ts: Date.now() });
     g.feed = g.feed.slice(0, 8);
   }
-  function shotNextTurn(g) {
-    if (g.winner) return g.turn;
-    var start = g.players.indexOf(g.turn);
+  function shotNextAlive(g, fromId) {
+    var start = g.players.indexOf(fromId);
     for (var k = 1; k <= g.players.length; k++) {
       var cand = g.players[(start + k) % g.players.length];
       if (!g.out[cand]) return cand;
     }
-    return g.turn;
+    return null;
+  }
+  function shotNextTurn(g) {
+    if (g.winner) return g.turn;
+    return shotNextAlive(g, g.turn) || g.turn;
   }
   function shotRemaining(g) {
     var n = 0;
     g.glasses.forEach(function (v) { if (v != null) n++; });
     return n;
+  }
+  function shotCheckBurst(g, p) {
+    if (!g.out[p] && (g.gauge[p] || 0) > shotLimitOf(g, p)) {
+      g.out[p] = 1;
+      shotFeedPush('💥 ' + shotName(p) + ' は潰れた！ 脱落');
+      sndGloom();
+      if (navigator.vibrate) navigator.vibrate([100, 50, 160]);
+      return true;
+    }
+    return false;
+  }
+  function shotApplyDrink(g, pid, idx) {
+    var v = g.glasses[idx];
+    if (v == null) return 0;
+    g.glasses[idx] = null;
+    g.taken[idx] = pid;
+    var eff = v;
+    if (g.rule === 'double') eff = v * 2;
+    if (g.halved[pid]) eff = Math.floor(eff / 2);
+    g.gauge[pid] = (g.gauge[pid] || 0) + eff;
+    g.totalDrinks++;
+    shotFeedPush('🥃 ' + shotName(pid) + ' が ' + shotLabel(v) + ' を飲んだ（ゲージ ' + g.gauge[pid] + (eff !== v ? '、実効 +' + eff : '') + '）');
+    beep(v >= 6 ? 180 : 500 + v * 60, .12, 0);
+    shotCheckBurst(g, pid);
+    return eff;
+  }
+  function shotAfterDrink(g, ev) {
+    var alive = g.players.filter(function (p) { return !g.out[p]; });
+    if (alive.length <= 1) {
+      g.winner = alive[0] || ev.by;
+      shotFeedPush('🏆 ' + shotName(g.winner) + ' の勝ち！ 最後まで潰れなかった酒豪はこの人');
+      sndFanfare();
+      shotRecordStats(g);
+      return;
+    }
+    if (g.glasses.every(function (x) { return x == null; }) && ev.next) {
+      g.glasses = ev.next.slice(); g.taken = {}; g.round++;
+      shotFeedPush('🍶 新しいトレイが来た（ラウンド' + g.round + '）');
+    }
+    if (ev.rule) {
+      g.rule = ev.rule === 'none' ? null : ev.rule;
+      if (g.rule) {
+        shotFeedPush('😈 悪魔のルール変更！ ' + (SHOT_RULES[g.rule] || g.rule));
+        if (g.rule === 'kanpai') g.players.forEach(function (p) { if (!g.out[p]) { g.gauge[p] = (g.gauge[p] || 0) + 1; shotCheckBurst(g, p); } });
+        if (g.rule === 'water') g.players.forEach(function (p) { g.gauge[p] = Math.max(0, (g.gauge[p] || 0) - 2); });
+        if (g.rule === 'festival' && ev.ruleIdx != null && g.glasses[ev.ruleIdx] != null) g.glasses[ev.ruleIdx] = 6;
+        var alive2 = g.players.filter(function (p) { return !g.out[p]; });
+        if (alive2.length <= 1) {
+          g.winner = alive2[0] || ev.by;
+          shotFeedPush('🏆 ' + shotName(g.winner) + ' の勝ち！');
+          sndFanfare(); shotRecordStats(g);
+          return;
+        }
+      }
+    }
+    if ((g.extraPick[ev.by] || 0) > 0 && !g.out[ev.by]) {
+      g.extraPick[ev.by]--;
+    } else {
+      g.turn = shotNextTurn(g);
+    }
+  }
+  function shotStats() {
+    try { return JSON.parse(localStorage.getItem('bakunomi_shot_stats_v1') || '{"games":0,"wins":0,"drinks":0}'); }
+    catch (e) { return { games: 0, wins: 0, drinks: 0 }; }
+  }
+  function shotRecordStats(g) {
+    if (g.statsDone) return;
+    g.statsDone = true;
+    if (g.players.indexOf(me.id) < 0) return;
+    var s = shotStats();
+    s.games++;
+    if (g.winner === me.id) s.wins++;
+    try { localStorage.setItem('bakunomi_shot_stats_v1', JSON.stringify(s)); } catch (e) {}
+  }
+  function shotRecordMyDrink() {
+    var s = shotStats();
+    s.drinks++;
+    try { localStorage.setItem('bakunomi_shot_stats_v1', JSON.stringify(s)); } catch (e) {}
   }
   function renderShot() {
     var box = $('shot-players'), tray = $('shot-tray'), res = $('shot-result'),
@@ -5514,26 +5672,28 @@
     if (startBtn) startBtn.textContent = g ? '🥃 最初からやり直す' : '🥃 ショットルーレットを始める';
     if (quitBtn) quitBtn.classList.toggle('hidden', !g);
     if (!g) {
-      box.innerHTML = '';
+      var st = shotStats();
+      box.innerHTML = st.games ? '<p class="desc keep-desc">通算成績：' + st.games + '戦 ' + st.wins + '勝（飲んだショット ' + st.drinks + '杯）— 負けても飲んだ分はムダにならない</p>' : '';
       tray.innerHTML = '';
       if (res) res.textContent = '';
       if (tricks) tricks.innerHTML = '';
       if (feed) feed.innerHTML = '';
       return;
     }
-    box.innerHTML = g.players.map(function (p) {
-      var gv = g.gauge[p] || 0;
-      var pct = Math.min(100, gv / (SHOT_LIMIT + 2) * 100);
+    box.innerHTML = (g.rule ? '<p class="desc keep-desc" style="font-weight:800">😈 現在のルール変更：' + esc(SHOT_RULES[g.rule] || g.rule) + '</p>' : '') + g.players.map(function (p) {
+      var gv = g.gauge[p] || 0, lim = shotLimitOf(g, p);
+      var pct = Math.min(100, gv / (lim + 2) * 100);
       var badge = g.winner === p ? ' 🏆' : (g.out[p] ? ' 💥潰れた' : '');
       var turnMark = (!g.winner && g.turn === p && !g.out[p]) ? ' 👈 いまの番' : '';
+      var liver = g.halved[p] ? ' 💊' : '';
       return '<div class="shot-player' + (g.turn === p && !g.winner ? ' turn' : '') + (g.out[p] ? ' out' : '') + '">' +
-        '<span style="min-width:96px">' + esc(shotName(p)) + badge + '</span>' +
+        '<span style="min-width:96px">' + esc(shotName(p)) + badge + liver + '</span>' +
         '<span class="shot-gauge"><i style="width:' + pct + '%"></i></span>' +
-        '<span>' + gv + ' / ' + SHOT_LIMIT + turnMark + '</span></div>';
+        '<span>' + gv + ' / ' + lim + turnMark + '</span></div>';
     }).join('');
     tray.innerHTML = g.glasses.map(function (v, idx) {
       if (v == null) {
-        return '<button class="shot-glass taken" disabled>' + esc(shotName(g.taken[idx]).slice(0, 6)) + ' が飲んだ</button>';
+        return '<button class="shot-glass taken" disabled>' + (g.taken[idx] === 'smash' ? '🔨 割られた' : esc(shotName(g.taken[idx]).slice(0, 6)) + ' が飲んだ') + '</button>';
       }
       var peeked = shotPeekSet[idx] != null;
       return '<button class="shot-glass' + (peeked ? ' peeked' : '') + '" data-shot-idx="' + idx + '">' + (peeked ? shotLabel(v) : '🥃') + '</button>';
@@ -5543,83 +5703,101 @@
     });
     if (res) {
       if (g.winner) res.textContent = '🏆 ' + shotName(g.winner) + ' の勝ち！';
-      else if (g.turn === me.id) res.textContent = '👈 あなたの番！ グラスを1つ選んで';
+      else if (g.turn === me.id) res.textContent = shotArmCard ? '🃏 カードの対象のグラスを選んで' : '👈 あなたの番！ グラスを1つ選んで';
       else if (g.turn === SHOT_BOT) res.textContent = '😈 悪魔バーテンダーの番…';
       else res.textContent = '🍸 ' + shotName(g.turn) + ' さんの番';
     }
     if (tricks) {
       tricks.innerHTML = '';
-      var myGauge = g.gauge[me.id] || 0, myUsed = g.used[me.id] || {}, myTurn = g.turn === me.id && !g.winner;
-      if (myTurn && myGauge >= 3) {
-        var peekBtn = document.createElement('button');
-        peekBtn.className = 'btn sub'; peekBtn.textContent = '👁 のぞき見（次にタップしたグラスの中身）';
-        peekBtn.addEventListener('click', function () { shotPeekArmed = !shotPeekArmed; peekBtn.style.outline = shotPeekArmed ? '3px solid var(--gold)' : ''; });
-        tricks.appendChild(peekBtn);
-      }
-      if (myTurn && myGauge >= 5 && !myUsed.swap) {
-        var swapBtn = document.createElement('button');
-        swapBtn.className = 'btn sub'; swapBtn.textContent = '🔀 すり替え（次に選ぶグラスを別のと交換）';
-        swapBtn.addEventListener('click', function () { shotSwapArmed = !shotSwapArmed; swapBtn.style.outline = shotSwapArmed ? '3px solid var(--gold)' : ''; });
-        tricks.appendChild(swapBtn);
-      }
-      if (myTurn && myGauge >= 5 && !myUsed.cure) {
-        var cureBtn = document.createElement('button');
-        cureBtn.className = 'btn sub'; cureBtn.textContent = '💧 水を飲む（ゲージ -3）';
-        cureBtn.addEventListener('click', function () { publish({ t: 'shot-trick', kind: 'cure', by: me.id, ts: Date.now() }); });
-        tricks.appendChild(cureBtn);
-      }
-      if (myTurn && myGauge >= 7 && !myUsed.spiritus) {
-        var spBtn = document.createElement('button');
-        spBtn.className = 'btn sub'; spBtn.textContent = '💀 スピリタス投入（どれか1つを激ヤバに）';
-        spBtn.addEventListener('click', function () {
-          var gg = state.shot; if (!gg) return;
-          var rest = [];
-          gg.glasses.forEach(function (v, i2) { if (v != null && v < 6) rest.push(i2); });
-          if (!rest.length) return;
-          var target = rest[Math.floor(Math.random() * rest.length)];
-          publish({ t: 'shot-trick', kind: 'spiritus', idx: target, by: me.id, ts: Date.now() });
+      var myHand = g.hands[me.id] || [], myGauge = g.gauge[me.id] || 0, myTurn = g.turn === me.id && !g.winner;
+      if (g.players.indexOf(me.id) >= 0 && !g.winner) {
+        var head = document.createElement('p');
+        head.className = 'desc keep-desc';
+        head.style.width = '100%';
+        head.textContent = '🃏 あなたの酩酊トリック（飲むと1枚もらえる／自分の番に使用）' + (g.rule === 'fog' ? ' ※ブレインフォグ中は使えない' : '');
+        tricks.appendChild(head);
+        if (!myHand.length) {
+          var none = document.createElement('p');
+          none.className = 'desc keep-desc';
+          none.textContent = 'まだカードなし。まずは1杯どうぞ。';
+          tricks.appendChild(none);
+        }
+        myHand.forEach(function (cid) {
+          var c = SHOT_CARDS[cid]; if (!c) return;
+          var b = document.createElement('button');
+          b.className = 'btn sub';
+          var usable = myTurn && myGauge >= c.req && g.rule !== 'fog';
+          b.textContent = c.name + '（必要ゲージ ' + c.req + '）';
+          b.style.opacity = usable ? '1' : '.55';
+          if (shotArmCard === cid) b.style.outline = '3px solid var(--gold)';
+          b.title = c.desc;
+          b.addEventListener('click', function () { shotUseCard(cid); });
+          tricks.appendChild(b);
         });
-        tricks.appendChild(spBtn);
       }
     }
     if (feed) {
       feed.innerHTML = g.feed.map(function (f) { return '<li>' + esc(f.text) + '</li>'; }).join('');
     }
   }
-  var shotPeekArmed = false, shotSwapArmed = false;
+  function shotUseCard(cid) {
+    var g = state.shot;
+    if (!g || g.winner || g.turn !== me.id) return;
+    var c = SHOT_CARDS[cid]; if (!c) return;
+    if ((g.gauge[me.id] || 0) < c.req || g.rule === 'fog') return;
+    if (cid === 'check' || cid === 'bless' || cid === 'heavenhell' || cid === 'breakthrough' || cid === 'bell') {
+      shotArmCard = shotArmCard === cid ? null : cid;
+      renderShot();
+      return;
+    }
+    shotArmCard = null;
+    publish({ t: 'shot-card', card: cid, by: me.id, ts: Date.now() });
+  }
   function shotGlassTap(idx) {
     var g = state.shot;
     if (!g || g.winner || g.turn !== me.id) return;
     if (g.glasses[idx] == null) return;
-    if (shotPeekArmed) {
-      shotPeekSet[idx] = g.glasses[idx];
-      shotPeekArmed = false;
-      var pf = $('shot-feed');
-      if (pf) pf.innerHTML = '<li>👁 のぞき見：そのグラスは ' + esc(shotLabel(g.glasses[idx])) + '（あなただけが見た）</li>' + pf.innerHTML;
-      renderShotTrayOnly();
+    if (shotArmCard) {
+      var cid = shotArmCard;
+      shotArmCard = null;
+      var ev = { t: 'shot-card', card: cid, idx: idx, by: me.id, ts: Date.now() };
+      if (cid === 'heavenhell') ev.big = Math.random() < 0.5;
+      if (cid === 'breakthrough' && shotRemaining(g) === 1) ev.next = shotNewTray(g.round + 1);
+      if (cid === 'bell' && shotRemaining(g) === 1) ev.next = shotNewTray(g.round + 1);
+      publish(ev);
       return;
     }
-    var ev = { t: 'shot-pick', by: me.id, idx: idx, ts: Date.now() };
-    if (shotSwapArmed) {
-      var rest = [];
-      g.glasses.forEach(function (v, i2) { if (v != null && i2 !== idx) rest.push(i2); });
-      if (rest.length) ev.swap = rest[Math.floor(Math.random() * rest.length)];
-      shotSwapArmed = false;
+    var ev2 = { t: 'shot-pick', by: me.id, idx: idx, ts: Date.now() };
+    if ((g.hands[me.id] || []).length < SHOT_HAND_MAX) ev2.draw = shotDrawCard();
+    var willTotal = g.totalDrinks + 1;
+    if (willTotal % 3 === 0) {
+      var rules = ['double', 'fog', 'kanpai', 'water', 'festival', 'none'];
+      ev2.rule = rules[Math.floor(Math.random() * rules.length)];
+      if (ev2.rule === 'festival') {
+        var rest = [];
+        g.glasses.forEach(function (v, i2) { if (v != null && i2 !== idx) rest.push(i2); });
+        if (rest.length) ev2.ruleIdx = rest[Math.floor(Math.random() * rest.length)];
+        else ev2.rule = 'none';
+      }
     }
-    if (shotRemaining(g) === 1) ev.next = shotNewTray(g.round + 1);
+    if (shotRemaining(g) === 1) ev2.next = shotNewTray(g.round + 1);
     shotPeekSet = {};
-    publish(ev);
+    shotRecordMyDrink();
+    publish(ev2);
   }
-  function renderShotTrayOnly() { renderShot(); }
   function shotMaybeBot() {
     var g = state.shot;
     if (!g || g.winner || g.turn !== SHOT_BOT || g.host !== me.id) return;
     setTimeout(function () {
       var gg = state.shot;
       if (!gg || gg.winner || gg.turn !== SHOT_BOT) return;
-      var botGauge = gg.gauge[SHOT_BOT] || 0, botUsed = gg.used[SHOT_BOT] || {};
-      if (botGauge >= 5 && !botUsed.cure && botGauge >= 8) {
-        publish({ t: 'shot-trick', kind: 'cure', by: SHOT_BOT, ts: Date.now() });
+      var botGauge = gg.gauge[SHOT_BOT] || 0, botHand = gg.hands[SHOT_BOT] || [];
+      if (botHand.indexOf('cooldown') >= 0 && botGauge >= 7) {
+        publish({ t: 'shot-card', card: 'cooldown', by: SHOT_BOT, ts: Date.now() });
+        return;
+      }
+      if (botHand.indexOf('kiss') >= 0 && botGauge >= 7) {
+        publish({ t: 'shot-card', card: 'kiss', by: SHOT_BOT, ts: Date.now() });
         return;
       }
       var rest = [];
@@ -5627,6 +5805,18 @@
       if (!rest.length) return;
       var idx = rest[Math.floor(Math.random() * rest.length)];
       var ev = { t: 'shot-pick', by: SHOT_BOT, idx: idx, ts: Date.now() };
+      if ((gg.hands[SHOT_BOT] || []).length < SHOT_HAND_MAX) ev.draw = shotDrawCard();
+      var willTotal = gg.totalDrinks + 1;
+      if (willTotal % 3 === 0) {
+        var rules = ['double', 'fog', 'kanpai', 'water', 'festival', 'none'];
+        ev.rule = rules[Math.floor(Math.random() * rules.length)];
+        if (ev.rule === 'festival') {
+          var rest2 = [];
+          gg.glasses.forEach(function (v, i2) { if (v != null && i2 !== idx) rest2.push(i2); });
+          if (rest2.length) ev.ruleIdx = rest2[Math.floor(Math.random() * rest2.length)];
+          else ev.rule = 'none';
+        }
+      }
       if (shotRemaining(gg) === 1) ev.next = shotNewTray(gg.round + 1);
       publish(ev);
     }, 1000);
@@ -5635,7 +5825,11 @@
     var ids = memberIdsSorted();
     var players = ids.slice();
     if (players.length < 2) players = [me.id, SHOT_BOT];
-    publish({ t: 'shot-start', by: me.id, players: players, glasses: shotNewTray(1), ts: Date.now() });
+    var draws = {};
+    players.forEach(function (p) { draws[p] = shotDrawCard(); });
+    shotPeekSet = {};
+    shotArmCard = null;
+    publish({ t: 'shot-start', by: me.id, players: players, glasses: shotNewTray(1), draws: draws, ts: Date.now() });
   });
   $('btn-shot-quit').addEventListener('click', function () {
     publish({ t: 'shot-quit', by: me.id, ts: Date.now() });
