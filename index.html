@@ -905,6 +905,12 @@
             <p class="desc" id="ci-status" style="margin-top:8px"></p>
           </div>
         </div>
+        <div class="card" id="points-bar" style="display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:12px">
+          <span style="font-size:20px">🪙</span>
+          <span style="font-weight:800">ばくポ <span id="points-balance">0</span>pt</span>
+          <span style="color:var(--ink-soft);font-size:12px">参加・乾杯・写真で貯まる</span>
+          <button class="mini-btn" id="btn-points-buy" style="margin-left:auto">＋ 買う</button>
+        </div>
         <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
@@ -1596,8 +1602,10 @@
       <div id="gift-sheet" class="info-overlay hidden">
         <div class="info-sheet">
           <div class="info-title" id="gift-sheet-title">🎁 ギフトを贈る</div>
+          <div id="gift-balance" style="font-weight:800;margin-top:6px">残高 0pt</div>
           <div id="gift-list"></div>
-          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">お支払いはStripeの安全なページで行います。支払いが終わると自動でこのアプリに戻って、贈呈がみんなに表示されます。</p>
+          <div id="gift-packs"></div>
+          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">ギフトはポイント（ばくポ）で贈ります。ポイントは宴への参加・乾杯・写真投稿でも貯まります。購入はStripeの安全なページで行い、終わると自動で戻って残高に加算されます。</p>
           <button class="btn sub block" id="btn-gift-close" style="margin-top:10px">閉じる</button>
         </div>
       </div>
@@ -1984,13 +1992,84 @@
   function totalKcal() {
     return Object.keys(state.drinks || {}).reduce(function (s, id) { return s + kcalOf(id); }, 0);
   }
-  /* Paid gift items: bought through Stripe payment links; after payment
-     Stripe redirects back to the app with ?gift=<key> and the app grants
-     the gift saved in localStorage before checkout. */
+  /* Points (ばくポ): device-local balance that persists across parties.
+     Earned by participating; spent on gifts; topped up via Stripe packs. */
+  var POINTS_KEY = 'bakunomi_points_v1';
+  function pointsBalance() {
+    try { return parseInt(localStorage.getItem(POINTS_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  function renderPointsBar() {
+    var el = $('points-balance');
+    if (el) el.textContent = pointsBalance();
+    var gb = $('gift-balance');
+    if (gb) gb.textContent = '残高 ' + pointsBalance() + 'pt';
+  }
+  function pointsSet(n) {
+    try { localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(n)))); } catch (e) {}
+    renderPointsBar();
+  }
+  function pointsAdd(n, why) {
+    if (!n) return;
+    pointsSet(pointsBalance() + n);
+    if (n > 0 && why) toast('🪙 +' + n + 'pt（' + why + '）残高 ' + pointsBalance() + 'pt');
+  }
+  function pointsDaily(key, max) {
+    try {
+      var today = new Date().toDateString();
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+      if (!raw || raw.date !== today) raw = { date: today, count: 0 };
+      if (raw.count >= max) return false;
+      raw.count++;
+      localStorage.setItem(key, JSON.stringify(raw));
+      return true;
+    } catch (e) { return true; }
+  }
+  function earnPoints(kind) {
+    if (kind === 'drink') { if (pointsDaily('bakunomi_pts_drink_v1', 30)) pointsAdd(1); }
+    else if (kind === 'kanpai') { if (pointsDaily('bakunomi_pts_kanpai_v1', 10)) pointsAdd(2, '乾杯'); }
+    else if (kind === 'photo') { if (pointsDaily('bakunomi_pts_photo_v1', 5)) pointsAdd(3, '写真投稿'); }
+  }
+  function maybeJoinBonus() {
+    if (!me || !state.members || !state.members[me.id]) return;
+    try {
+      var today = new Date().toDateString();
+      if (localStorage.getItem('bakunomi_join_bonus_v1') === today) return;
+      localStorage.setItem('bakunomi_join_bonus_v1', today);
+      pointsAdd(10, '宴に参加');
+    } catch (e) {}
+  }
+  var POINT_PACKS = {
+    p500: { pt: 500, price: 50, url: 'https://buy.stripe.com/28E28q22g2csf27c1H9EI06' },
+    p1500: { pt: 1500, price: 100, url: 'https://buy.stripe.com/cNi9ASeP204kcTZghX9EI07' },
+    p5000: { pt: 5000, price: 300, url: 'https://buy.stripe.com/4gM4gygXacR6f275Dj9EI08' }
+  };
+  function buyPack(key) {
+    var p = POINT_PACKS[key]; if (!p) return;
+    try { localStorage.setItem('bakunomi_pending_points_v1', JSON.stringify({ pack: key, ts: Date.now() })); } catch (e) {}
+    toast('Stripeの支払いページを開きます。終わると自動で戻って加算されます');
+    window.open(p.url, '_blank');
+  }
+  function maybeGrantPendingPoints() {
+    var key = null;
+    try { key = new URLSearchParams(location.search).get('points'); } catch (e) {}
+    if (!key || !POINT_PACKS[key]) return;
+    var raw = null;
+    try { raw = localStorage.getItem('bakunomi_pending_points_v1'); } catch (e) {}
+    if (!raw) return;
+    var p = null;
+    try { p = JSON.parse(raw); } catch (e) {}
+    if (!p || p.pack !== key) return;
+    if (Date.now() - (p.ts || 0) > 30 * 60 * 1000) return;
+    try { localStorage.removeItem('bakunomi_pending_points_v1'); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    pointsAdd(POINT_PACKS[key].pt, 'ポイント購入');
+  }
+  /* Gift items are paid with points and granted instantly in-app. */
   var GIFT_ITEMS = {
-    bignice: { e: '⭐', name: '特大ないすぅ', price: 100, url: 'https://buy.stripe.com/dRm8wOgXa8AQ2fl0iZ9EI01', desc: '大きな⭐と音で届く、特別なないすぅ（ランキングに金色で記録）' },
-    beer: { e: '🍻', name: '奢りの一杯', price: 150, url: 'https://buy.stripe.com/7sYdR80YcaIY8DJ7Lr9EI02', desc: '相手のカードに「奢られ」マークが付く乾杯ギフト' },
-    crown: { e: '👑', name: '今夜の主役クラウン', price: 300, url: 'https://buy.stripe.com/14AaEWeP23gwf275Dj9EI03', desc: 'その夜ずっと王冠が付く。今夜のまとめにも載る主役ギフト' }
+    bignice: { e: '⭐', name: '特大ないすぅ', pt: 100, desc: '大きな⭐と音で届く、特別なないすぅ（ランキングに金色で記録）' },
+    beer: { e: '🍻', name: '奢りの一杯', pt: 150, desc: '相手のカードに「奢られ」マークが付く乾杯ギフト' },
+    crown: { e: '👑', name: '今夜の主役クラウン', pt: 300, desc: 'その夜ずっと王冠が付く。今夜のまとめにも載る主役ギフト' }
   };
   function crownHolder() {
     var g = (state.gifts || []).filter(function (x) { return x.item === 'crown'; });
@@ -2001,26 +2080,41 @@
   }
   var giftTarget = null;
   function openGift(id) {
-    giftTarget = id;
-    $('gift-sheet-title').textContent = '🎁 ' + memberName(id) + ' さんへギフト';
-    $('gift-list').innerHTML = Object.keys(GIFT_ITEMS).map(function (key) {
-      var g = GIFT_ITEMS[key];
-      return '<button class="btn sub block" data-gift-item="' + key + '" style="margin-top:10px;text-align:left">' + g.e + ' ' + g.name + '（¥' + g.price + '）<br><span style="font-size:12px;color:var(--ink-soft)">' + g.desc + '</span></button>';
+    giftTarget = id || null;
+    $('gift-sheet-title').textContent = id ? '🎁 ' + memberName(id) + ' さんへギフト' : '🪙 ポイント';
+    renderPointsBar();
+    var list = $('gift-list');
+    if (id) {
+      list.innerHTML = Object.keys(GIFT_ITEMS).map(function (key) {
+        var g = GIFT_ITEMS[key];
+        return '<button class="btn sub block" data-gift-item="' + key + '" style="margin-top:10px;text-align:left">' + g.e + ' ' + g.name + '（' + g.pt + 'pt）<br><span style="font-size:12px;color:var(--ink-soft)">' + g.desc + '</span></button>';
+      }).join('');
+      list.querySelectorAll('[data-gift-item]').forEach(function (b) {
+        b.addEventListener('click', function () { startGift(b.getAttribute('data-gift-item')); });
+      });
+    } else {
+      list.innerHTML = '';
+    }
+    $('gift-packs').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🪙 ポイントを買う</div>' + Object.keys(POINT_PACKS).map(function (key) {
+      var p = POINT_PACKS[key];
+      return '<button class="btn sub block" data-pack="' + key + '" style="margin-top:8px">' + p.pt + 'pt（¥' + p.price + '）</button>';
     }).join('');
-    $('gift-list').querySelectorAll('[data-gift-item]').forEach(function (b) {
-      b.addEventListener('click', function () { startGift(b.getAttribute('data-gift-item')); });
+    $('gift-packs').querySelectorAll('[data-pack]').forEach(function (b) {
+      b.addEventListener('click', function () { buyPack(b.getAttribute('data-pack')); });
     });
     $('gift-sheet').classList.remove('hidden');
   }
   function startGift(item) {
     var g = GIFT_ITEMS[item];
     if (!g || !giftTarget) return;
-    try {
-      localStorage.setItem('bakunomi_pending_gift_v1', JSON.stringify({ item: item, to: giftTarget, ts: Date.now() }));
-    } catch (e) {}
+    if (pointsBalance() < g.pt) {
+      toast('ポイントが足りません（残高 ' + pointsBalance() + 'pt）。シート下のボタンから買えます');
+      return;
+    }
+    pointsSet(pointsBalance() - g.pt);
     $('gift-sheet').classList.add('hidden');
-    toast('Stripeの支払いページを開きます。終わると自動で戻って贈呈されます');
-    window.open(g.url, '_blank');
+    publish({ t: 'gift', item: item, from: me.id, to: giftTarget, ts: Date.now() });
+    toast('🎁 ' + g.name + ' を贈りました！（-' + g.pt + 'pt）');
   }
   function showGiftOverlay(item, from, to) {
     var g = GIFT_ITEMS[item]; if (!g) return;
@@ -2031,26 +2125,17 @@
     clearTimeout(showGiftOverlay._t);
     showGiftOverlay._t = setTimeout(function () { $('gift-overlay').classList.add('hidden'); }, 5000);
   }
-  var giftGrantDone = false;
-  function maybeGrantPendingGift() {
-    if (giftGrantDone) return;
-    var item = null;
-    try { item = new URLSearchParams(location.search).get('gift'); } catch (e) {}
-    if (!item || !GIFT_ITEMS[item]) return;
-    var raw = null;
-    try { raw = localStorage.getItem('bakunomi_pending_gift_v1'); } catch (e) {}
-    if (!raw) return;
-    var p = null;
-    try { p = JSON.parse(raw); } catch (e) {}
-    if (!p || p.item !== item || !p.to) return;
-    if (Date.now() - (p.ts || 0) > 30 * 60 * 1000) return;
-    if (!state.members || !state.members[p.to] || !state.members[me.id]) return;
-    giftGrantDone = true;
-    try { localStorage.removeItem('bakunomi_pending_gift_v1'); } catch (e) {}
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    publish({ t: 'gift', item: item, from: me.id, to: p.to, ts: Date.now() });
-    toast('🎁 ギフトを贈りました！');
-  }
+  (function pointsInit() {
+    try {
+      var today = new Date().toDateString();
+      if (localStorage.getItem('bakunomi_open_bonus_v1') !== today) {
+        localStorage.setItem('bakunomi_open_bonus_v1', today);
+        pointsAdd(5, '今日のオープンボーナス');
+      }
+    } catch (e) {}
+    maybeGrantPendingPoints();
+    renderPointsBar();
+  })();
   function alcGramsOf(id) {
     var sum = 0;
     (state.drinks[id] || []).forEach(function (d) {
@@ -2430,6 +2515,7 @@
         if (!state.drinks[ev.m]) state.drinks[ev.m] = [];
         state.drinks[ev.m].push({ d: String(ev.d || '').slice(0, 20), ts: ev.ts || Date.now() });
         state.seq++;
+        if (me && ev.m === me.id) earnPoints('drink');
         if (remote) {
           sndDrink();
         }
@@ -2522,6 +2608,7 @@
         if (state.photos.length > 10) state.photos = state.photos.slice(-10);
         if (remote) sndNice();
         state.seq++;
+        if (me && ev.by === me.id) earnPoints('photo');
         break;
       }
       case 'setsong': {
@@ -2641,6 +2728,7 @@
         break;
       }
       case 'kanpai': {
+        earnPoints('kanpai');
         state.kanpai++;
         lastKanpaiAt = Date.now();
         state.kvotes = {};
@@ -3486,7 +3574,8 @@
     grid.querySelectorAll('[data-gift-for]').forEach(function (b) {
       b.addEventListener('click', function () { openGift(b.getAttribute('data-gift-for')); });
     });
-    maybeGrantPendingGift();
+    maybeJoinBonus();
+    renderPointsBar();
   }
   function rankRows(ids, valFn, unit, maxVal, niceBar) {
     if (!ids.length) return '<p style="color:var(--ink-soft);margin:4px 0">まだ記録がありません。</p>';
@@ -7557,6 +7646,7 @@
     return lines.join('\n');
   }
   $('btn-gift-close').addEventListener('click', function () { $('gift-sheet').classList.add('hidden'); });
+  $('btn-points-buy').addEventListener('click', function () { openGift(null); });
   $('btn-gift-overlay-close').addEventListener('click', function () { $('gift-overlay').classList.add('hidden'); });
   $('btn-night-copy').addEventListener('click', function () {
     var text = nightSummaryText();
