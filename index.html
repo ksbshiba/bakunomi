@@ -2029,9 +2029,9 @@
   function renderPointsBar() {
     var p = pointsLoad();
     var el = $('points-balance');
-    if (el) el.textContent = p.paid + p.free;
+    if (el) el.textContent = pointsLabel(p);
     var gb = $('gift-balance');
-    if (gb) gb.textContent = '残高 ' + (p.paid + p.free) + 'pt（有料 ' + p.paid + 'pt ／ 無料 ' + p.free + 'pt・翌朝5時まで）';
+    if (gb) gb.textContent = isOwner() ? '残高 ∞pt（👑 オーナーモード）' : '残高 ' + (p.paid + p.free) + 'pt（有料 ' + p.paid + 'pt ／ 無料 ' + p.free + 'pt・翌朝5時まで）';
   }
   function pointsAdd(n, why) {
     if (!n) return;
@@ -2039,7 +2039,7 @@
     p.free += n;
     pointsSave(p);
     renderPointsBar();
-    if (n > 0 && why) toast('🪙 +' + n + 'pt（' + why + '）残高 ' + (p.paid + p.free) + 'pt');
+    if (n > 0 && why) toast('🪙 +' + n + 'pt（' + why + '）残高 ' + pointsLabel(p) + 'pt');
   }
   function pointsAddPaid(n, why) {
     if (!n) return;
@@ -2047,9 +2047,10 @@
     p.paid += n;
     pointsSave(p);
     renderPointsBar();
-    if (n > 0 && why) toast('🪙 有料 +' + n + 'pt（' + why + '）残高 ' + (p.paid + p.free) + 'pt');
+    if (n > 0 && why) toast('🪙 有料 +' + n + 'pt（' + why + '）残高 ' + pointsLabel(p) + 'pt');
   }
   function spendPoints(n) {
+    if (isOwner()) { renderPointsBar(); return true; }
     var p = pointsLoad();
     if (p.paid + p.free < n) return false;
     var useFree = Math.min(p.free, n);
@@ -2110,6 +2111,13 @@
     try { localStorage.removeItem('bakunomi_pending_points_v1'); } catch (e) {}
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     pointsAddPaid(POINT_PACKS[key].pt, 'ポイント購入');
+  }
+  /* Owner mode: this device gets unlimited points (host demos, testing). */
+  function isOwner() {
+    try { return localStorage.getItem('bakunomi_owner_v1') === '1'; } catch (e) { return false; }
+  }
+  function pointsLabel(p) {
+    return isOwner() ? '∞' : String(p.paid + p.free);
   }
   /* Transfer code: carries PAID points only, to a new device. */
   function pointsCodeHash(paid) {
@@ -2211,6 +2219,15 @@
     var bImp = $('btn-points-code-import');
     if (bImp) bImp.addEventListener('click', function () {
       var inp = $('points-code-in');
+      var w = String(inp ? inp.value : '').trim();
+      if (w === '勝ち確' || w === 'カチカク') {
+        var on = isOwner();
+        try { localStorage.setItem('bakunomi_owner_v1', on ? '0' : '1'); } catch (e) {}
+        renderPointsBar();
+        toast(on ? 'オーナーモードOFF' : '👑 オーナーモードON（無限ポイント）');
+        if (inp) inp.value = '';
+        return;
+      }
       var n = importTransferCode(inp ? inp.value : '');
       if (n >= 0) { toast('🔁 有料ポイントを復元しました（' + n + 'pt）'); if (inp) inp.value = ''; }
       else toast('コードが違うみたい…コピーミスがないか見てみて');
