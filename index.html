@@ -5694,10 +5694,11 @@
     sp.textContent = '😈「' + lines[Math.abs(seed || 0) % lines.length] + '」';
     sp.classList.remove('hidden');
     if (shotReactTimer) clearTimeout(shotReactTimer);
+    var holdMs = (state.shot && state.shot.winner) ? 7000 : 3000;
     shotReactTimer = setTimeout(function () {
       img.classList.add('hidden');
       sp.classList.add('hidden');
-    }, 3000);
+    }, holdMs);
   }
   function shotReactDamage(target, eff, ts) {
     var g = state.shot;
