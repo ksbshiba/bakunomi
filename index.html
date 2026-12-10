@@ -506,6 +506,16 @@
       }
       .avatar .online { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
       .avatar .online.off { background: var(--ink-soft); opacity: .5; }
+      .fr-wrap { display: inline-flex; border-radius: 50%; padding: 3px; flex: none; position: relative; }
+      .fr-sakura { background: linear-gradient(135deg, #ffd7e6, #ff9ec4); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,158,196,.8); }
+      .fr-beer { background: linear-gradient(180deg, #fff7e0 0 30%, #f5a623 30% 100%); box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(245,166,35,.7); }
+      .fr-ice { background: linear-gradient(135deg, #dff6ff, #7fd4ff); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(127,212,255,.8); }
+      .fr-gold { background: linear-gradient(135deg, #fff2b0, #d4af37, #fff2b0); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(212,175,55,.9); }
+      .fr-heart { background: linear-gradient(135deg, #ffc2d4, #ff5d8f); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,93,143,.8); }
+      .fr-fire { background: linear-gradient(135deg, #ffd23e, #ff6b35, #d90429); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255,107,53,.9); }
+      .fr-rainbow { background: conic-gradient(#ff5d5d, #ffb84d, #f9e04d, #6bff8f, #4dc9ff, #b84dff, #ff5db4, #ff5d5d); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,93,180,.7); }
+      .fr-crown { background: linear-gradient(135deg, #fff2b0, #d4af37, #fff2b0); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(212,175,55,1); }
+      .fr-badge { position: absolute; top: -8px; right: -8px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); z-index: 2; }
       .m-name { font-weight: 800; font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .m-sub { font-size: 12.5px; color: var(--ink-soft); }
       .badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--chip); color: var(--accent); }
@@ -1605,6 +1615,7 @@
           <div id="gift-balance" style="font-weight:800;margin-top:6px">残高 0pt</div>
           <div id="gift-list"></div>
           <div id="gift-packs"></div>
+          <div id="gift-frames"></div>
           <div style="font-weight:800;margin:14px 0 4px">🔁 有料ポイントの引き継ぎ</div>
           <p class="keep-desc" style="color:var(--ink-soft);font-size:12px">機種変のときはコードで有料ポイントだけ移せます（無料ポイントは移せません）。</p>
           <button class="btn sub block" id="btn-points-code-show" style="margin-top:8px">📤 引き継ぎコードを表示</button>
@@ -2120,25 +2131,108 @@
     return isOwner() ? '∞' : String(p.paid + p.free);
   }
   /* Transfer code: carries PAID points only, to a new device. */
-  function pointsCodeHash(paid) {
+  function pointsCodeHash(paid, mask) {
+    var s = 'bakunomi-points:' + paid + ':' + mask, h = 0x811c9dc5;
+    for (var k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = (h * 0x01000193) >>> 0; }
+    return ('00000' + h.toString(36).toUpperCase()).slice(-5);
+  }
+  function pointsCodeHashLegacy(paid) {
     var s = 'bakunomi-points:' + paid, h = 0x811c9dc5;
     for (var k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = (h * 0x01000193) >>> 0; }
     return ('00000' + h.toString(36).toUpperCase()).slice(-5);
   }
+  function framesMask() {
+    var f = framesLoad(), mask = 0;
+    FRAME_ORDER.forEach(function (key, idx) { if (f.owned.indexOf(key) >= 0) mask |= (1 << idx); });
+    return mask;
+  }
   function makeTransferCode() {
     var p = pointsLoad();
-    return 'BK' + p.paid.toString(36).toUpperCase() + '-' + pointsCodeHash(p.paid);
+    var mask = framesMask();
+    return 'BK' + p.paid.toString(36).toUpperCase() + '.' + mask.toString(36).toUpperCase() + '-' + pointsCodeHash(p.paid, mask);
   }
   function importTransferCode(str) {
-    var m = String(str || '').trim().toUpperCase().match(/^BK([0-9A-Z]+)-([0-9A-Z]{5})$/);
+    var m = String(str || '').trim().toUpperCase().match(/^BK([0-9A-Z]+)(?:\.([0-9A-Z]+))?-([0-9A-Z]{5})$/);
     if (!m) return -1;
     var paid = parseInt(m[1], 36);
-    if (isNaN(paid) || paid < 0 || pointsCodeHash(paid) !== m[2]) return -1;
+    if (isNaN(paid) || paid < 0) return -1;
+    var mask = 0;
+    if (m[2] != null) {
+      mask = parseInt(m[2], 36);
+      if (isNaN(mask) || mask < 0 || pointsCodeHash(paid, mask) !== m[3]) return -1;
+    } else if (pointsCodeHashLegacy(paid) !== m[3]) return -1;
     var p = pointsLoad();
     p.paid = paid;
     pointsSave(p);
+    if (mask) {
+      var f = framesLoad();
+      FRAME_ORDER.forEach(function (key, idx) {
+        if ((mask & (1 << idx)) && f.owned.indexOf(key) < 0) f.owned.push(key);
+      });
+      framesSave(f);
+    }
     renderPointsBar();
     return paid;
+  }
+  /* Icon frames: cosmetics bought with PAID points only. Owned forever on
+     this device; the equipped frame syncs to the room. */
+  var FRAMES = {
+    sakura: { name: 'さくら', e: '🌸', pt: 300, badge: '🌸' },
+    beer: { name: 'ビール泡', e: '🍺', pt: 300, badge: '' },
+    ice: { name: 'こおり', e: '❄️', pt: 300, badge: '❄️' },
+    gold: { name: 'キラキラ金', e: '✨', pt: 500, badge: '✨' },
+    heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖' },
+    fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥' },
+    rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈' },
+    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑' }
+  };
+  var FRAME_ORDER = ['sakura', 'beer', 'ice', 'gold', 'heart', 'fire', 'rainbow', 'crown'];
+  function framesLoad() {
+    try { var f = JSON.parse(localStorage.getItem('bakunomi_frames_v1') || 'null'); if (f && Array.isArray(f.owned)) return f; } catch (e) {}
+    return { owned: [], equip: '' };
+  }
+  function framesSave(f) { try { localStorage.setItem('bakunomi_frames_v1', JSON.stringify(f)); } catch (e) {} }
+  function myFrame() {
+    var f = framesLoad();
+    return (f.equip && FRAMES[f.equip] && f.owned.indexOf(f.equip) >= 0) ? f.equip : '';
+  }
+  function memberFrame(id) {
+    var m = state.members && state.members[id];
+    return (m && m.frame && FRAMES[m.frame]) ? m.frame : '';
+  }
+  function frameWrapHtml(id, inner) {
+    var fr = memberFrame(id);
+    if (!fr) return inner;
+    var b = FRAMES[fr].badge ? '<span class="fr-badge">' + FRAMES[fr].badge + '</span>' : '';
+    return '<span class="fr-wrap fr-' + fr + '">' + inner + b + '</span>';
+  }
+  function spendPaid(n) {
+    if (isOwner()) return true;
+    var p = pointsLoad();
+    if (p.paid < n) return false;
+    p.paid -= n;
+    pointsSave(p);
+    renderPointsBar();
+    return true;
+  }
+  function buyFrame(key) {
+    var fr = FRAMES[key]; if (!fr) return;
+    var f = framesLoad();
+    if (f.owned.indexOf(key) >= 0) { equipFrame(key); return; }
+    if (!spendPaid(fr.pt)) { toast('有料ポイントが足りません（' + fr.pt + 'pt）。枠は無料ポイントでは買えません'); return; }
+    f.owned.push(key);
+    framesSave(f);
+    toast('🎀 「' + fr.name + '」の枠を買いました！');
+    equipFrame(key);
+  }
+  function equipFrame(key) {
+    var f = framesLoad();
+    f.equip = (key && f.owned.indexOf(key) >= 0) ? key : '';
+    framesSave(f);
+    if (me && state.members && state.members[me.id]) state.members[me.id].frame = f.equip;
+    publish({ t: 'frame', frame: f.equip });
+    renderMemberGrid();
+    if ($('gift-sheet') && !$('gift-sheet').classList.contains('hidden')) openGift(giftTarget);
   }
   /* Gift items are paid with points and granted instantly in-app. */
   var GIFT_ITEMS = {
@@ -2177,6 +2271,19 @@
     $('gift-packs').querySelectorAll('[data-pack]').forEach(function (b) {
       b.addEventListener('click', function () { buyPack(b.getAttribute('data-pack')); });
     });
+    var fl = framesLoad();
+    $('gift-frames').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🎀 アイコン枠（有料ポイントで購入・ずっと使える）</div>' + FRAME_ORDER.map(function (key) {
+      var fr = FRAMES[key];
+      var owned = fl.owned.indexOf(key) >= 0;
+      var equipped = fl.equip === key;
+      var label = equipped ? '装備中 ✓' : owned ? '装備する' : (fr.pt + 'ptで買う');
+      return '<button class="btn sub block" data-frame="' + key + '" style="margin-top:8px;text-align:left">' + fr.e + ' ' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカードのアイコンに付く飾り枠</span></button>';
+    }).join('') + (fl.equip ? '<button class="btn sub block" data-frame-off="1" style="margin-top:8px">枠をはずす</button>' : '');
+    $('gift-frames').querySelectorAll('[data-frame]').forEach(function (b) {
+      b.addEventListener('click', function () { buyFrame(b.getAttribute('data-frame')); });
+    });
+    var offBtn = $('gift-frames').querySelector('[data-frame-off]');
+    if (offBtn) offBtn.addEventListener('click', function () { equipFrame(''); });
     $('gift-sheet').classList.remove('hidden');
   }
   function startGift(item) {
@@ -2423,7 +2530,7 @@
   function lobbyReplyTopic() { return TOPIC_PREFIX + 'lobby/' + room + '/' + (me ? me.id : 'anon'); }
   function joinRoomTopic() {
     client.subscribe(topic(), { qos: 0 }, function () {
-      publish({ t: 'join', member: me });
+      publish({ t: 'join', member: Object.assign({}, me, { frame: myFrame() }) });
       publish({ t: 'sync-req', from: me.id, reqId: uid() });
       everConnected = true;
     });
@@ -2582,7 +2689,7 @@
         var m = ev.member;
         if (!m || !m.id) return;
         var isNew = !state.members[m.id];
-        state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, gender: (m.gender === 'm' || m.gender === 'f') ? m.gender : '', joinedAt: m.joinedAt || Date.now(), lastSeen: Date.now() };
+        state.members[m.id] = { id: m.id, name: String(m.name || 'ゲスト').slice(0, 16), alc: !!m.alc, gender: (m.gender === 'm' || m.gender === 'f') ? m.gender : '', joinedAt: m.joinedAt || Date.now(), frame: (m.frame && FRAMES[m.frame]) ? m.frame : '', lastSeen: Date.now() };
         if (!state.drinks[m.id]) state.drinks[m.id] = [];
         /* the same person rejoining under a new id (old sessions, cleared
            storage, another browser) leaves an offline same-name ghost:
@@ -2790,6 +2897,11 @@
         showGiftOverlay(ev.item, ev.from, ev.to);
         if (ev.item === 'crown') sndFanfare(); else if (ev.item === 'bignice') sndNice(); else sndDrink();
         renderMemberGrid();
+        break;
+      }
+      case 'frame': {
+        var fm = state.members[ev.from];
+        if (fm) { fm.frame = (ev.frame && FRAMES[ev.frame]) ? ev.frame : ''; renderMemberGrid(); }
         break;
       }
       case 'hostranks': {
@@ -3618,8 +3730,8 @@
       var pct = Math.min(100, Math.round(grams / 80 * 100));
       return '<div class="member' + (id === me.id ? ' me' : '') + '">' +
         '<div class="m-top">' +
-          '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
-            '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>' +
+          frameWrapHtml(id, '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
+            '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>') +
           '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
@@ -6270,7 +6382,7 @@
     state = freshState();
     /* register myself locally right away: my card must appear even before
        (or without) a broker connection; the join event still goes out on connect */
-    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, lastSeen: Date.now() };
+    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, frame: myFrame(), lastSeen: Date.now() };
     state.drinks[me.id] = [];
     if (pendingRestore && pendingRestore.room === pendingRoom) hydrateFromRecord(pendingRestore);
     state.seq = 1;
