@@ -304,7 +304,17 @@
       .wheel-wrap { position: relative; width: min(76vw, 290px); margin: 12px auto 4px; }
       #roulette-wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(255, 46, 136, .35)); }
       .wheel-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 2; color: var(--gold); font-size: 24px; text-shadow: 0 0 8px rgba(255, 214, 10, .8); }
-      .wheel-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 0 10px rgba(0, 0, 0, .4); }
+      
+      .shot-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+      .shot-glass { font-size: 30px; padding: 14px 0; border-radius: 14px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+      .shot-glass.taken { opacity: .5; cursor: default; font-size: 14px; font-weight: 800; }
+      .shot-glass.peeked { outline: 3px solid var(--gold); }
+      .shot-player { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14.5px; }
+      .shot-player .shot-gauge { flex: 1; height: 12px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+      .shot-player .shot-gauge > i { display: block; height: 100%; background: linear-gradient(90deg, #f2a03d, #d43a2f); }
+      .shot-player.turn { font-weight: 800; }
+      .shot-player.out { opacity: .5; }
+.wheel-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 0 10px rgba(0, 0, 0, .4); }
       section.tab { padding-top: 16px; }
       section.tab h2 { font-size: 19px; font-weight: 800; margin: 4px 0 12px; }
       section.tab h3 { font-size: 16px; font-weight: 800; margin: 22px 0 10px; }
@@ -911,6 +921,7 @@
             <button class="game-tile" data-open-game="rpg" style="grid-column:span 2"><span class="gt-ic">⚔️</span><span class="gt-name">ばくののみRPG</span></button>
             <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
+            <button class="game-tile" data-open-game="shot"><span class="gt-ic">🥃</span><span class="gt-name">ショットルーレット</span></button>
             <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
             <button class="game-tile" data-open-game="ojisan"><span class="gt-ic">👴</span><span class="gt-name">怒るおじさん</span></button>
             <button class="game-tile" data-open-game="yoi"><span class="gt-ic">🍺</span><span class="gt-name">酔い度チェッカー</span></button>
@@ -1048,6 +1059,17 @@
           <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
           <button class="btn block" id="btn-roulette">ルーレットを回す</button>
           <ul class="feed" id="roulette-feed"></ul>
+        </div>
+        <div class="game-card" data-game="shot">
+          <h3>🥃 ショットルーレット</h3>
+          <p class="desc">中身の見えないショットグラスから1つ選んで飲む、ロシアンルーレット飲みサバイバル。度数はバラバラで、自分の「酔いゲージ」が10を超えたら潰れて脱落、最後まで残った人が勝ち。酔えば酔うほど「酩酊トリック」でルールを曲げられます。実際に飲むかどうかは自由（ソフトドリンクのショットでもOK）。</p>
+          <div id="shot-players"></div>
+          <div class="shot-tray" id="shot-tray"></div>
+          <div class="dice-result" id="shot-result" style="font-size:19px"></div>
+          <div id="shot-tricks" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+          <button class="btn block" id="btn-shot-start" style="margin-top:10px">🥃 ショットルーレットを始める</button>
+          <button class="btn sub block hidden" id="btn-shot-quit" style="margin-top:8px">この勝負をやめる</button>
+          <ul class="feed" id="shot-feed"></ul>
         </div>
         <div class="game-card" data-game="pack">
           <h3>🎁 ミニゲーパック</h3>
@@ -2016,7 +2038,8 @@
       chin: null,       // chinchiro match {order, turn, attempt, scores, pending, done}
       ojisan: null,     // angry-ojisan game {count, faces, bomb, opened, order, turn, done, loser}
       ojiStats: {},     // id -> times lost at ojisan
-      wani: null,       // crocodile teeth push-your-luck {count, trap, opened, order, round, challenger, done, result}
+      wani: null,
+      shot: null,       // shot roulette {players, glasses, taken, gauge, out, turn, host, round, used, winner, feed}       // crocodile teeth push-your-luck {count, trap, opened, order, round, challenger, done, result}
       waniStats: {},    // id -> times bitten
       yubi: null,       // yubisuma {order, callerIdx, call, hands, result}
       yubiStats: {},    // id -> times the caller guessed right
@@ -2697,6 +2720,75 @@
         rouletteFeed = rouletteFeed.slice(0, 8);
         spinWheelTo(ev.picked);
         state.seq++;
+        break;
+      }
+      case 'shot-start': {
+        var sg0 = { players: ev.players.slice(), glasses: ev.glasses.slice(), taken: {}, gauge: {}, out: {}, turn: ev.players[0], host: ev.by, round: 1, used: {}, winner: null, feed: [] };
+        ev.players.forEach(function (p) { sg0.gauge[p] = 0; sg0.used[p] = {}; });
+        state.shot = sg0;
+        shotFeedPush('🥃 ショットルーレット開始！ 最初は ' + shotName(ev.players[0]) + ' さんから');
+        state.seq++;
+        renderShot();
+        shotMaybeBot();
+        break;
+      }
+      case 'shot-pick': {
+        var sg = state.shot;
+        if (!sg || sg.winner || sg.turn !== ev.by) break;
+        if (ev.swap != null && sg.glasses[ev.idx] != null && sg.glasses[ev.swap] != null) {
+          var swp = sg.glasses[ev.idx]; sg.glasses[ev.idx] = sg.glasses[ev.swap]; sg.glasses[ev.swap] = swp;
+          sg.used[ev.by].swap = 1;
+          shotFeedPush('🔀 ' + shotName(ev.by) + ' が酩酊トリック「すり替え」！');
+        }
+        var sv = sg.glasses[ev.idx];
+        if (sv == null) break;
+        sg.glasses[ev.idx] = null;
+        sg.taken[ev.idx] = ev.by;
+        sg.gauge[ev.by] = (sg.gauge[ev.by] || 0) + sv;
+        shotFeedPush('🥃 ' + shotName(ev.by) + ' が ' + shotLabel(sv) + ' を飲んだ（ゲージ ' + sg.gauge[ev.by] + '）');
+        beep(sv >= 6 ? 180 : 500 + sv * 90, .12, 0);
+        if (sg.gauge[ev.by] > SHOT_LIMIT && !sg.out[ev.by]) {
+          sg.out[ev.by] = 1;
+          shotFeedPush('💥 ' + shotName(ev.by) + ' は潰れた！ 脱落');
+          sndGloom();
+          if (navigator.vibrate) navigator.vibrate([100, 50, 160]);
+        }
+        var aliveNow = sg.players.filter(function (p) { return !sg.out[p]; });
+        if (aliveNow.length <= 1) {
+          sg.winner = aliveNow[0] || ev.by;
+          shotFeedPush('🏆 ' + shotName(sg.winner) + ' の勝ち！ 最後まで潰れなかった酒豪はこの人');
+          sndFanfare();
+        } else if (sg.glasses.every(function (x) { return x == null; })) {
+          if (ev.next) {
+            sg.glasses = ev.next.slice(); sg.taken = {}; sg.round++;
+            shotFeedPush('🍶 新しいトレイが来た（ラウンド' + sg.round + '）');
+          }
+        }
+        sg.turn = shotNextTurn(sg);
+        state.seq++;
+        renderShot();
+        shotMaybeBot();
+        break;
+      }
+      case 'shot-trick': {
+        var st = state.shot;
+        if (!st || st.winner || st.turn !== ev.by) break;
+        if (ev.kind === 'spiritus' && st.glasses[ev.idx] != null && !st.used[ev.by].spiritus) {
+          st.glasses[ev.idx] = 6; st.used[ev.by].spiritus = 1;
+          shotFeedPush('💀 ' + shotName(ev.by) + ' がトレイにスピリタスを投入！ どれか1つが激ヤバになった');
+        }
+        if (ev.kind === 'cure' && !st.used[ev.by].cure) {
+          st.gauge[ev.by] = Math.max(0, (st.gauge[ev.by] || 0) - 3); st.used[ev.by].cure = 1;
+          shotFeedPush('💧 ' + shotName(ev.by) + ' は水を飲んで立て直した（ゲージ -3）');
+        }
+        state.seq++;
+        renderShot();
+        break;
+      }
+      case 'shot-quit': {
+        state.shot = null;
+        state.seq++;
+        renderShot();
         break;
       }
       case 'karaoke': {
@@ -5366,6 +5458,189 @@
       loadRoomPhotos(function () { doBuild(); });
     });
   })();
+
+  /* ================= shot roulette (drinking survival) =================
+     Adapted from the shot-roulette survival idea: face-down shots with
+     hidden strengths, an intoxication gauge, and rule-bending tricks
+     that unlock as your gauge rises. All picks travel as events, so
+     every client applies the same result. The values are points only;
+     whether anyone actually drinks is up to the table. */
+  var SHOT_LIMIT = 10;
+  var SHOT_BOT = '__bot';
+  var shotPeekSet = {};
+  function shotName(id) {
+    if (id === SHOT_BOT) return '😈 悪魔バーテンダー';
+    return memberName(id) || 'ゲスト';
+  }
+  function shotLabel(v) {
+    if (v >= 6) return '💀 スピリタス（6）';
+    if (v >= 3) return 'ガツンと強いショット（3）';
+    if (v >= 2) return 'しっかりショット（2）';
+    return 'ほろ酔いショット（1）';
+  }
+  function shotNewTray(round) {
+    var base = round >= 3 ? [1, 2, 2, 3, 3, 6] : [1, 1, 2, 2, 3, 3];
+    for (var i = base.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = base[i]; base[i] = base[j]; base[j] = t;
+    }
+    return base;
+  }
+  function shotFeedPush(text) {
+    var g = state.shot; if (!g) return;
+    g.feed.unshift({ text: text, ts: Date.now() });
+    g.feed = g.feed.slice(0, 8);
+  }
+  function shotNextTurn(g) {
+    if (g.winner) return g.turn;
+    var start = g.players.indexOf(g.turn);
+    for (var k = 1; k <= g.players.length; k++) {
+      var cand = g.players[(start + k) % g.players.length];
+      if (!g.out[cand]) return cand;
+    }
+    return g.turn;
+  }
+  function shotRemaining(g) {
+    var n = 0;
+    g.glasses.forEach(function (v) { if (v != null) n++; });
+    return n;
+  }
+  function renderShot() {
+    var box = $('shot-players'), tray = $('shot-tray'), res = $('shot-result'),
+        tricks = $('shot-tricks'), startBtn = $('btn-shot-start'), quitBtn = $('btn-shot-quit'),
+        feed = $('shot-feed');
+    if (!box || !tray) return;
+    var g = state.shot;
+    if (startBtn) startBtn.textContent = g ? '🥃 最初からやり直す' : '🥃 ショットルーレットを始める';
+    if (quitBtn) quitBtn.classList.toggle('hidden', !g);
+    if (!g) {
+      box.innerHTML = '';
+      tray.innerHTML = '';
+      if (res) res.textContent = '';
+      if (tricks) tricks.innerHTML = '';
+      if (feed) feed.innerHTML = '';
+      return;
+    }
+    box.innerHTML = g.players.map(function (p) {
+      var gv = g.gauge[p] || 0;
+      var pct = Math.min(100, gv / (SHOT_LIMIT + 2) * 100);
+      var badge = g.winner === p ? ' 🏆' : (g.out[p] ? ' 💥潰れた' : '');
+      var turnMark = (!g.winner && g.turn === p && !g.out[p]) ? ' 👈 いまの番' : '';
+      return '<div class="shot-player' + (g.turn === p && !g.winner ? ' turn' : '') + (g.out[p] ? ' out' : '') + '">' +
+        '<span style="min-width:96px">' + esc(shotName(p)) + badge + '</span>' +
+        '<span class="shot-gauge"><i style="width:' + pct + '%"></i></span>' +
+        '<span>' + gv + ' / ' + SHOT_LIMIT + turnMark + '</span></div>';
+    }).join('');
+    tray.innerHTML = g.glasses.map(function (v, idx) {
+      if (v == null) {
+        return '<button class="shot-glass taken" disabled>' + esc(shotName(g.taken[idx]).slice(0, 6)) + ' が飲んだ</button>';
+      }
+      var peeked = shotPeekSet[idx] != null;
+      return '<button class="shot-glass' + (peeked ? ' peeked' : '') + '" data-shot-idx="' + idx + '">' + (peeked ? shotLabel(v) : '🥃') + '</button>';
+    }).join('');
+    tray.querySelectorAll('[data-shot-idx]').forEach(function (b) {
+      b.addEventListener('click', function () { shotGlassTap(parseInt(b.getAttribute('data-shot-idx'), 10)); });
+    });
+    if (res) {
+      if (g.winner) res.textContent = '🏆 ' + shotName(g.winner) + ' の勝ち！';
+      else if (g.turn === me.id) res.textContent = '👈 あなたの番！ グラスを1つ選んで';
+      else if (g.turn === SHOT_BOT) res.textContent = '😈 悪魔バーテンダーの番…';
+      else res.textContent = '🍸 ' + shotName(g.turn) + ' さんの番';
+    }
+    if (tricks) {
+      tricks.innerHTML = '';
+      var myGauge = g.gauge[me.id] || 0, myUsed = g.used[me.id] || {}, myTurn = g.turn === me.id && !g.winner;
+      if (myTurn && myGauge >= 3) {
+        var peekBtn = document.createElement('button');
+        peekBtn.className = 'btn sub'; peekBtn.textContent = '👁 のぞき見（次にタップしたグラスの中身）';
+        peekBtn.addEventListener('click', function () { shotPeekArmed = !shotPeekArmed; peekBtn.style.outline = shotPeekArmed ? '3px solid var(--gold)' : ''; });
+        tricks.appendChild(peekBtn);
+      }
+      if (myTurn && myGauge >= 5 && !myUsed.swap) {
+        var swapBtn = document.createElement('button');
+        swapBtn.className = 'btn sub'; swapBtn.textContent = '🔀 すり替え（次に選ぶグラスを別のと交換）';
+        swapBtn.addEventListener('click', function () { shotSwapArmed = !shotSwapArmed; swapBtn.style.outline = shotSwapArmed ? '3px solid var(--gold)' : ''; });
+        tricks.appendChild(swapBtn);
+      }
+      if (myTurn && myGauge >= 5 && !myUsed.cure) {
+        var cureBtn = document.createElement('button');
+        cureBtn.className = 'btn sub'; cureBtn.textContent = '💧 水を飲む（ゲージ -3）';
+        cureBtn.addEventListener('click', function () { publish({ t: 'shot-trick', kind: 'cure', by: me.id, ts: Date.now() }); });
+        tricks.appendChild(cureBtn);
+      }
+      if (myTurn && myGauge >= 7 && !myUsed.spiritus) {
+        var spBtn = document.createElement('button');
+        spBtn.className = 'btn sub'; spBtn.textContent = '💀 スピリタス投入（どれか1つを激ヤバに）';
+        spBtn.addEventListener('click', function () {
+          var gg = state.shot; if (!gg) return;
+          var rest = [];
+          gg.glasses.forEach(function (v, i2) { if (v != null && v < 6) rest.push(i2); });
+          if (!rest.length) return;
+          var target = rest[Math.floor(Math.random() * rest.length)];
+          publish({ t: 'shot-trick', kind: 'spiritus', idx: target, by: me.id, ts: Date.now() });
+        });
+        tricks.appendChild(spBtn);
+      }
+    }
+    if (feed) {
+      feed.innerHTML = g.feed.map(function (f) { return '<li>' + esc(f.text) + '</li>'; }).join('');
+    }
+  }
+  var shotPeekArmed = false, shotSwapArmed = false;
+  function shotGlassTap(idx) {
+    var g = state.shot;
+    if (!g || g.winner || g.turn !== me.id) return;
+    if (g.glasses[idx] == null) return;
+    if (shotPeekArmed) {
+      shotPeekSet[idx] = g.glasses[idx];
+      shotPeekArmed = false;
+      var pf = $('shot-feed');
+      if (pf) pf.innerHTML = '<li>👁 のぞき見：そのグラスは ' + esc(shotLabel(g.glasses[idx])) + '（あなただけが見た）</li>' + pf.innerHTML;
+      renderShotTrayOnly();
+      return;
+    }
+    var ev = { t: 'shot-pick', by: me.id, idx: idx, ts: Date.now() };
+    if (shotSwapArmed) {
+      var rest = [];
+      g.glasses.forEach(function (v, i2) { if (v != null && i2 !== idx) rest.push(i2); });
+      if (rest.length) ev.swap = rest[Math.floor(Math.random() * rest.length)];
+      shotSwapArmed = false;
+    }
+    if (shotRemaining(g) === 1) ev.next = shotNewTray(g.round + 1);
+    shotPeekSet = {};
+    publish(ev);
+  }
+  function renderShotTrayOnly() { renderShot(); }
+  function shotMaybeBot() {
+    var g = state.shot;
+    if (!g || g.winner || g.turn !== SHOT_BOT || g.host !== me.id) return;
+    setTimeout(function () {
+      var gg = state.shot;
+      if (!gg || gg.winner || gg.turn !== SHOT_BOT) return;
+      var botGauge = gg.gauge[SHOT_BOT] || 0, botUsed = gg.used[SHOT_BOT] || {};
+      if (botGauge >= 5 && !botUsed.cure && botGauge >= 8) {
+        publish({ t: 'shot-trick', kind: 'cure', by: SHOT_BOT, ts: Date.now() });
+        return;
+      }
+      var rest = [];
+      gg.glasses.forEach(function (v, i2) { if (v != null) rest.push(i2); });
+      if (!rest.length) return;
+      var idx = rest[Math.floor(Math.random() * rest.length)];
+      var ev = { t: 'shot-pick', by: SHOT_BOT, idx: idx, ts: Date.now() };
+      if (shotRemaining(gg) === 1) ev.next = shotNewTray(gg.round + 1);
+      publish(ev);
+    }, 1000);
+  }
+  $('btn-shot-start').addEventListener('click', function () {
+    var ids = memberIdsSorted();
+    var players = ids.slice();
+    if (players.length < 2) players = [me.id, SHOT_BOT];
+    publish({ t: 'shot-start', by: me.id, players: players, glasses: shotNewTray(1), ts: Date.now() });
+  });
+  $('btn-shot-quit').addEventListener('click', function () {
+    publish({ t: 'shot-quit', by: me.id, ts: Date.now() });
+  });
+
   /* ================= session persistence (resume / no duplicates) =================
      The device remembers the last room + this member's id for 12h:
      reopening the app offers a one-tap return, and rejoining reuses the
@@ -5916,7 +6191,8 @@
     { id: 'ojisan', name: '😤 怒るおじさん' },
     { id: 'roulette', name: '🎯 指名ルーレット' },
     { id: 'photochance', name: '📸 フォトチャンス' },
-    { id: 'chinchiro', name: '🎲 チンチロ' }
+    { id: 'chinchiro', name: '🎲 チンチロ' },
+    { id: 'shot', name: '🥃 ショットルーレット' }
   ];
   function encounterPool() {
     var off = (state && state.encounterOff) || {};
@@ -6620,6 +6896,7 @@
       if (window.refreshKaraoke) window.refreshKaraoke();
     }
     if (id === 'rpg') { maybePublishHostRanks(); renderGoalRankOptions(); renderBoss(); }
+    if (id === 'shot') renderShot();
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-open-game]').forEach(function (b) {
