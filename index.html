@@ -1063,7 +1063,7 @@
         <div class="game-card" data-game="shot">
           <div style="position:relative">
             <video src="img/shot/devil.mp4" poster="img/shot/devil.jpg" autoplay loop muted playsinline style="width:100%;border-radius:14px;display:block"></video>
-            <img id="shot-react-img" class="hidden" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px">
+            <video id="shot-react-img" class="hidden" muted playsinline loop preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px"></video>
             <div id="shot-speech" class="hidden" style="position:absolute;left:10px;bottom:10px;max-width:82%;background:rgba(12,8,24,.88);color:#ffe9f4;border:2px solid #b03a6b;border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;line-height:1.45"></div>
           </div>
           <h3 style="margin-top:10px">🥃 ショットルーレット</h3>
@@ -5681,7 +5681,7 @@
     dizzy: ['ま、まだよ…まだ潰れてない…', 'ぐるぐるする…世界が回ってる…', 'うぅ…ダーリンの勝ち、かぁ…'],
     win: ['はい、わたしの勝ち♡', 'ダーリン、弱すぎて心配になるわ', '地獄のバーは、そう甘くないの']
   };
-  var SHOT_REACT_IMG = { hurt: 'img/shot/devil-surprised.jpg', taunt: 'img/shot/devil-smug.jpg', dizzy: 'img/shot/devil-dizzy.jpg', win: 'img/shot/devil-smug.jpg' };
+  var SHOT_REACT_IMG = { hurt: 'img/shot/devil-surprised.mp4', taunt: 'img/shot/devil-smug.mp4', dizzy: 'img/shot/devil-dizzy.mp4', win: 'img/shot/devil-smug.mp4' };
   var shotReactTimer = null;
   function shotReact(kind, seed) {
     var g = state.shot;
@@ -5691,12 +5691,14 @@
     var lines = SHOT_LINES[kind] || SHOT_LINES.taunt;
     img.src = SHOT_REACT_IMG[kind] || SHOT_REACT_IMG.taunt;
     img.classList.remove('hidden');
+    try { img.currentTime = 0; var pr = img.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
     sp.textContent = '😈「' + lines[Math.abs(seed || 0) % lines.length] + '」';
     sp.classList.remove('hidden');
     if (shotReactTimer) clearTimeout(shotReactTimer);
     var holdMs = (state.shot && state.shot.winner) ? 7000 : 3000;
     shotReactTimer = setTimeout(function () {
       img.classList.add('hidden');
+      try { img.pause(); } catch (e) {}
       sp.classList.add('hidden');
     }, holdMs);
   }
