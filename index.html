@@ -1605,7 +1605,13 @@
           <div id="gift-balance" style="font-weight:800;margin-top:6px">残高 0pt</div>
           <div id="gift-list"></div>
           <div id="gift-packs"></div>
-          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">ギフトはポイント（ばくポ）で贈ります。ポイントは宴への参加・乾杯・写真投稿でも貯まります。購入はStripeの安全なページで行い、終わると自動で戻って残高に加算されます。</p>
+          <div style="font-weight:800;margin:14px 0 4px">🔁 有料ポイントの引き継ぎ</div>
+          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px">機種変のときはコードで有料ポイントだけ移せます（無料ポイントは移せません）。</p>
+          <button class="btn sub block" id="btn-points-code-show" style="margin-top:8px">📤 引き継ぎコードを表示</button>
+          <div id="points-code-out" style="font-weight:800;font-size:18px;letter-spacing:1px;text-align:center;margin-top:8px;word-break:break-all"></div>
+          <input id="points-code-in" type="text" placeholder="もらったコードを貼り付け" style="width:100%;box-sizing:border-box;padding:10px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)">
+          <button class="btn sub block" id="btn-points-code-import" style="margin-top:8px">📥 このコードで復元</button>
+          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">ギフトはポイント（ばくポ）で贈ります。無料ポイントは参加・乾杯・写真で貯まり、翌朝5時まで有効。有料ポイントはずっと残ります。購入はStripeの安全なページで行い、終わると自動で戻って残高に加算されます。</p>
           <button class="btn sub block" id="btn-gift-close" style="margin-top:10px">閉じる</button>
         </div>
       </div>
@@ -1992,26 +1998,66 @@
   function totalKcal() {
     return Object.keys(state.drinks || {}).reduce(function (s, id) { return s + kcalOf(id); }, 0);
   }
-  /* Points (ばくポ): device-local balance that persists across parties.
-     Earned by participating; spent on gifts; topped up via Stripe packs. */
-  var POINTS_KEY = 'bakunomi_points_v1';
+  /* Points (ばくポ) v2: two balances on this device.
+     - Paid points (from Stripe packs): never expire, transferable by code.
+     - Free points (earned by participating): valid until 05:00 next morning. */
+  var POINTS_KEY2 = 'bakunomi_points_v2';
+  function pointsNightKey() {
+    var d = new Date(Date.now() - 5 * 3600 * 1000);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function pointsLoad() {
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(POINTS_KEY2) || 'null'); } catch (e) {}
+    if (!p || typeof p.paid !== 'number' || typeof p.free !== 'number') {
+      p = { paid: 0, free: 0, night: pointsNightKey() };
+      try {
+        var old = parseInt(localStorage.getItem('bakunomi_points_v1') || '0', 10) || 0;
+        if (old > 0) { p.free = old; localStorage.removeItem('bakunomi_points_v1'); }
+      } catch (e) {}
+    }
+    if (p.night !== pointsNightKey()) { p.free = 0; p.night = pointsNightKey(); pointsSave(p); }
+    return p;
+  }
+  function pointsSave(p) {
+    try { localStorage.setItem(POINTS_KEY2, JSON.stringify(p)); } catch (e) {}
+  }
   function pointsBalance() {
-    try { return parseInt(localStorage.getItem(POINTS_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+    var p = pointsLoad();
+    return p.paid + p.free;
   }
   function renderPointsBar() {
+    var p = pointsLoad();
     var el = $('points-balance');
-    if (el) el.textContent = pointsBalance();
+    if (el) el.textContent = p.paid + p.free;
     var gb = $('gift-balance');
-    if (gb) gb.textContent = '残高 ' + pointsBalance() + 'pt';
-  }
-  function pointsSet(n) {
-    try { localStorage.setItem(POINTS_KEY, String(Math.max(0, Math.floor(n)))); } catch (e) {}
-    renderPointsBar();
+    if (gb) gb.textContent = '残高 ' + (p.paid + p.free) + 'pt（有料 ' + p.paid + 'pt ／ 無料 ' + p.free + 'pt・翌朝5時まで）';
   }
   function pointsAdd(n, why) {
     if (!n) return;
-    pointsSet(pointsBalance() + n);
-    if (n > 0 && why) toast('🪙 +' + n + 'pt（' + why + '）残高 ' + pointsBalance() + 'pt');
+    var p = pointsLoad();
+    p.free += n;
+    pointsSave(p);
+    renderPointsBar();
+    if (n > 0 && why) toast('🪙 +' + n + 'pt（' + why + '）残高 ' + (p.paid + p.free) + 'pt');
+  }
+  function pointsAddPaid(n, why) {
+    if (!n) return;
+    var p = pointsLoad();
+    p.paid += n;
+    pointsSave(p);
+    renderPointsBar();
+    if (n > 0 && why) toast('🪙 有料 +' + n + 'pt（' + why + '）残高 ' + (p.paid + p.free) + 'pt');
+  }
+  function spendPoints(n) {
+    var p = pointsLoad();
+    if (p.paid + p.free < n) return false;
+    var useFree = Math.min(p.free, n);
+    p.free -= useFree;
+    p.paid -= (n - useFree);
+    pointsSave(p);
+    renderPointsBar();
+    return true;
   }
   function pointsDaily(key, max) {
     try {
@@ -2063,7 +2109,28 @@
     if (Date.now() - (p.ts || 0) > 30 * 60 * 1000) return;
     try { localStorage.removeItem('bakunomi_pending_points_v1'); } catch (e) {}
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    pointsAdd(POINT_PACKS[key].pt, 'ポイント購入');
+    pointsAddPaid(POINT_PACKS[key].pt, 'ポイント購入');
+  }
+  /* Transfer code: carries PAID points only, to a new device. */
+  function pointsCodeHash(paid) {
+    var s = 'bakunomi-points:' + paid, h = 0x811c9dc5;
+    for (var k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = (h * 0x01000193) >>> 0; }
+    return ('00000' + h.toString(36).toUpperCase()).slice(-5);
+  }
+  function makeTransferCode() {
+    var p = pointsLoad();
+    return 'BK' + p.paid.toString(36).toUpperCase() + '-' + pointsCodeHash(p.paid);
+  }
+  function importTransferCode(str) {
+    var m = String(str || '').trim().toUpperCase().match(/^BK([0-9A-Z]+)-([0-9A-Z]{5})$/);
+    if (!m) return -1;
+    var paid = parseInt(m[1], 36);
+    if (isNaN(paid) || paid < 0 || pointsCodeHash(paid) !== m[2]) return -1;
+    var p = pointsLoad();
+    p.paid = paid;
+    pointsSave(p);
+    renderPointsBar();
+    return paid;
   }
   /* Gift items are paid with points and granted instantly in-app. */
   var GIFT_ITEMS = {
@@ -2107,11 +2174,10 @@
   function startGift(item) {
     var g = GIFT_ITEMS[item];
     if (!g || !giftTarget) return;
-    if (pointsBalance() < g.pt) {
+    if (!spendPoints(g.pt)) {
       toast('ポイントが足りません（残高 ' + pointsBalance() + 'pt）。シート下のボタンから買えます');
       return;
     }
-    pointsSet(pointsBalance() - g.pt);
     $('gift-sheet').classList.add('hidden');
     publish({ t: 'gift', item: item, from: me.id, to: giftTarget, ts: Date.now() });
     toast('🎁 ' + g.name + ' を贈りました！（-' + g.pt + 'pt）');
@@ -2135,6 +2201,20 @@
     } catch (e) {}
     maybeGrantPendingPoints();
     renderPointsBar();
+    var bShow = $('btn-points-code-show');
+    if (bShow) bShow.addEventListener('click', function () {
+      var code = makeTransferCode();
+      var out = $('points-code-out');
+      if (out) out.textContent = code;
+      try { copyText(code); toast('コードをコピーしました'); } catch (e) { toast('コードを表示しました'); }
+    });
+    var bImp = $('btn-points-code-import');
+    if (bImp) bImp.addEventListener('click', function () {
+      var inp = $('points-code-in');
+      var n = importTransferCode(inp ? inp.value : '');
+      if (n >= 0) { toast('🔁 有料ポイントを復元しました（' + n + 'pt）'); if (inp) inp.value = ''; }
+      else toast('コードが違うみたい…コピーミスがないか見てみて');
+    });
   })();
   function alcGramsOf(id) {
     var sum = 0;
