@@ -1614,6 +1614,7 @@
           <div class="info-title" id="gift-sheet-title">🎁 ギフトを贈る</div>
           <div id="gift-balance" style="font-weight:800;margin-top:6px">残高 0pt</div>
           <div id="gift-list"></div>
+          <div id="gift-present"></div>
           <div id="gift-packs"></div>
           <div id="gift-frames"></div>
           <div style="font-weight:800;margin:14px 0 4px">🔁 有料ポイントの引き継ぎ</div>
@@ -2264,6 +2265,22 @@
     } else {
       list.innerHTML = '';
     }
+    var gp = $('gift-present');
+    if (id) {
+      gp.innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🎁 ポイントをプレゼント</div>' +
+        [100, 300, 500].map(function (n) { return '<button class="btn sub block" data-present-pt="' + n + '" style="margin-top:8px">' + n + 'pt プレゼント</button>'; }).join('') +
+        '<p class="keep-desc" style="color:var(--ink-soft);font-size:12px">有料ポイントで送った分は相手の有料に、無料で送った分は相手の無料（翌朝5時まで）になります。</p>' +
+        '<div style="font-weight:800;margin:14px 0 4px">🎀 枠をプレゼント（有料ポイントで支払い）</div>' +
+        FRAME_ORDER.map(function (key) { var fr = FRAMES[key]; return '<button class="btn sub block" data-present-frame="' + key + '" style="margin-top:8px;text-align:left">' + fr.e + ' ' + fr.name + '（' + fr.pt + 'pt）</button>'; }).join('');
+      gp.querySelectorAll('[data-present-pt]').forEach(function (b) {
+        b.addEventListener('click', function () { sendPointsPresent(parseInt(b.getAttribute('data-present-pt'), 10)); });
+      });
+      gp.querySelectorAll('[data-present-frame]').forEach(function (b) {
+        b.addEventListener('click', function () { sendFramePresent(b.getAttribute('data-present-frame')); });
+      });
+    } else {
+      gp.innerHTML = '';
+    }
     $('gift-packs').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🪙 ポイントを買う</div>' + Object.keys(POINT_PACKS).map(function (key) {
       var p = POINT_PACKS[key];
       return '<button class="btn sub block" data-pack="' + key + '" style="margin-top:8px">' + p.pt + 'pt（¥' + p.price + '）</button>';
@@ -2296,6 +2313,38 @@
     $('gift-sheet').classList.add('hidden');
     publish({ t: 'gift', item: item, from: me.id, to: giftTarget, ts: Date.now() });
     toast('🎁 ' + g.name + ' を贈りました！（-' + g.pt + 'pt）');
+  }
+  function sendPointsPresent(n) {
+    if (!giftTarget) return;
+    var paidPart = 0;
+    if (!isOwner()) {
+      var p = pointsLoad();
+      if (p.paid + p.free < n) { toast('ポイントが足りません（残高 ' + (p.paid + p.free) + 'pt）'); return; }
+      var useFree = Math.min(p.free, n);
+      paidPart = n - useFree;
+      p.free -= useFree;
+      p.paid -= paidPart;
+      pointsSave(p);
+      renderPointsBar();
+    }
+    $('gift-sheet').classList.add('hidden');
+    publish({ t: 'present-pt', from: me.id, to: giftTarget, pt: n, paidPart: paidPart, ts: Date.now() });
+    toast('🎁 ' + n + 'pt プレゼントしました！');
+  }
+  function sendFramePresent(key) {
+    var fr = FRAMES[key]; if (!fr || !giftTarget) return;
+    if (!spendPaid(fr.pt)) { toast('有料ポイントが足りません（' + fr.pt + 'pt）。枠のプレゼントは有料ポイント専用です'); return; }
+    $('gift-sheet').classList.add('hidden');
+    publish({ t: 'present-frame', from: me.id, to: giftTarget, frame: key, ts: Date.now() });
+    toast('🎀 「' + fr.name + '」の枠をプレゼントしました！');
+  }
+  function showPresentOverlay(emoji, text) {
+    $('gift-overlay-emoji').textContent = emoji;
+    $('gift-overlay-title').textContent = 'プレゼントが届きました！';
+    $('gift-overlay-text').textContent = text;
+    $('gift-overlay').classList.remove('hidden');
+    clearTimeout(showGiftOverlay._t);
+    showGiftOverlay._t = setTimeout(function () { $('gift-overlay').classList.add('hidden'); }, 5000);
   }
   function showGiftOverlay(item, from, to) {
     var g = GIFT_ITEMS[item]; if (!g) return;
@@ -2897,6 +2946,40 @@
         showGiftOverlay(ev.item, ev.from, ev.to);
         if (ev.item === 'crown') sndFanfare(); else if (ev.item === 'bignice') sndNice(); else sndDrink();
         renderMemberGrid();
+        break;
+      }
+      case 'present-pt': {
+        showPresentOverlay('🎁', memberName(ev.from) + ' さんが ' + memberName(ev.to) + ' さんに ' + ev.pt + 'pt プレゼント！');
+        sndNice();
+        if (me && ev.to === me.id && ev.from !== me.id) {
+          var pp = Math.max(0, Math.min(ev.paidPart || 0, ev.pt || 0));
+          if (pp > 0) pointsAddPaid(pp, 'プレゼント');
+          if ((ev.pt || 0) - pp > 0) pointsAdd((ev.pt || 0) - pp, 'プレゼント');
+        }
+        break;
+      }
+      case 'present-frame': {
+        var pfr = FRAMES[ev.frame];
+        if (!pfr) break;
+        showPresentOverlay('🎀', memberName(ev.from) + ' さんが ' + memberName(ev.to) + ' さんに「' + pfr.name + '」の枠をプレゼント！');
+        sndFanfare();
+        if (me && ev.to === me.id && ev.from !== me.id) {
+          var fl2 = framesLoad();
+          if (fl2.owned.indexOf(ev.frame) >= 0) {
+            pointsAddPaid(pfr.pt, '枠プレゼント（所持済みのためポイントで）');
+          } else {
+            fl2.owned.push(ev.frame);
+            var autoEq = !fl2.equip;
+            if (autoEq) fl2.equip = ev.frame;
+            framesSave(fl2);
+            toast('🎀 「' + pfr.name + '」の枠が届きました！');
+            if (autoEq) {
+              if (state.members && state.members[me.id]) state.members[me.id].frame = ev.frame;
+              publish({ t: 'frame', frame: ev.frame });
+              renderMemberGrid();
+            }
+          }
+        }
         break;
       }
       case 'frame': {
