@@ -1567,6 +1567,12 @@
           <button class="btn sub block" id="btn-night-share" style="margin-top:10px">📤 今夜のまとめを共有（Instagramなど）</button>
         </div>
 
+        <div class="card">
+          <h3 style="margin-top:4px">🚕 帰りと明日の備え</h3>
+          <a class="btn sub block" href="https://go.goinc.jp/" target="_blank" rel="noopener" style="text-align:center">🚖 タクシーアプリ「GO」を開く</a>
+          <a class="btn sub block" href="https://www.amazon.co.jp/s?k=%E3%82%A6%E3%82%B3%E3%83%B3%E3%81%AE%E5%8A%9B" target="_blank" rel="noopener" style="text-align:center;margin-top:10px">🌿 二日酔い対策ドリンクを探す（Amazon）</a>
+        </div>
+
         <div class="card" id="note-crosspromo-card">
           <h3 style="margin-top:4px">🌅 飲んだ翌朝は、こっちの戦場</h3>
           <p class="desc">飲み会は今日で終わり。でも、食べすぎた・飲んだ翌朝の立て直しは、別の連載で毎日記録しています。大阪在住の会社員が159cm・72kgから65kgを目指す実録「細マッチョ挑戦記」（note・無料で読めます）。翌朝の合言葉は「記録する／その日は少しだけ絞る／たんぱく質は削らない／歩数を少し足す／負けた場面を1行残す」。自分を責めるためじゃなく、翌日に戻ってくるための5つです。</p>
@@ -1586,6 +1592,24 @@
         <span class="kf-label" id="kanpai-fab-label">乾杯したい</span>
         <span class="kf-sub" id="kanpai-fab-sub">計0回</span>
       </button>
+
+      <div id="gift-sheet" class="info-overlay hidden">
+        <div class="info-sheet">
+          <div class="info-title" id="gift-sheet-title">🎁 ギフトを贈る</div>
+          <div id="gift-list"></div>
+          <p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">お支払いはStripeの安全なページで行います。支払いが終わると自動でこのアプリに戻って、贈呈がみんなに表示されます。</p>
+          <button class="btn sub block" id="btn-gift-close" style="margin-top:10px">閉じる</button>
+        </div>
+      </div>
+
+      <div id="gift-overlay" class="info-overlay hidden">
+        <div class="info-sheet" style="text-align:center">
+          <div id="gift-overlay-emoji" style="font-size:52px">⭐</div>
+          <div class="info-title" id="gift-overlay-title">ギフトが届きました！</div>
+          <div id="gift-overlay-text" style="font-weight:800;font-size:16px;line-height:1.7;margin-top:10px"></div>
+          <button class="btn block" id="btn-gift-overlay-close" style="margin-top:16px">🎉 いいね！</button>
+        </div>
+      </div>
 
       <div id="closing-overlay" class="info-overlay hidden">
         <div class="info-sheet" style="text-align:center">
@@ -1960,6 +1984,73 @@
   function totalKcal() {
     return Object.keys(state.drinks || {}).reduce(function (s, id) { return s + kcalOf(id); }, 0);
   }
+  /* Paid gift items: bought through Stripe payment links; after payment
+     Stripe redirects back to the app with ?gift=<key> and the app grants
+     the gift saved in localStorage before checkout. */
+  var GIFT_ITEMS = {
+    bignice: { e: '⭐', name: '特大ないすぅ', price: 100, url: 'https://buy.stripe.com/dRm8wOgXa8AQ2fl0iZ9EI01', desc: '大きな⭐と音で届く、特別なないすぅ（ランキングに金色で記録）' },
+    beer: { e: '🍻', name: '奢りの一杯', price: 150, url: 'https://buy.stripe.com/7sYdR80YcaIY8DJ7Lr9EI02', desc: '相手のカードに「奢られ」マークが付く乾杯ギフト' },
+    crown: { e: '👑', name: '今夜の主役クラウン', price: 300, url: 'https://buy.stripe.com/14AaEWeP23gwf275Dj9EI03', desc: 'その夜ずっと王冠が付く。今夜のまとめにも載る主役ギフト' }
+  };
+  function crownHolder() {
+    var g = (state.gifts || []).filter(function (x) { return x.item === 'crown'; });
+    return g.length ? g[g.length - 1].to : null;
+  }
+  function giftBeerCount(id) {
+    return (state.gifts || []).filter(function (x) { return x.item === 'beer' && x.to === id; }).length;
+  }
+  var giftTarget = null;
+  function openGift(id) {
+    giftTarget = id;
+    $('gift-sheet-title').textContent = '🎁 ' + memberName(id) + ' さんへギフト';
+    $('gift-list').innerHTML = Object.keys(GIFT_ITEMS).map(function (key) {
+      var g = GIFT_ITEMS[key];
+      return '<button class="btn sub block" data-gift-item="' + key + '" style="margin-top:10px;text-align:left">' + g.e + ' ' + g.name + '（¥' + g.price + '）<br><span style="font-size:12px;color:var(--ink-soft)">' + g.desc + '</span></button>';
+    }).join('');
+    $('gift-list').querySelectorAll('[data-gift-item]').forEach(function (b) {
+      b.addEventListener('click', function () { startGift(b.getAttribute('data-gift-item')); });
+    });
+    $('gift-sheet').classList.remove('hidden');
+  }
+  function startGift(item) {
+    var g = GIFT_ITEMS[item];
+    if (!g || !giftTarget) return;
+    try {
+      localStorage.setItem('bakunomi_pending_gift_v1', JSON.stringify({ item: item, to: giftTarget, ts: Date.now() }));
+    } catch (e) {}
+    $('gift-sheet').classList.add('hidden');
+    toast('Stripeの支払いページを開きます。終わると自動で戻って贈呈されます');
+    window.open(g.url, '_blank');
+  }
+  function showGiftOverlay(item, from, to) {
+    var g = GIFT_ITEMS[item]; if (!g) return;
+    $('gift-overlay-emoji').textContent = g.e;
+    $('gift-overlay-title').textContent = g.name + '！';
+    $('gift-overlay-text').textContent = memberName(from) + ' さんが ' + memberName(to) + ' さんに「' + g.name + '」を贈りました！';
+    $('gift-overlay').classList.remove('hidden');
+    clearTimeout(showGiftOverlay._t);
+    showGiftOverlay._t = setTimeout(function () { $('gift-overlay').classList.add('hidden'); }, 5000);
+  }
+  var giftGrantDone = false;
+  function maybeGrantPendingGift() {
+    if (giftGrantDone) return;
+    var item = null;
+    try { item = new URLSearchParams(location.search).get('gift'); } catch (e) {}
+    if (!item || !GIFT_ITEMS[item]) return;
+    var raw = null;
+    try { raw = localStorage.getItem('bakunomi_pending_gift_v1'); } catch (e) {}
+    if (!raw) return;
+    var p = null;
+    try { p = JSON.parse(raw); } catch (e) {}
+    if (!p || p.item !== item || !p.to) return;
+    if (Date.now() - (p.ts || 0) > 30 * 60 * 1000) return;
+    if (!state.members || !state.members[p.to] || !state.members[me.id]) return;
+    giftGrantDone = true;
+    try { localStorage.removeItem('bakunomi_pending_gift_v1'); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    publish({ t: 'gift', item: item, from: me.id, to: p.to, ts: Date.now() });
+    toast('🎁 ギフトを贈りました！');
+  }
   function alcGramsOf(id) {
     var sum = 0;
     (state.drinks[id] || []).forEach(function (d) {
@@ -2051,6 +2142,7 @@
       members: {},      // id -> {id,name,alc,joinedAt,lastSeen}
       drinks: {},       // id -> [{d, ts}]
       nice: [],         // {from,to,tag,ts}
+      gifts: [],        // {item,from,to,ts} paid gift items (Stripe links)
       goal: null,       // {type:'total'|'each'|'manners', target, done}
       cards: {},        // memberId -> {rest, boost} item cards
       goalBoost: 0,     // extra goal progress from boost cards
@@ -2498,6 +2590,22 @@
         } else if (remote) {
           toast('⭐ ' + memberName(ev.to) + ' さんに ないすぅ！（' + ev.tag + '）');
         }
+        break;
+      }
+      case 'gift': {
+        var gi = GIFT_ITEMS[ev.item];
+        if (!gi) break;
+        if (!Array.isArray(state.gifts)) state.gifts = [];
+        state.gifts.push({ item: ev.item, from: ev.from, to: ev.to, ts: ev.ts || Date.now() });
+        if (state.gifts.length > 100) state.gifts = state.gifts.slice(-100);
+        if (ev.item === 'bignice') {
+          state.nice.push({ from: ev.from, to: ev.to, tag: '特大ないすぅ', gold: true, ts: ev.ts || Date.now() });
+          if (state.nice.length > 300) state.nice = state.nice.slice(-300);
+        }
+        state.seq++;
+        showGiftOverlay(ev.item, ev.from, ev.to);
+        if (ev.item === 'crown') sndFanfare(); else if (ev.item === 'bignice') sndNice(); else sndDrink();
+        renderMemberGrid();
         break;
       }
       case 'hostranks': {
@@ -3327,11 +3435,13 @@
         '<div class="m-top">' +
           '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
             '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>' +
-          '<div style="min-width:0"><div class="m-name">' + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
+          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
           ((state.resting && state.resting[id] > Date.now()) ? ' <span class="badge" style="background:#2b3a67;color:#cfe0ff">🛌 休憩中</span>' : '') +
-          ' <span class="nice-count">' + niceStarHtml(nc) + ' ' + nc + '</span></div></div>' +
+          ' <span class="nice-count">' + niceStarHtml(nc) + ' ' + nc + '</span>' +
+          (giftBeerCount(id) ? ' <span class="badge" style="background:#8a5a00;color:#ffe9a8">🍻 奢られ×' + giftBeerCount(id) + '</span>' : '') +
+          '</div></div>' +
           '<div class="m-count"><span class="num">' + drinks.length + '</span> <span class="unit">杯</span><div class="m-sub">前回: ' + esc(last) + '</div></div>' +
         '</div>' +
         '<div class="alc-row"><span class="alc-label">🍶 純アルコール約 ' + grams + 'g ・ ' + stage.label + ' ・ 🔥 約 ' + kcal + ' kcal</span>' +
@@ -3340,6 +3450,7 @@
           '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）<span class="plus-sub">長押しで種類を選べる</span></button>' +
           '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
           (id !== me.id ? '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' : '') +
+          (id !== me.id ? '<button class="nice-btn" data-gift-for="' + id + '">🎁 ギフト</button>' : '') +
         '</div>' +
         '</div>';
     }).join('');
@@ -3372,6 +3483,10 @@
     grid.querySelectorAll('[data-nice-for]').forEach(function (b) {
       b.addEventListener('click', function () { openNice(b.getAttribute('data-nice-for')); });
     });
+    grid.querySelectorAll('[data-gift-for]').forEach(function (b) {
+      b.addEventListener('click', function () { openGift(b.getAttribute('data-gift-for')); });
+    });
+    maybeGrantPendingGift();
   }
   function rankRows(ids, valFn, unit, maxVal, niceBar) {
     if (!ids.length) return '<p style="color:var(--ink-soft);margin:4px 0">まだ記録がありません。</p>';
@@ -3472,7 +3587,7 @@
     /* nice feed */
     var feed = state.nice.slice(-30).reverse();
     $('nice-feed').innerHTML = feed.length ? feed.map(function (n) {
-      return '<li>' + niceStarHtml(niceCount(n.to)) + ' <b>' + esc(memberName(n.to)) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(memberName(n.from)) + ' さんから</li>';
+      return '<li' + (n.gold ? ' style="background:rgba(246,196,83,.18);border-radius:8px;padding:2px 6px"' : '') + '>' + niceStarHtml(niceCount(n.to)) + ' <b>' + esc(memberName(n.to)) + '</b> さんへ <span class="tag">ないすぅ！（' + esc(n.tag) + '）</span> — ' + esc(memberName(n.from)) + ' さんから</li>';
     }).join('') : '<li>まだ「ないすぅ」はありません。誰かのいい呑みっぷりに送ってみよう。</li>';
     /* per-member history */
     var ids = memberIdsSorted();
@@ -7436,9 +7551,13 @@
     if (bp) lines.push('📸 ベストショット賞：' + memberName(bp.by) + ' さん（👍 ' + (bp.goods ? Object.keys(bp.goods).length : 0) + '）');
     var sl = state.setlist || [];
     if (sl.length) lines.push('🎵 歌った曲（' + sl.length + '曲）：' + sl.map(function (s) { return s.song; }).join('／'));
+    var ch = crownHolder();
+    if (ch && state.members[ch]) lines.push('👑 今夜の主役：' + memberName(ch) + ' さん');
     lines.push('みんなおつかれさま！');
     return lines.join('\n');
   }
+  $('btn-gift-close').addEventListener('click', function () { $('gift-sheet').classList.add('hidden'); });
+  $('btn-gift-overlay-close').addEventListener('click', function () { $('gift-overlay').classList.add('hidden'); });
   $('btn-night-copy').addEventListener('click', function () {
     var text = nightSummaryText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
