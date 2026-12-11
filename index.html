@@ -636,6 +636,10 @@
       .dice-img { width: 1.15em; height: 1.15em; object-fit: cover; border-radius: 22%; vertical-align: -0.22em; }
       .dice-row .dice-img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,.45); vertical-align: middle; }
       .dice-row span.peka { filter: drop-shadow(0 0 14px rgba(255, 214, 10, .95)); }
+      .chin-gogo { text-align: center; font-weight: 900; font-size: 27px; letter-spacing: .04em; color: #7a4d00; background: linear-gradient(180deg, #ffe259, #ffa751); border: 3px solid #ff8c00; border-radius: 14px; padding: 8px 10px; margin-top: 10px; box-shadow: 0 0 24px rgba(255, 170, 0, .85); animation: gogoPulse .45s ease-in-out infinite alternate; }
+      .chin-gogo span { display: block; font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+      @keyframes gogoPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+      .dice-result.big-hand { font-size: 27px; font-weight: 900; color: var(--gold); animation: gogoPulse .38s ease-in-out 3 alternate; }
       .dice-row.spinning .dice-img { animation: dice-guruguru .18s linear infinite; }
       .dice-row.spinning span { display: inline-block; animation: dice-guruguru .18s linear infinite; }
       .dice-row span.tumbling { animation: dice-guruguru .16s linear infinite; }
@@ -1052,8 +1056,9 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！チャンス」は、その投げがゾロ目かシゴロで確定する激アツ状態。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
+          <div id="chin-gogo" class="chin-gogo hidden">🔥 GOGO！チャンス 🔥<span>ゾロ目かシゴロ、確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
           <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
@@ -4144,30 +4149,44 @@
       }, base + i * 230);
     });
   }
-  function showHandFx(dice, result, who, done) {
+  function showHandFx(dice, result, who, gogo, done) {
     var res = $('dice-result');
     res.textContent = who + '：' + result;
     var d = dice.slice().sort(function (a, b) { return a - b; });
     var isZoro = d[0] === d[1] && d[1] === d[2];
+    var gg = $('chin-gogo');
+    if (gogo && gg) gg.classList.remove('hidden');
+    var finish = function () {
+      res.classList.remove('big-hand');
+      if (gg) gg.classList.add('hidden');
+      done();
+    };
+    var glowDice = function (on) {
+      $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.toggle('peka', on); });
+    };
     if (isZoro) {
-      flashPeka(d[0] === 5 ? 'rainbow' : '');
+      var pin = d[0] === 1;
+      flashPeka(pin ? 'rainbow' : '');
+      if (pin) setTimeout(function () { flashPeka('rainbow'); }, 380);
       sndPeka();
-      if (navigator.vibrate) navigator.vibrate(120);
-      $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.add('peka'); });
-      setTimeout(function () {
-        $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.remove('peka'); });
-        done();
-      }, 950);
+      if (pin) sndFanfare();
+      if (navigator.vibrate) navigator.vibrate(pin ? [120, 60, 120, 60, 260] : 160);
+      res.classList.add('big-hand');
+      glowDice(true);
+      setTimeout(function () { glowDice(false); finish(); }, pin ? 1500 : 1150);
     } else if (result.indexOf('シゴロ') === 0) {
       flashPeka('cyan');
       sndFanfare();
-      setTimeout(done, 850);
+      if (navigator.vibrate) navigator.vibrate(200);
+      res.classList.add('big-hand');
+      glowDice(true);
+      setTimeout(function () { glowDice(false); finish(); }, 1100);
     } else if (result.indexOf('ヒフミ') === 0) {
       flashPeka('gloom');
       sndGloom();
-      setTimeout(done, 850);
+      setTimeout(finish, 850);
     } else {
-      setTimeout(done, 320);
+      setTimeout(finish, 320);
     }
   }
   function flyOutDice() {
@@ -4185,7 +4204,7 @@
     var who = memberName(ev.who);
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
-      showHandFx(ev.dice, ev.result, who, function () {
+      showHandFx(ev.dice, ev.result, who, ev.gogo, function () {
         if (!ev.chance) { fxPlaying = false; maybeShowFreeChoice(ev); return; }
         playChanceFx(ev, who);
       });
@@ -7818,6 +7837,7 @@
      chance on 役なし) is computed here and published as one event, so
      every client plays the same animation via playChinchiroFx. */
   var chinchiroSpin = null, chinchiroSpinStartedAt = 0, powerTimer = null, powerValue = 0;
+  var chinGogo = false;
   function randomDiceFaces() {
     return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
   }
@@ -7828,6 +7848,10 @@
     chinchiroSpinStartedAt = Date.now();
     powerValue = 0;
     $('dice-row').classList.add('spinning');
+    chinGogo = Math.random() < 1 / 16;
+    var gg0 = $('chin-gogo');
+    if (gg0) gg0.classList.toggle('hidden', !chinGogo);
+    if (chinGogo) { sndPeka(); if (navigator.vibrate) navigator.vibrate(80); }
     $('dice-result').textContent = 'パワーをためて…離すと投げます';
     $('btn-chinchiro').textContent = '離して投げる！';
     chinchiroSpin = setInterval(function () {
@@ -7850,15 +7874,22 @@
     $('btn-chinchiro').textContent = '長押しで振る！';
     $('power-fill').style.width = '0%';
     $('power-fill').classList.remove('max');
-    var dice = randomDiceFaces();
+    var dice;
+    if (chinGogo) {
+      if (Math.random() < 0.5) { var zn = 1 + Math.floor(Math.random() * 6); dice = [zn, zn, zn]; }
+      else dice = [4, 5, 6];
+    } else dice = randomDiceFaces();
     var result = chinchiroResult(dice);
-    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, power: powerValue, ts: Date.now() };
+    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, power: powerValue, ts: Date.now() };
     var Mm2 = state.chin;
     var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
     /* No automatic chance: on a free-play 役なし the thrower is shown a
        choice box after the animation (see maybeShowFreeChoice). */
     if (result === '役なし' && !inMatch) freeChoiceDice = dice;
     publish(ev);
+    chinGogo = false;
+    var gg1 = $('chin-gogo');
+    if (gg1) gg1.classList.add('hidden');
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
   $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
