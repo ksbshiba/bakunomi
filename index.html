@@ -231,6 +231,7 @@
         background: var(--ink); color: var(--bg); font-weight: 800; border-radius: 999px;
         padding: 4px 14px; letter-spacing: .18em; font-size: 15px;
       }
+      #head-points { font: inherit; cursor: pointer; border: 2px solid #d4af37; background: linear-gradient(135deg, #fff2b0, #ffd76e); color: #7a5200; letter-spacing: .02em; font-size: 13.5px; padding: 3px 12px; }
       .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
       .conn .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex: none; }
       .conn.ok .dot { background: var(--green); }
@@ -919,6 +920,7 @@
         <div class="head-row">
           <span class="room-chip" id="head-room">------</span>
           <span class="room-chip" id="phase-chip">一次会</span>
+          <button type="button" class="room-chip" id="head-points">🪙 0pt</button>
           <span class="conn" id="conn-status"><span class="dot"></span><span id="conn-text">接続中…</span></span>
           <span class="conn" id="head-members"></span>
           <div class="head-btns">
@@ -2178,6 +2180,8 @@
     if (el) el.textContent = pointsLabel(p);
     var gb = $('gift-balance');
     if (gb) gb.textContent = isOwner() ? '残高 ∞pt（👑 オーナーモード）' : '残高 ' + (p.paid + p.free) + 'pt（有料 ' + p.paid + 'pt ／ 無料 ' + p.free + 'pt・翌朝5時まで）';
+    var hp = $('head-points');
+    if (hp) hp.textContent = isOwner() ? '🪙 ∞pt' : '🪙 ' + (p.paid + p.free) + 'pt';
   }
   function pointsAdd(n, why) {
     if (!n) return;
@@ -8652,6 +8656,7 @@
   }
   $('btn-gift-close').addEventListener('click', function () { $('gift-sheet').classList.add('hidden'); });
   $('btn-points-buy').addEventListener('click', function () { openGift(null); });
+  $('head-points').addEventListener('click', function () { openGift(null); });
   $('btn-gift-overlay-close').addEventListener('click', function () { $('gift-overlay').classList.add('hidden'); });
   $('btn-night-copy').addEventListener('click', function () {
     var text = nightSummaryText();
