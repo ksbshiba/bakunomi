@@ -658,6 +658,12 @@
       .chin-gogo.on.flow b { animation: gogoHue .9s linear infinite; }
       @keyframes gogoHue { from { filter: hue-rotate(0deg) drop-shadow(0 0 10px rgba(255, 200, 40, .85)); } to { filter: hue-rotate(360deg) drop-shadow(0 0 10px rgba(255, 200, 40, .85)); } }
       .chin-gogo.on.premium { box-shadow: 0 0 48px rgba(255, 190, 0, 1), inset 0 0 22px rgba(255, 170, 0, .5); }
+      #dark-veil { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: rgba(2, 2, 10, .62); opacity: 0; transition: opacity .35s ease; }
+      #dark-veil.show { opacity: 1; }
+      .fx-spot { position: relative; z-index: 93; }
+      #fish-swarm { position: fixed; inset: 0; z-index: 92; overflow: hidden; pointer-events: none; }
+      #fish-swarm .fish { position: absolute; right: -16%; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); animation: fishSwimL 2.3s linear forwards; }
+      @keyframes fishSwimL { 0% { transform: translate(0, 0); } 25% { transform: translate(-33vw, -16px); } 50% { transform: translate(-66vw, 10px); } 75% { transform: translate(-99vw, -12px); } 100% { transform: translate(-132vw, 0); } }
       @keyframes gogoPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
       .dice-result.big-hand { font-size: 27px; font-weight: 900; color: var(--gold); animation: gogoPulse .38s ease-in-out 3 alternate; }
       .dice-row.spinning .dice-img { animation: dice-guruguru .18s linear infinite; }
@@ -1078,7 +1084,7 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 脳汁チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりの瞬間は画面が暗転してサイコロとランプが浮かび上がり、GOGO確定の投げでは魚群が流れることもあります。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
@@ -1796,6 +1802,8 @@
       </div>
       <input type="file" id="kanpai-video-input" accept="video/*" capture="environment" style="display:none" />
       <div id="peka-flash"></div>
+      <div id="dark-veil"></div>
+      <div id="fish-swarm"></div>
 
       <div class="kanpe-overlay hidden" id="kanpe-overlay">
         <div id="kanpe-picker">
@@ -4312,6 +4320,7 @@
     var gg = $('chin-gogo');
     if (gogo && gg) { gg.classList.add('on'); if (gx) gg.classList.add(gx); if (gx === 'premium') { flashPeka('rainbow'); sndFanfare(); } }
     var finish = function () {
+      spotOn(false);
       res.classList.remove('big-hand');
       if (gg) gg.classList.remove('on', 'blink', 'flow', 'premium');
       done();
@@ -4319,7 +4328,15 @@
     var glowDice = function (on) {
       $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.toggle('peka', on); });
     };
+    var veil = $('dark-veil');
+    var spotOn = function (on) {
+      if (veil) veil.classList.toggle('show', on);
+      $('dice-row').classList.toggle('fx-spot', on);
+      if (gg) gg.classList.toggle('fx-spot', on);
+      res.classList.toggle('fx-spot', on);
+    };
     if (isZoro) {
+      spotOn(true);
       var pin = d[0] === 1;
       flashPeka(pin ? 'rainbow' : '');
       if (pin) setTimeout(function () { flashPeka('rainbow'); }, 380);
@@ -4330,6 +4347,7 @@
       glowDice(true);
       setTimeout(function () { glowDice(false); finish(); }, pin ? 1500 : 1150);
     } else if (result.indexOf('シゴロ') === 0) {
+      spotOn(true);
       flashPeka('cyan');
       sndFanfare();
       if (navigator.vibrate) navigator.vibrate(200);
@@ -4347,6 +4365,22 @@
   function flyOutDice() {
     $('dice-row').querySelectorAll('span').forEach(function (s, i) { s.classList.add('fly-' + i); });
   }
+  function runFishSwarm() {
+    var box = $('fish-swarm');
+    if (!box) return;
+    box.innerHTML = '';
+    var kinds = ['🐟', '🐟', '🐠', '🐠', '🐡'];
+    for (var i = 0; i < 16; i++) {
+      var s = document.createElement('span');
+      s.className = 'fish';
+      s.textContent = kinds[Math.floor(Math.random() * kinds.length)];
+      s.style.top = (4 + Math.random() * 86) + '%';
+      s.style.fontSize = (20 + Math.random() * 26) + 'px';
+      s.style.animationDelay = (Math.random() * 0.7) + 's';
+      box.appendChild(s);
+    }
+    setTimeout(function () { box.innerHTML = ''; }, 3400);
+  }
   function playChinchiroFx(ev) {
     var res = $('dice-result');
     if (fxPlaying) {
@@ -4357,6 +4391,7 @@
       return;
     }
     fxPlaying = true;
+    if (ev.fish) runFishSwarm();
     var who = memberName(ev.who);
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
@@ -8280,7 +8315,7 @@
       else dice = [4, 5, 6];
     } else dice = randomDiceFaces();
     var result = chinchiroResult(dice);
-    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, gx: chinGogoFx, power: powerValue, ts: Date.now() };
+    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, gx: chinGogoFx, fish: chinGogo && (chinGogoFx === 'premium' || Math.random() < 0.5), power: powerValue, ts: Date.now() };
     var Mm2 = state.chin;
     var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
     /* No automatic chance: on a free-play 役なし the thrower is shown a
