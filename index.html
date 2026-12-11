@@ -403,8 +403,14 @@
       #oji-grid .oji-cell.opened { opacity: 1; background: #e8ddcb; border-color: #a98a63; pointer-events: none; }
       #oji-grid .oji-cell.opened .oji-img { filter: grayscale(.85); opacity: .35; }
       #oji-grid .oji-cell.bomb { border-color: var(--red); background: #5b1220; }
-      .oji-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .oji-zoom img { width: 200px; height: 200px; object-fit: cover; border-radius: 22px; border: 4px solid var(--red); }
+      .oji-img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.32); transform-origin: 50% 28%; }
+      #oji-overlay { background: rgba(60, 0, 8, .88); }
+      #peka-flash.red { background: radial-gradient(circle at 50% 42%, rgba(255, 120, 120, .9), rgba(255, 40, 60, .65) 45%, rgba(160, 0, 20, .3) 70%, transparent 82%); }
+      @keyframes ojiBigZoom { 0% { transform: scale(.08) rotate(-5deg); opacity: 0; } 55% { transform: scale(1.07) rotate(1.5deg); opacity: 1; } 75% { transform: scale(.97) rotate(0deg); } 100% { transform: scale(1) rotate(0deg); } }
+      @keyframes ojiShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-9px, 4px); } 30% { transform: translate(8px, -5px); } 45% { transform: translate(-7px, -3px); } 60% { transform: translate(6px, 4px); } 75% { transform: translate(-4px, 2px); } 90% { transform: translate(3px, -1px); } }
+      #oji-overlay .kc-inner { animation: ojiShake .55s ease-out .12s; }
+      .oji-zoom img { width: min(88vw, 440px); height: min(88vw, 440px); object-fit: cover; border-radius: 26px; border: 5px solid var(--red); }
+      .oji-zoom.oji-big { animation: ojiBigZoom .55s cubic-bezier(.2, 1.6, .4, 1); }
       .oji-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(30,0,8,.72); }
       .oji-overlay.hidden { display: none; }
       .oji-zoom { font-size: 150px; line-height: 1.05; animation: ojiZoom .55s cubic-bezier(.2,1.6,.4,1); filter: drop-shadow(0 0 26px rgba(255,77,94,.8)); }
@@ -1705,7 +1711,7 @@
       </div>
       <div id="oji-overlay" class="oji-overlay hidden">
         <div class="kc-inner">
-          <div class="oji-zoom"><img src="img/ojisan/oji-angry.jpg" alt="怒るおじさん"></div>
+          <div class="oji-zoom oji-big"><img src="img/ojisan/oji-angry.jpg" alt="怒るおじさん"></div>
           <div class="kc-text">怒るおじさん登場！</div>
           <div class="kc-count" id="oji-loser"></div>
           <div class="kc-btns"><button class="btn sub" id="btn-oji-overlay-close">閉じる</button></div>
@@ -6892,8 +6898,10 @@
   function showOjisanLose(loserId) {
     $('oji-loser').textContent = memberName(loserId) + ' さんの負け！';
     $('oji-overlay').classList.remove('hidden');
+    flashPeka('red');
+    sndDon();
     sndGloom();
-    if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
+    if (navigator.vibrate) navigator.vibrate([250, 80, 350, 80, 500]);
   }
   $('btn-oji-overlay-close').addEventListener('click', function () { $('oji-overlay').classList.add('hidden'); });
 
