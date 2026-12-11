@@ -984,7 +984,7 @@
           <div class="game-rules-head">🎮 ゲームであそぶ</div>
           <div class="game-grid">
             <button class="game-tile" data-open-game="rpg" style="grid-column:span 2"><span class="gt-ic">⚔️</span><span class="gt-name">ばくののみRPG</span></button>
-            <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">チンチロ</span></button>
+            <button class="game-tile" data-open-game="chinchiro"><span class="gt-ic">🎲</span><span class="gt-name">脳汁チンチロ</span></button>
             <button class="game-tile" data-open-game="roulette"><span class="gt-ic">🎡</span><span class="gt-name">指名ルーレット</span></button>
             <button class="game-tile" data-open-game="shot"><span class="gt-ic">🥃</span><span class="gt-name">ショットルーレット</span></button>
             <button class="game-tile" data-open-game="pack"><span class="gt-ic">🎁</span><span class="gt-name">ミニゲーパック</span></button>
@@ -1077,7 +1077,7 @@
         </div>
         </div>
         <div class="game-card" data-game="chinchiro">
-          <h3>🎲 チンチロ</h3>
+          <h3>🎲 脳汁チンチロ</h3>
           <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
@@ -3139,7 +3139,7 @@
       }
       case 'chinstart': {
         state.chin = { order: memberIdsSorted(), turn: 0, attempt: 1, scores: {}, pending: null, done: false };
-        if (remote) toast('🏁 チンチロ対戦が始まりました');
+        if (remote) toast('🏁 脳汁チンチロ対戦が始まりました');
         renderGames();
         scheduleSave();
         state.seq++;
@@ -4133,7 +4133,7 @@
       var s = stats[id];
       if (s.best > bestScore || (s.best === bestScore && s.best > 0 && (s.peka || 0) > bestPeka)) { bestId = id; bestScore = s.best; bestLabel = s.label; bestPeka = s.peka || 0; }
     });
-    if (bestId && bestScore > 0) rows.push('<div class="voice-row"><span>🎲 チンチロ賞</span><b>' + esc(memberName(bestId)) + ' さん</b><span class="song-artist">' + esc(bestLabel) + '</span></div>');
+    if (bestId && bestScore > 0) rows.push('<div class="voice-row"><span>🎲 脳汁チンチロ賞</span><b>' + esc(memberName(bestId)) + ' さん</b><span class="song-artist">' + esc(bestLabel) + '</span></div>');
     var goods = {};
     (state.photos || []).forEach(function (p) { var n = p.goods ? Object.keys(p.goods).length : 0; if (n) goods[p.by] = (goods[p.by] || 0) + n; });
     var gId = null, gN = 0;
@@ -4145,7 +4145,7 @@
     var wId = null, wN = 0;
     Object.keys(state.waniStats || {}).forEach(function (id) { if (state.members[id] && state.waniStats[id] > wN) { wN = state.waniStats[id]; wId = id; } });
     if (wId) rows.push('<div class="voice-row"><span>🐊 噛まれ王</span><b>' + esc(memberName(wId)) + ' さん</b><span class="song-artist">🦷 ' + wN + ' 回</span></div>');
-    box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。チンチロで役を作るか、写真に👍がつくと決まります。</div>';
+    box.innerHTML = rows.length ? rows.join('') : '<div style="color:var(--ink-soft);font-size:13.5px">まだ該当者がいません。脳汁チンチロで役を作るか、写真に👍がつくと決まります。</div>';
   }
   function renderHistory() {
     /* nice feed */
@@ -4435,7 +4435,7 @@
       if (scoredIds.length > 1) {
         var lowScore = Math.min.apply(null, scoredIds.map(function (id) { return M.scores[id].score; }));
         var lowIds = scoredIds.filter(function (id) { return M.scores[id].score === lowScore; });
-        if (lowIds.length === 1) grantCard(lowIds[0], 'rest', 'チンチロ対戦の最下位');
+        if (lowIds.length === 1) grantCard(lowIds[0], 'rest', '脳汁チンチロ対戦の最下位');
       }
     }
   }
@@ -7285,7 +7285,7 @@
 
   /* ================= omakase: the app picks the next game ================= */
   var OMAKASE_POOL = [
-    { id: 'chinchiro', name: '🎲 チンチロ' },
+    { id: 'chinchiro', name: '🎲 脳汁チンチロ' },
     { id: 'roulette', name: '🎡 指名ルーレット' },
     { id: 'cards', name: '🃏 飲み会カード' },
     { id: 'ojisan', name: '👴 怒るおじさん' },
@@ -7351,7 +7351,7 @@
     { id: 'ojisan', name: '😤 怒るおじさん' },
     { id: 'roulette', name: '🎯 指名ルーレット' },
     { id: 'photochance', name: '📸 フォトチャンス' },
-    { id: 'chinchiro', name: '🎲 チンチロ' },
+    { id: 'chinchiro', name: '🎲 脳汁チンチロ' },
     { id: 'shot', name: '🥃 ショットルーレット' }
   ];
   function encounterPool() {
@@ -8297,7 +8297,7 @@
   $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
   $('btn-chin-start').addEventListener('click', function () {
     publish({ t: 'chinstart', by: me.id, ts: Date.now() });
-    toast('🏁 チンチロ対戦スタート！');
+    toast('🏁 脳汁チンチロ対戦スタート！');
   });
   $('btn-chin-end').addEventListener('click', function () {
     publish({ t: 'chinend', by: me.id, ts: Date.now() });
