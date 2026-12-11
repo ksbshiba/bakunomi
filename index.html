@@ -530,16 +530,30 @@
       }
       .avatar .online { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
       .avatar .online.off { background: var(--ink-soft); opacity: .5; }
-      .fr-wrap { display: inline-flex; border-radius: 50%; padding: 3px; flex: none; position: relative; }
-      .fr-sakura { background: linear-gradient(135deg, #ffd7e6, #ff9ec4); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,158,196,.8); }
-      .fr-beer { background: linear-gradient(180deg, #fff7e0 0 30%, #f5a623 30% 100%); box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(245,166,35,.7); }
-      .fr-ice { background: linear-gradient(135deg, #dff6ff, #7fd4ff); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(127,212,255,.8); }
-      .fr-gold { background: linear-gradient(135deg, #fff2b0, #d4af37, #fff2b0); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(212,175,55,.9); }
-      .fr-heart { background: linear-gradient(135deg, #ffc2d4, #ff5d8f); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255,93,143,.8); }
-      .fr-fire { background: linear-gradient(135deg, #ffd23e, #ff6b35, #d90429); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255,107,53,.9); }
-      .fr-rainbow { background: conic-gradient(#ff5d5d, #ffb84d, #f9e04d, #6bff8f, #4dc9ff, #b84dff, #ff5db4, #ff5d5d); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,93,180,.7); }
-      .fr-crown { background: linear-gradient(135deg, #fff2b0, #d4af37, #fff2b0); box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(212,175,55,1); }
-      .fr-badge { position: absolute; top: -8px; right: -8px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); z-index: 2; }
+      .fr-wrap { display: inline-flex; border-radius: 50%; padding: 4px; flex: none; position: relative; z-index: 0; }
+      .fr-motif { position: absolute; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; pointer-events: none; z-index: 2; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+      .fr-badge { position: absolute; top: -8px; right: -8px; font-size: 15px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); z-index: 3; }
+      .fr-sakura { background: linear-gradient(135deg, #ffe3ef, #ff9ec4, #ffc7dd, #ff8fb8); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,158,196,.9), inset 0 0 6px rgba(255,255,255,.7); }
+      .fr-sakura .fr-motif { animation: frSway 2.6s ease-in-out infinite alternate; animation-delay: var(--d); }
+      .fr-beer { background: linear-gradient(180deg, #fffdf4 0 26%, #ffd76e 30%, #f5a623 100%); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(245,166,35,.8), inset 0 0 6px rgba(255,255,255,.6); }
+      .fr-ice { background: linear-gradient(135deg, #eefaff, #7fd4ff, #d8f4ff, #4fb8ff); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(127,212,255,.9), inset 0 0 7px rgba(255,255,255,.8); }
+      .fr-gold { background: linear-gradient(135deg, #fff7c0, #d4af37, #fff2b0, #b8860b, #fff7c0); box-shadow: 0 0 0 2px #fff, 0 0 16px rgba(212,175,55,1), inset 0 0 7px rgba(255,255,255,.7); }
+      .fr-gold .fr-motif { animation: frTwinkle 1.5s ease-in-out infinite alternate; animation-delay: var(--d); }
+      .fr-heart { background: linear-gradient(135deg, #ffd3e0, #ff5d8f, #ffb3c8, #ff3d77); box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255,93,143,.9), inset 0 0 6px rgba(255,255,255,.6); }
+      .fr-heart .fr-motif { animation: frPulse 1.8s ease-in-out infinite; animation-delay: var(--d); }
+      .fr-fire { background: linear-gradient(135deg, #ffe259, #ff6b35, #d90429, #ff8c42); box-shadow: 0 0 0 2px #fff, 0 0 18px rgba(255,107,53,1), inset 0 0 8px rgba(255,220,120,.8); }
+      .fr-fire .fr-motif { animation: frFlicker .8s ease-in-out infinite alternate; animation-delay: var(--d); }
+      .fr-rainbow { background: conic-gradient(#ff5d5d, #ffb84d, #f9e04d, #6bff8f, #4dc9ff, #b84dff, #ff5db4, #ff5d5d); box-shadow: 0 0 0 2px #fff, 0 0 16px rgba(255,93,180,.85), inset 0 0 7px rgba(255,255,255,.55); }
+      .fr-rainbow .fr-motif { animation: frTwinkle 1.3s ease-in-out infinite alternate; animation-delay: var(--d); }
+      .fr-crown { background: linear-gradient(135deg, #fff7c0, #d4af37, #fff2b0, #b8860b, #ffe97a); box-shadow: 0 0 0 2px #fff, 0 0 22px rgba(212,175,55,1), inset 0 0 9px rgba(255,255,255,.85); }
+      .fr-crown .fr-motif { animation: frTwinkle 1.7s ease-in-out infinite alternate; animation-delay: var(--d); }
+      .fr-crown .fr-badge { top: -14px; right: auto; left: 50%; transform: translateX(-50%); font-size: 20px; }
+      .fr-preview { margin-right: 10px; vertical-align: middle; }
+      .fr-preview .avatar { width: 34px; height: 34px; font-size: 16px; }
+      @keyframes frSway { from { transform: translate(-50%, -50%) rotate(-10deg); } to { transform: translate(-50%, -50%) rotate(12deg); } }
+      @keyframes frPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.25); } }
+      @keyframes frFlicker { from { transform: translate(-50%, -52%) scale(1) rotate(-5deg); } to { transform: translate(-50%, -44%) scale(1.18) rotate(5deg); } }
+      @keyframes frTwinkle { from { opacity: .35; transform: translate(-50%, -50%) scale(.75) rotate(0deg); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(20deg); } }
       .m-name { font-weight: 800; font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .m-sub { font-size: 12.5px; color: var(--ink-soft); }
       .badge { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--chip); color: var(--accent); }
@@ -2279,14 +2293,14 @@
   /* Icon frames: cosmetics bought with PAID points only. Owned forever on
      this device; the equipped frame syncs to the room. */
   var FRAMES = {
-    sakura: { name: 'さくら', e: '🌸', pt: 300, badge: '🌸' },
-    beer: { name: 'ビール泡', e: '🍺', pt: 300, badge: '' },
-    ice: { name: 'こおり', e: '❄️', pt: 300, badge: '❄️' },
-    gold: { name: 'キラキラ金', e: '✨', pt: 500, badge: '✨' },
-    heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖' },
-    fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥' },
-    rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈' },
-    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑' }
+    sakura: { name: 'さくら', e: '🌸', pt: 300, badge: '🌸', motifs: ['🌸', '🌸', '🌸', '🌸', '🌸', '🌸'] },
+    beer: { name: 'ビール泡', e: '🍺', pt: 300, badge: '🍺', motifs: ['🫧', '⚪', '🫧', '⚪', '🫧'] },
+    ice: { name: 'こおり', e: '❄️', pt: 300, badge: '❄️', motifs: ['❄️', '✦', '❄️', '✦', '❄️', '✦'] },
+    gold: { name: 'キラキラ金', e: '✨', pt: 500, badge: '✨', motifs: ['✨', '⭐', '✨', '⭐', '✨', '⭐'] },
+    heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖', motifs: ['💗', '💓', '💗', '💓', '💗'] },
+    fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥', motifs: ['🔥', '🔥', '🔥', '🔥', '🔥', '🔥'] },
+    rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈', motifs: ['⭐', '✨', '⭐', '✨', '⭐', '✨'] },
+    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑', motifs: ['✨', '💎', '✨', '💎', '✨', '💎'] }
   };
   var FRAME_ORDER = ['sakura', 'beer', 'ice', 'gold', 'heart', 'fire', 'rainbow', 'crown'];
   function framesLoad() {
@@ -2302,11 +2316,28 @@
     var m = state.members && state.members[id];
     return (m && m.frame && FRAMES[m.frame]) ? m.frame : '';
   }
+  function frameOrnaments(key) {
+    var F = FRAMES[key];
+    if (!F) return '';
+    var out = '';
+    var ms = F.motifs || [];
+    for (var i = 0; i < ms.length; i++) {
+      var ang = (-90 + i * (360 / ms.length)) * Math.PI / 180;
+      var x = 50 + 54 * Math.cos(ang), y = 50 + 54 * Math.sin(ang);
+      out += '<span class="fr-motif" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--d:' + (i * 0.18).toFixed(2) + 's">' + ms[i] + '</span>';
+    }
+    if (F.badge) out += '<span class="fr-badge">' + F.badge + '</span>';
+    return out;
+  }
   function frameWrapHtml(id, inner) {
     var fr = memberFrame(id);
     if (!fr) return inner;
-    var b = FRAMES[fr].badge ? '<span class="fr-badge">' + FRAMES[fr].badge + '</span>' : '';
-    return '<span class="fr-wrap fr-' + fr + '">' + inner + b + '</span>';
+    return '<span class="fr-wrap fr-' + fr + '">' + inner + frameOrnaments(fr) + '</span>';
+  }
+  function framePreviewHtml(key) {
+    var myName = (me && state.members && state.members[me.id] && state.members[me.id].name) || 'あ';
+    var col = me ? avatarColor(me.id) : '#f5a623';
+    return '<span class="fr-wrap fr-' + key + ' fr-preview"><span class="avatar" style="background:' + col + '">' + esc(myName.slice(0, 1)) + '</span>' + frameOrnaments(key) + '</span>';
   }
   function spendPaid(n) {
     if (isOwner()) return true;
@@ -2372,7 +2403,7 @@
         [100, 300, 500].map(function (n) { return '<button class="btn sub block" data-present-pt="' + n + '" style="margin-top:8px">' + n + 'pt プレゼント</button>'; }).join('') +
         '<p class="keep-desc" style="color:var(--ink-soft);font-size:12px">有料ポイントで送った分は相手の有料に、無料で送った分は相手の無料（翌朝5時まで）になります。</p>' +
         '<div style="font-weight:800;margin:14px 0 4px">🎀 枠をプレゼント（有料ポイントで支払い）</div>' +
-        FRAME_ORDER.map(function (key) { var fr = FRAMES[key]; return '<button class="btn sub block" data-present-frame="' + key + '" style="margin-top:8px;text-align:left">' + fr.e + ' ' + fr.name + '（' + fr.pt + 'pt）</button>'; }).join('');
+        FRAME_ORDER.map(function (key) { var fr = FRAMES[key]; return '<button class="btn sub block" data-present-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + '（' + fr.pt + 'pt）</span></button>'; }).join('');
       gp.querySelectorAll('[data-present-pt]').forEach(function (b) {
         b.addEventListener('click', function () { sendPointsPresent(parseInt(b.getAttribute('data-present-pt'), 10)); });
       });
@@ -2395,7 +2426,7 @@
       var owned = fl.owned.indexOf(key) >= 0;
       var equipped = fl.equip === key;
       var label = equipped ? '装備中 ✓' : owned ? '装備する' : (fr.pt + 'ptで買う');
-      return '<button class="btn sub block" data-frame="' + key + '" style="margin-top:8px;text-align:left">' + fr.e + ' ' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカードのアイコンに付く飾り枠</span></button>';
+      return '<button class="btn sub block" data-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカードのアイコンに付く飾り枠</span></span></button>';
     }).join('') + (fl.equip ? '<button class="btn sub block" data-frame-off="1" style="margin-top:8px">枠をはずす</button>' : '');
     $('gift-frames').querySelectorAll('[data-frame]').forEach(function (b) {
       b.addEventListener('click', function () { buyFrame(b.getAttribute('data-frame')); });
