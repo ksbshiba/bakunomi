@@ -653,6 +653,11 @@
       .chin-gogo.on span { color: #ffd76a; text-shadow: 0 0 8px rgba(255, 170, 0, .9); }
       .chin-gogo b { display: block; font-size: 46px; font-weight: 900; font-style: italic; letter-spacing: .02em; line-height: 1.05; color: #57431f; }
       .chin-gogo.on b { background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dff8a, #4fc3f7, #b388ff, #ff5f6d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255, 200, 40, .85)); }
+      .chin-gogo.on.blink { animation: gogoBlink .24s steps(2, start) infinite; }
+      @keyframes gogoBlink { 50% { filter: brightness(.3); box-shadow: none; } }
+      .chin-gogo.on.flow b { animation: gogoHue .9s linear infinite; }
+      @keyframes gogoHue { from { filter: hue-rotate(0deg) drop-shadow(0 0 10px rgba(255, 200, 40, .85)); } to { filter: hue-rotate(360deg) drop-shadow(0 0 10px rgba(255, 200, 40, .85)); } }
+      .chin-gogo.on.premium { box-shadow: 0 0 48px rgba(255, 190, 0, 1), inset 0 0 22px rgba(255, 170, 0, .5); }
       @keyframes gogoPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
       .dice-result.big-hand { font-size: 27px; font-weight: 900; color: var(--gold); animation: gogoPulse .38s ease-in-out 3 alternate; }
       .dice-row.spinning .dice-img { animation: dice-guruguru .18s linear infinite; }
@@ -1073,7 +1078,7 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
@@ -4299,16 +4304,16 @@
       }, base + i * 230);
     });
   }
-  function showHandFx(dice, result, who, gogo, done) {
+  function showHandFx(dice, result, who, gogo, gx, done) {
     var res = $('dice-result');
     res.textContent = who + '：' + result;
     var d = dice.slice().sort(function (a, b) { return a - b; });
     var isZoro = d[0] === d[1] && d[1] === d[2];
     var gg = $('chin-gogo');
-    if (gogo && gg) gg.classList.add('on');
+    if (gogo && gg) { gg.classList.add('on'); if (gx) gg.classList.add(gx); if (gx === 'premium') { flashPeka('rainbow'); sndFanfare(); } }
     var finish = function () {
       res.classList.remove('big-hand');
-      if (gg) gg.classList.remove('on');
+      if (gg) gg.classList.remove('on', 'blink', 'flow', 'premium');
       done();
     };
     var glowDice = function (on) {
@@ -4348,14 +4353,14 @@
       var fin = chinchiroFinal(ev);
       setDiceRow(fin.dice);
       res.textContent = memberName(ev.who) + '：' + fin.result;
-      if (ev.gogo) { var gg2 = $('chin-gogo'); if (gg2) { gg2.classList.add('on'); setTimeout(function () { gg2.classList.remove('on'); }, 1600); } }
+      if (ev.gogo) { var gg2 = $('chin-gogo'); if (gg2) { gg2.classList.add('on'); if (ev.gx) gg2.classList.add(ev.gx); setTimeout(function () { gg2.classList.remove('on', 'blink', 'flow', 'premium'); }, 1600); } }
       return;
     }
     fxPlaying = true;
     var who = memberName(ev.who);
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
-      showHandFx(ev.dice, ev.result, who, ev.gogo, function () {
+      showHandFx(ev.dice, ev.result, who, ev.gogo, ev.gx, function () {
         if (!ev.chance) { fxPlaying = false; maybeShowFreeChoice(ev); return; }
         playChanceFx(ev, who);
       });
@@ -8229,6 +8234,7 @@
   var chinchiroSpin = null, chinchiroSpinStartedAt = 0, powerTimer = null, powerValue = 0;
   var chinGogo = false;
   var chinGogoPre = false;
+  var chinGogoFx = '';
   function randomDiceFaces() {
     return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
   }
@@ -8241,9 +8247,11 @@
     $('dice-row').classList.add('spinning');
     chinGogo = Math.random() < 1 / 16;
     chinGogoPre = chinGogo && Math.random() < 0.25;
+    chinGogoFx = '';
+    if (chinGogo) { var fr = Math.random(); chinGogoFx = fr < 0.05 ? 'premium' : fr < 0.20 ? 'flow' : fr < 0.35 ? 'blink' : ''; }
     var gg0 = $('chin-gogo');
-    if (gg0) gg0.classList.toggle('on', chinGogoPre);
-    if (chinGogoPre) { sndPeka(); if (navigator.vibrate) navigator.vibrate(80); }
+    if (gg0) { gg0.classList.toggle('on', chinGogoPre); gg0.classList.toggle('blink', chinGogoPre && chinGogoFx === 'blink'); gg0.classList.toggle('flow', chinGogoPre && chinGogoFx === 'flow'); gg0.classList.toggle('premium', chinGogoPre && chinGogoFx === 'premium'); }
+    if (chinGogoPre) { sndPeka(); if (navigator.vibrate) navigator.vibrate(80); if (chinGogoFx === 'premium') flashPeka('rainbow'); }
     $('dice-result').textContent = 'パワーをためて…離すと投げます';
     $('btn-chinchiro').textContent = '離して投げる！';
     chinchiroSpin = setInterval(function () {
@@ -8272,7 +8280,7 @@
       else dice = [4, 5, 6];
     } else dice = randomDiceFaces();
     var result = chinchiroResult(dice);
-    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, power: powerValue, ts: Date.now() };
+    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, gx: chinGogoFx, power: powerValue, ts: Date.now() };
     var Mm2 = state.chin;
     var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
     /* No automatic chance: on a free-play 役なし the thrower is shown a
@@ -8281,8 +8289,9 @@
     publish(ev);
     chinGogo = false;
     var gg1 = $('chin-gogo');
-    if (gg1 && !chinGogoPre) gg1.classList.remove('on');
+    if (gg1 && !chinGogoPre) gg1.classList.remove('on', 'blink', 'flow', 'premium');
     chinGogoPre = false;
+    chinGogoFx = '';
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
   $('btn-chinchiro').addEventListener('contextmenu', function (e) { e.preventDefault(); });
