@@ -662,8 +662,10 @@
       #dark-veil.show { opacity: 1; }
       .fx-spot { position: relative; z-index: 93; }
       #fish-swarm { position: fixed; inset: 0; z-index: 92; overflow: hidden; pointer-events: none; }
-      #fish-swarm .fish { position: absolute; right: -16%; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); animation: fishSwimL 2.3s linear forwards; }
+      #fish-swarm .fish { position: absolute; right: -16%; line-height: 1; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); animation: fishSwimL 1.15s linear forwards; }
       @keyframes fishSwimL { 0% { transform: translate(0, 0); } 25% { transform: translate(-33vw, -16px); } 50% { transform: translate(-66vw, 10px); } 75% { transform: translate(-99vw, -12px); } 100% { transform: translate(-132vw, 0); } }
+      #bigwin-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 94; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity .3s ease; }
+      #bigwin-video.show { opacity: 1; }
       @keyframes gogoPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
       .dice-result.big-hand { font-size: 27px; font-weight: 900; color: var(--gold); animation: gogoPulse .38s ease-in-out 3 alternate; }
       .dice-row.spinning .dice-img { animation: dice-guruguru .18s linear infinite; }
@@ -1084,7 +1086,7 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 脳汁チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりの瞬間は画面が暗転してサイコロとランプが浮かび上がり、GOGO確定の投げでは魚群が流れることもあります。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりが来る投げでは、サイコロが転がる間に画面が暗転したり魚群が流れたりする予告が出て、止まる直前にスッと消えます。ピンゾロなどの特大当たりでは花火と紙吹雪の祝福映像が流れます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
@@ -1804,6 +1806,7 @@
       <div id="peka-flash"></div>
       <div id="dark-veil"></div>
       <div id="fish-swarm"></div>
+      <video id="bigwin-video" src="bigwin.mp4" muted playsinline preload="metadata"></video>
 
       <div class="kanpe-overlay hidden" id="kanpe-overlay">
         <div id="kanpe-picker">
@@ -4318,9 +4321,8 @@
     var d = dice.slice().sort(function (a, b) { return a - b; });
     var isZoro = d[0] === d[1] && d[1] === d[2];
     var gg = $('chin-gogo');
-    if (gogo && gg) { gg.classList.add('on'); if (gx) gg.classList.add(gx); if (gx === 'premium') { flashPeka('rainbow'); sndFanfare(); } }
+    if (gogo && gg) { gg.classList.add('on'); if (gx) gg.classList.add(gx); if (gx === 'premium') { flashPeka('rainbow'); sndFanfare(); playBigwinVideo(); } }
     var finish = function () {
-      spotOn(false);
       res.classList.remove('big-hand');
       if (gg) gg.classList.remove('on', 'blink', 'flow', 'premium');
       done();
@@ -4328,18 +4330,10 @@
     var glowDice = function (on) {
       $('dice-row').querySelectorAll('span').forEach(function (s) { s.classList.toggle('peka', on); });
     };
-    var veil = $('dark-veil');
-    var spotOn = function (on) {
-      if (veil) veil.classList.toggle('show', on);
-      $('dice-row').classList.toggle('fx-spot', on);
-      if (gg) gg.classList.toggle('fx-spot', on);
-      res.classList.toggle('fx-spot', on);
-    };
     if (isZoro) {
-      spotOn(true);
       var pin = d[0] === 1;
       flashPeka(pin ? 'rainbow' : '');
-      if (pin) setTimeout(function () { flashPeka('rainbow'); }, 380);
+      if (pin) { playBigwinVideo(); setTimeout(function () { flashPeka('rainbow'); }, 380); }
       sndPeka();
       if (pin) sndFanfare();
       if (navigator.vibrate) navigator.vibrate(pin ? [120, 60, 120, 60, 260] : 160);
@@ -4347,7 +4341,6 @@
       glowDice(true);
       setTimeout(function () { glowDice(false); finish(); }, pin ? 1500 : 1150);
     } else if (result.indexOf('シゴロ') === 0) {
-      spotOn(true);
       flashPeka('cyan');
       sndFanfare();
       if (navigator.vibrate) navigator.vibrate(200);
@@ -4365,6 +4358,25 @@
   function flyOutDice() {
     $('dice-row').querySelectorAll('span').forEach(function (s, i) { s.classList.add('fly-' + i); });
   }
+  var bigwinTimer = null;
+  function playBigwinVideo() {
+    var v = $('bigwin-video');
+    if (!v) return;
+    try {
+      v.currentTime = 0;
+      v.classList.add('show');
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+    if (bigwinTimer) clearTimeout(bigwinTimer);
+    bigwinTimer = setTimeout(stopBigwinVideo, 3200);
+  }
+  function stopBigwinVideo() {
+    var v = $('bigwin-video');
+    if (!v) return;
+    v.classList.remove('show');
+    try { v.pause(); } catch (e) {}
+  }
   function runFishSwarm() {
     var box = $('fish-swarm');
     if (!box) return;
@@ -4376,10 +4388,10 @@
       s.textContent = kinds[Math.floor(Math.random() * kinds.length)];
       s.style.top = (4 + Math.random() * 86) + '%';
       s.style.fontSize = (20 + Math.random() * 26) + 'px';
-      s.style.animationDelay = (Math.random() * 0.7) + 's';
+      s.style.animationDelay = (Math.random() * 0.3) + 's';
       box.appendChild(s);
     }
-    setTimeout(function () { box.innerHTML = ''; }, 3400);
+    setTimeout(function () { box.innerHTML = ''; }, 1650);
   }
   function playChinchiroFx(ev) {
     var res = $('dice-result');
@@ -4392,6 +4404,16 @@
     }
     fxPlaying = true;
     if (ev.fish) runFishSwarm();
+    var finD = ev.dice.slice().sort(function (a, b) { return a - b; });
+    var bigFirst = (finD[0] === finD[1] && finD[1] === finD[2]) || finD.join(',') === '4,5,6';
+    if (bigFirst) {
+      var veil0 = $('dark-veil');
+      if (veil0) {
+        veil0.classList.add('show');
+        var tumbleMs = 850 + Math.round((ev.power || 0) * 7) + 460 + 280;
+        setTimeout(function () { veil0.classList.remove('show'); }, Math.max(500, tumbleMs - 350));
+      }
+    }
     var who = memberName(ev.who);
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
@@ -8136,6 +8158,7 @@
       if (window.refreshKaraoke) window.refreshKaraoke();
     }
     if (id === 'rpg') { maybePublishHostRanks(); renderGoalRankOptions(); renderBoss(); }
+    if (id === 'chinchiro') { var bv = $('bigwin-video'); if (bv) { bv.preload = 'auto'; try { bv.load(); } catch (e) {} } }
     if (id === 'wordwolf') renderWordWolf();
     if (id === 'g101') renderG101();
     if (id === 'shot') renderShot();
