@@ -1086,7 +1086,7 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 脳汁チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりが来る投げでは、サイコロが転がる間に画面が暗転したり魚群が流れたりする予告が出て、止まる直前にスッと消えます。ピンゾロなどの特大当たりでは花火と紙吹雪の祝福映像が流れます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。当たる投げは必ず長押し中にペカッと先に光るので、光った瞬間に確定が分かります。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりが来る投げでは、サイコロが転がる間に画面が暗転したり魚群が流れたりする予告が出て、止まる直前にスッと消えます。ピンゾロなどの特大当たりでは花火と紙吹雪の祝福映像が流れます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
@@ -8293,6 +8293,7 @@
   var chinGogo = false;
   var chinGogoPre = false;
   var chinGogoFx = '';
+  var chinDice = null;
   function randomDiceFaces() {
     return [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
   }
@@ -8304,9 +8305,18 @@
     powerValue = 0;
     $('dice-row').classList.add('spinning');
     chinGogo = Math.random() < 1 / 16;
-    chinGogoPre = chinGogo && Math.random() < 0.25;
     chinGogoFx = '';
     if (chinGogo) { var fr = Math.random(); chinGogoFx = fr < 0.05 ? 'premium' : fr < 0.20 ? 'flow' : fr < 0.35 ? 'blink' : ''; }
+    /* The throw is decided at press time, like a Juggler's internal
+       lottery: GOGO throws get their forced dice now, other throws are
+       pre-rolled. chinGogoPre now means "the lamp lights during this
+       press" — true for every throw that will end in a big hand. */
+    if (chinGogo) {
+      if (Math.random() < 0.5) { var zn = 1 + Math.floor(Math.random() * 6); chinDice = [zn, zn, zn]; }
+      else chinDice = [4, 5, 6];
+    } else chinDice = randomDiceFaces();
+    var sd = chinDice.slice().sort(function (a, b) { return a - b; });
+    chinGogoPre = (sd[0] === sd[1] && sd[1] === sd[2]) || sd.join(',') === '4,5,6';
     var gg0 = $('chin-gogo');
     if (gg0) { gg0.classList.toggle('on', chinGogoPre); gg0.classList.toggle('blink', chinGogoPre && chinGogoFx === 'blink'); gg0.classList.toggle('flow', chinGogoPre && chinGogoFx === 'flow'); gg0.classList.toggle('premium', chinGogoPre && chinGogoFx === 'premium'); }
     if (chinGogoPre) { sndPeka(); if (navigator.vibrate) navigator.vibrate(80); if (chinGogoFx === 'premium') flashPeka('rainbow'); }
@@ -8332,13 +8342,10 @@
     $('btn-chinchiro').textContent = '長押しで振る！';
     $('power-fill').style.width = '0%';
     $('power-fill').classList.remove('max');
-    var dice;
-    if (chinGogo) {
-      if (Math.random() < 0.5) { var zn = 1 + Math.floor(Math.random() * 6); dice = [zn, zn, zn]; }
-      else dice = [4, 5, 6];
-    } else dice = randomDiceFaces();
+    var dice = chinDice || randomDiceFaces();
+    chinDice = null;
     var result = chinchiroResult(dice);
-    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogo, gx: chinGogoFx, fish: chinGogo && (chinGogoFx === 'premium' || Math.random() < 0.5), power: powerValue, ts: Date.now() };
+    var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogoPre, gx: chinGogoFx, fish: chinGogo && (chinGogoFx === 'premium' || Math.random() < 0.5), power: powerValue, ts: Date.now() };
     var Mm2 = state.chin;
     var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
     /* No automatic chance: on a free-play 役なし the thrower is shown a
