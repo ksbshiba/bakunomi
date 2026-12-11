@@ -2307,9 +2307,11 @@
     heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖', img: 1, size: 158, motifs: ['💗', '💓', '💗', '💓', '💗'] },
     fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥', img: 1, size: 196, motifs: ['🔥', '🔥', '🔥', '🔥', '🔥', '🔥'] },
     rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈', img: 1, size: 158, motifs: ['⭐', '✨', '⭐', '✨', '⭐', '✨'] },
-    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑', img: 1, size: 164, motifs: ['✨', '💎', '✨', '💎', '✨', '💎'] }
+    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑', img: 1, size: 164, motifs: ['✨', '💎', '✨', '💎', '✨', '💎'] },
+    dice: { name: 'サイコロ', e: '🎲', pt: 0, badge: '🎲', img: 1, size: 158, ach: 'pinzoro', need: 5, cond: 'ピンゾロを5回出す', motifs: [] },
+    ojisan: { name: 'おじさん', e: '👴', pt: 0, badge: '👴', img: 1, size: 179, ach: 'ojitaps', need: 100, cond: 'おじさんを100回引く', motifs: [] }
   };
-  var FRAME_ORDER = ['sakura', 'beer', 'ice', 'gold', 'heart', 'fire', 'rainbow', 'crown'];
+  var FRAME_ORDER = ['sakura', 'beer', 'ice', 'gold', 'heart', 'fire', 'rainbow', 'crown', 'dice', 'ojisan'];
   function framesLoad() {
     try { var f = JSON.parse(localStorage.getItem('bakunomi_frames_v1') || 'null'); if (f && Array.isArray(f.owned)) return f; } catch (e) {}
     return { owned: [], equip: '' };
@@ -2356,8 +2358,34 @@
     renderPointsBar();
     return true;
   }
+  var ACHV_KEY = 'bakunomi_achv_v1';
+  function achvLoad() { try { return JSON.parse(localStorage.getItem(ACHV_KEY)) || {}; } catch (e) { return {}; } }
+  function achvSave(a) { try { localStorage.setItem(ACHV_KEY, JSON.stringify(a)); } catch (e) {} }
+  function bumpAchv(kind) {
+    var a = achvLoad();
+    a[kind] = (a[kind] || 0) + 1;
+    achvSave(a);
+    FRAME_ORDER.forEach(function (key) {
+      var F = FRAMES[key];
+      if (F.ach === kind && a[kind] >= F.need) {
+        var f = framesLoad();
+        if (f.owned.indexOf(key) < 0) {
+          f.owned.push(key);
+          framesSave(f);
+          toast('🎉 実績達成！「' + F.name + '」枠をもらいました！');
+          sndFanfare();
+          if ($('gift-sheet') && !$('gift-sheet').classList.contains('hidden')) openGift(giftTarget);
+        }
+      }
+    });
+  }
   function buyFrame(key) {
     var fr = FRAMES[key]; if (!fr) return;
+    if (fr.ach && framesLoad().owned.indexOf(key) < 0) {
+      var ac = achvLoad();
+      toast('🔒 この枠は買えません。実績「' + fr.cond + '」でもらえます（現在 ' + Math.min(ac[fr.ach] || 0, fr.need) + '/' + fr.need + '）');
+      return;
+    }
     var f = framesLoad();
     if (f.owned.indexOf(key) >= 0) { equipFrame(key); return; }
     if (!spendPaid(fr.pt)) { toast('有料ポイントが足りません（' + fr.pt + 'pt）。枠は無料ポイントでは買えません'); return; }
@@ -2411,7 +2439,7 @@
         [100, 300, 500].map(function (n) { return '<button class="btn sub block" data-present-pt="' + n + '" style="margin-top:8px">' + n + 'pt プレゼント</button>'; }).join('') +
         '<p class="keep-desc" style="color:var(--ink-soft);font-size:12px">有料ポイントで送った分は相手の有料に、無料で送った分は相手の無料（翌朝5時まで）になります。</p>' +
         '<div style="font-weight:800;margin:14px 0 4px">🎀 枠をプレゼント（有料ポイントで支払い）</div>' +
-        FRAME_ORDER.map(function (key) { var fr = FRAMES[key]; return '<button class="btn sub block" data-present-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + '（' + fr.pt + 'pt）</span></button>'; }).join('');
+        FRAME_ORDER.filter(function (key) { return !FRAMES[key].ach; }).map(function (key) { var fr = FRAMES[key]; return '<button class="btn sub block" data-present-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + '（' + fr.pt + 'pt）</span></button>'; }).join('');
       gp.querySelectorAll('[data-present-pt]').forEach(function (b) {
         b.addEventListener('click', function () { sendPointsPresent(parseInt(b.getAttribute('data-present-pt'), 10)); });
       });
@@ -2429,12 +2457,18 @@
       b.addEventListener('click', function () { buyPack(b.getAttribute('data-pack')); });
     });
     var fl = framesLoad();
-    $('gift-frames').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🎀 アイコン枠（有料ポイントで購入・ずっと使える）</div>' + FRAME_ORDER.map(function (key) {
+    $('gift-frames').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🎀 アイコン枠（購入 or 実績でもらえる・ずっと使える）</div>' + FRAME_ORDER.map(function (key) {
       var fr = FRAMES[key];
       var owned = fl.owned.indexOf(key) >= 0;
       var equipped = fl.equip === key;
       var label = equipped ? '装備中 ✓' : owned ? '装備する' : (fr.pt + 'ptで買う');
-      return '<button class="btn sub block" data-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカードのアイコンに付く飾り枠</span></span></button>';
+      var sub = 'メンバーカードのアイコンに付く飾り枠';
+      if (fr.ach && !owned) {
+        var ac2 = achvLoad();
+        label = '🔒 実績でもらえる';
+        sub = fr.cond + '（' + Math.min(ac2[fr.ach] || 0, fr.need) + '/' + fr.need + '）・買えません';
+      }
+      return '<button class="btn sub block" data-frame="' + key + '" style="margin-top:8px;text-align:left">' + framePreviewHtml(key) + '<span style="vertical-align:middle">' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">' + sub + '</span></span></button>';
     }).join('') + (fl.equip ? '<button class="btn sub block" data-frame-off="1" style="margin-top:8px">枠をはずす</button>' : '');
     $('gift-frames').querySelectorAll('[data-frame]').forEach(function (b) {
       b.addEventListener('click', function () { buyFrame(b.getAttribute('data-frame')); });
@@ -3180,6 +3214,7 @@
         if (csc > cst.best) { cst.best = csc; cst.label = cfin.result; }
         if (cfin.dice[0] === cfin.dice[1] && cfin.dice[1] === cfin.dice[2]) cst.peka++;
         state.chinStats[ev.who] = cst;
+        if (ev.who === me.id && cfin.dice[0] === 1 && cfin.dice[1] === 1 && cfin.dice[2] === 1) bumpAchv('pinzoro');
         chinchiroFeed.unshift({ who: ev.who, dice: cfin.dice, result: cfin.result, ts: ev.ts || Date.now() });
         chinchiroFeed = chinchiroFeed.slice(0, 8);
         playChinchiroFx(ev);
@@ -3289,6 +3324,7 @@
       case 'ojitap': {
         var O = state.ojisan;
         if (!O || O.done || O.opened[ev.idx]) break;
+        if (ev.by === me.id) bumpAchv('ojitaps');
         if (ev.idx === O.bomb) {
           O.done = true; O.loser = ev.by;
           state.ojiStats[ev.by] = (state.ojiStats[ev.by] || 0) + 1;
