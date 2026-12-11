@@ -647,9 +647,12 @@
       .dice-img { width: 1.15em; height: 1.15em; object-fit: cover; border-radius: 22%; vertical-align: -0.22em; }
       .dice-row .dice-img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,.45); vertical-align: middle; }
       .dice-row span.peka { filter: drop-shadow(0 0 14px rgba(255, 214, 10, .95)); }
-      .chin-gogo { text-align: center; background: radial-gradient(ellipse at 50% 38%, #4a2c14, #1c0f06 75%); border: 3px solid #8a5a20; border-radius: 16px; padding: 10px 10px 8px; margin-top: 10px; box-shadow: 0 0 30px rgba(255, 170, 0, .9), inset 0 0 18px rgba(255, 170, 0, .35); animation: gogoPulse .45s ease-in-out infinite alternate; }
-      .chin-gogo span { display: block; font-size: 13px; font-weight: 800; letter-spacing: .14em; color: #ffd76a; text-shadow: 0 0 8px rgba(255, 170, 0, .9); margin-top: 2px; }
-      .chin-gogo b { display: block; font-size: 46px; font-weight: 900; font-style: italic; letter-spacing: .02em; line-height: 1.05; background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dff8a, #4fc3f7, #b388ff, #ff5f6d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255, 200, 40, .85)); }
+      .chin-gogo { text-align: center; background: linear-gradient(180deg, #2a1a0c, #1c0f06); border: 3px solid #54401f; border-radius: 16px; padding: 10px 10px 8px; margin-top: 10px; box-shadow: inset 0 0 14px rgba(0,0,0,.65); }
+      .chin-gogo.on { background: radial-gradient(ellipse at 50% 38%, #4a2c14, #1c0f06 75%); border-color: #8a5a20; box-shadow: 0 0 30px rgba(255, 170, 0, .9), inset 0 0 18px rgba(255, 170, 0, .35); animation: gogoPulse .45s ease-in-out infinite alternate; }
+      .chin-gogo span { display: block; font-size: 13px; font-weight: 800; letter-spacing: .14em; color: #6b5322; margin-top: 2px; }
+      .chin-gogo.on span { color: #ffd76a; text-shadow: 0 0 8px rgba(255, 170, 0, .9); }
+      .chin-gogo b { display: block; font-size: 46px; font-weight: 900; font-style: italic; letter-spacing: .02em; line-height: 1.05; color: #57431f; }
+      .chin-gogo.on b { background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dff8a, #4fc3f7, #b388ff, #ff5f6d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255, 200, 40, .85)); }
       @keyframes gogoPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
       .dice-result.big-hand { font-size: 27px; font-weight: 900; color: var(--gold); animation: gogoPulse .38s ease-in-out 3 alternate; }
       .dice-row.spinning .dice-img { animation: dice-guruguru .18s linear infinite; }
@@ -1072,7 +1075,7 @@
           <h3>🎲 チンチロ</h3>
           <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。光るタイミングは長押し中（先ペカ）か、サイコロが止まった瞬間（後ペカ）の2パターン。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
-          <div id="chin-gogo" class="chin-gogo hidden"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
+          <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
           <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
@@ -4302,10 +4305,10 @@
     var d = dice.slice().sort(function (a, b) { return a - b; });
     var isZoro = d[0] === d[1] && d[1] === d[2];
     var gg = $('chin-gogo');
-    if (gogo && gg) gg.classList.remove('hidden');
+    if (gogo && gg) gg.classList.add('on');
     var finish = function () {
       res.classList.remove('big-hand');
-      if (gg) gg.classList.add('hidden');
+      if (gg) gg.classList.remove('on');
       done();
     };
     var glowDice = function (on) {
@@ -4345,7 +4348,7 @@
       var fin = chinchiroFinal(ev);
       setDiceRow(fin.dice);
       res.textContent = memberName(ev.who) + '：' + fin.result;
-      if (ev.gogo) { var gg2 = $('chin-gogo'); if (gg2) { gg2.classList.remove('hidden'); setTimeout(function () { gg2.classList.add('hidden'); }, 1600); } }
+      if (ev.gogo) { var gg2 = $('chin-gogo'); if (gg2) { gg2.classList.add('on'); setTimeout(function () { gg2.classList.remove('on'); }, 1600); } }
       return;
     }
     fxPlaying = true;
@@ -8239,7 +8242,7 @@
     chinGogo = Math.random() < 1 / 16;
     chinGogoPre = chinGogo && Math.random() < 0.25;
     var gg0 = $('chin-gogo');
-    if (gg0) gg0.classList.toggle('hidden', !chinGogoPre);
+    if (gg0) gg0.classList.toggle('on', chinGogoPre);
     if (chinGogoPre) { sndPeka(); if (navigator.vibrate) navigator.vibrate(80); }
     $('dice-result').textContent = 'パワーをためて…離すと投げます';
     $('btn-chinchiro').textContent = '離して投げる！';
@@ -8278,7 +8281,7 @@
     publish(ev);
     chinGogo = false;
     var gg1 = $('chin-gogo');
-    if (gg1 && !chinGogoPre) gg1.classList.add('hidden');
+    if (gg1 && !chinGogoPre) gg1.classList.remove('on');
     chinGogoPre = false;
   }
   $('btn-chinchiro').addEventListener('pointerdown', function (e) { e.preventDefault(); startChinchiroSpin(); });
