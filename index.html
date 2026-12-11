@@ -566,6 +566,16 @@
       .member.skin-gold, .pvskin.skin-gold { border: 2px solid #d4af37; background: linear-gradient(160deg, #fffbe8, #ffedb3); box-shadow: 0 4px 18px rgba(212,175,55,.45); }
       .member.skin-fire, .pvskin.skin-fire { border: 2px solid #ff6b35; background: linear-gradient(160deg, #fff3e8, #ffd9c2); box-shadow: 0 4px 18px rgba(255,80,40,.4); }
       .pvskin { border-radius: 12px; padding: 8px 10px; margin-right: 10px; display: inline-block; vertical-align: middle; font-weight: 800; font-size: 12.5px; }
+      .pack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+      .pack-card { position: relative; overflow: visible; border: 2px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px 6px 12px; text-align: center; cursor: pointer; font: inherit; color: var(--ink); }
+      .pack-card .pk-coin { font-size: 30px; line-height: 1; }
+      .pack-card .pk-pt { font-size: 19px; font-weight: 900; margin-top: 6px; }
+      .pack-card .pk-price { font-size: 14px; font-weight: 800; color: var(--accent); margin-top: 2px; }
+      .pack-card .pk-note { font-size: 10.5px; color: var(--ink-soft); margin-top: 4px; line-height: 1.35; }
+      .pack-card.pop { border-color: #d4af37; background: linear-gradient(170deg, #fffbe8, #fff3c4); box-shadow: 0 6px 18px rgba(212,175,55,.35); }
+      .pack-ribbon { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 900; color: #fff; border-radius: 999px; padding: 2px 10px; }
+      .pack-ribbon.pop { background: linear-gradient(90deg, #ff2e88, #ff7a1a); }
+      .pack-ribbon.best { background: linear-gradient(90deg, #b8860b, #d4af37); }
       .fr-preview { margin-right: 10px; vertical-align: middle; }
       .fr-preview .avatar { width: 34px; height: 34px; font-size: 16px; }
       @keyframes frSway { from { transform: translate(-50%, -50%) rotate(-10deg); } to { transform: translate(-50%, -50%) rotate(12deg); } }
@@ -2237,9 +2247,9 @@
     } catch (e) {}
   }
   var POINT_PACKS = {
-    p500: { pt: 500, price: 50, url: 'https://buy.stripe.com/28E28q22g2csf27c1H9EI06' },
-    p1500: { pt: 1500, price: 100, url: 'https://buy.stripe.com/cNi9ASeP204kcTZghX9EI07' },
-    p5000: { pt: 5000, price: 300, url: 'https://buy.stripe.com/4gM4gygXacR6f275Dj9EI08' }
+    p500: { pt: 500, price: 50, url: 'https://buy.stripe.com/28E28q22g2csf27c1H9EI06', note: 'まずはお試し<br>1pt = ¥0.10' },
+    p1500: { pt: 1500, price: 100, url: 'https://buy.stripe.com/cNi9ASeP204kcTZghX9EI07', ribbon: '人気', note: '33%お得<br>1pt ≈ ¥0.067' },
+    p5000: { pt: 5000, price: 300, url: 'https://buy.stripe.com/4gM4gygXacR6f275Dj9EI08', ribbon: 'いちばんお得', note: '40%お得<br>1pt = ¥0.06' }
   };
   function buyPack(key) {
     var p = POINT_PACKS[key]; if (!p) return;
@@ -2526,10 +2536,11 @@
     } else {
       gp.innerHTML = '';
     }
-    $('gift-packs').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🪙 ポイントを買う</div>' + Object.keys(POINT_PACKS).map(function (key) {
+    $('gift-packs').innerHTML = '<div class="pack-grid">' + Object.keys(POINT_PACKS).map(function (key) {
       var p = POINT_PACKS[key];
-      return '<button class="btn sub block" data-pack="' + key + '" style="margin-top:8px">' + p.pt + 'pt（¥' + p.price + '）</button>';
-    }).join('');
+      var rib = p.ribbon ? '<span class="pack-ribbon ' + (key === 'p1500' ? 'pop' : 'best') + '">' + p.ribbon + '</span>' : '';
+      return '<button type="button" class="pack-card' + (key === 'p1500' ? ' pop' : '') + '" data-pack="' + key + '">' + rib + '<div class="pk-coin">🪙</div><div class="pk-pt">' + p.pt.toLocaleString() + 'pt</div><div class="pk-price">¥' + p.price + '</div><div class="pk-note">' + p.note + '</div></button>';
+    }).join('') + '</div><p class="keep-desc" style="color:var(--ink-soft);font-size:12px;margin-top:10px">有料ポイントは期限なし。⭐ギフト 100pt〜／👑クラウン 300pt／🎀枠・名前・カード 300pt〜 で使えます。支払いはStripeの安全なページで、終わると自動で戻って加算されます。</p>';
     $('gift-packs').querySelectorAll('[data-pack]').forEach(function (b) {
       b.addEventListener('click', function () { buyPack(b.getAttribute('data-pack')); });
     });
