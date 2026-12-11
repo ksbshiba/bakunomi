@@ -548,6 +548,13 @@
       .fr-crown { background: linear-gradient(135deg, #fff7c0, #d4af37, #fff2b0, #b8860b, #ffe97a); box-shadow: 0 0 0 2px #fff, 0 0 22px rgba(212,175,55,1), inset 0 0 9px rgba(255,255,255,.85); }
       .fr-crown .fr-motif { animation: frTwinkle 1.7s ease-in-out infinite alternate; animation-delay: var(--d); }
       .fr-crown .fr-badge { top: -14px; right: auto; left: 50%; transform: translateX(-50%); font-size: 20px; }
+      .fr-img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; pointer-events: none; z-index: 2; }
+      .fr-crown .fr-img { animation: frShine 3s ease-in-out infinite; }
+      .fr-gold .fr-img { animation: frShine 3.6s ease-in-out infinite; }
+      .fr-fire .fr-img { animation: frShine 1.5s ease-in-out infinite; }
+      .fr-rainbow .fr-img { animation: frHueSlow 10s linear infinite; }
+      @keyframes frShine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
+      @keyframes frHueSlow { to { filter: hue-rotate(360deg); } }
       .fr-preview { margin-right: 10px; vertical-align: middle; }
       .fr-preview .avatar { width: 34px; height: 34px; font-size: 16px; }
       @keyframes frSway { from { transform: translate(-50%, -50%) rotate(-10deg); } to { transform: translate(-50%, -50%) rotate(12deg); } }
@@ -2293,14 +2300,14 @@
   /* Icon frames: cosmetics bought with PAID points only. Owned forever on
      this device; the equipped frame syncs to the room. */
   var FRAMES = {
-    sakura: { name: 'さくら', e: '🌸', pt: 300, badge: '🌸', motifs: ['🌸', '🌸', '🌸', '🌸', '🌸', '🌸'] },
-    beer: { name: 'ビール泡', e: '🍺', pt: 300, badge: '🍺', motifs: ['🫧', '⚪', '🫧', '⚪', '🫧'] },
-    ice: { name: 'こおり', e: '❄️', pt: 300, badge: '❄️', motifs: ['❄️', '✦', '❄️', '✦', '❄️', '✦'] },
-    gold: { name: 'キラキラ金', e: '✨', pt: 500, badge: '✨', motifs: ['✨', '⭐', '✨', '⭐', '✨', '⭐'] },
-    heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖', motifs: ['💗', '💓', '💗', '💓', '💗'] },
-    fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥', motifs: ['🔥', '🔥', '🔥', '🔥', '🔥', '🔥'] },
-    rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈', motifs: ['⭐', '✨', '⭐', '✨', '⭐', '✨'] },
-    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑', motifs: ['✨', '💎', '✨', '💎', '✨', '💎'] }
+    sakura: { name: 'さくら', e: '🌸', pt: 300, badge: '🌸', img: 1, size: 183, motifs: ['🌸', '🌸', '🌸', '🌸', '🌸', '🌸'] },
+    beer: { name: 'ビール泡', e: '🍺', pt: 300, badge: '🍺', img: 1, size: 208, motifs: ['🫧', '⚪', '🫧', '⚪', '🫧'] },
+    ice: { name: 'こおり', e: '❄️', pt: 300, badge: '❄️', img: 1, size: 184, motifs: ['❄️', '✦', '❄️', '✦', '❄️', '✦'] },
+    gold: { name: 'キラキラ金', e: '✨', pt: 500, badge: '✨', img: 1, size: 165, motifs: ['✨', '⭐', '✨', '⭐', '✨', '⭐'] },
+    heart: { name: 'ハート', e: '💖', pt: 500, badge: '💖', img: 1, size: 158, motifs: ['💗', '💓', '💗', '💓', '💗'] },
+    fire: { name: 'ほのお', e: '🔥', pt: 800, badge: '🔥', img: 1, size: 196, motifs: ['🔥', '🔥', '🔥', '🔥', '🔥', '🔥'] },
+    rainbow: { name: 'レインボー', e: '🌈', pt: 800, badge: '🌈', img: 1, size: 158, motifs: ['⭐', '✨', '⭐', '✨', '⭐', '✨'] },
+    crown: { name: '王冠', e: '👑', pt: 1000, badge: '👑', img: 1, size: 164, motifs: ['✨', '💎', '✨', '💎', '✨', '💎'] }
   };
   var FRAME_ORDER = ['sakura', 'beer', 'ice', 'gold', 'heart', 'fire', 'rainbow', 'crown'];
   function framesLoad() {
@@ -2319,6 +2326,7 @@
   function frameOrnaments(key) {
     var F = FRAMES[key];
     if (!F) return '';
+    if (F.img) return '<img class="fr-img" src="img/frames/' + key + '.webp" style="width:' + (F.size || 172) + '%" alt="">';
     var out = '';
     var ms = F.motifs || [];
     for (var i = 0; i < ms.length; i++) {
