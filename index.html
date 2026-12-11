@@ -1018,12 +1018,6 @@
             <p class="desc" id="ci-status" style="margin-top:8px"></p>
           </div>
         </div>
-        <div class="card" id="points-bar" style="display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:12px">
-          <span style="font-size:20px">🪙</span>
-          <span style="font-weight:800">ばくポ <span id="points-balance">0</span>pt</span>
-          <span style="color:var(--ink-soft);font-size:12px">参加・乾杯・写真で貯まる</span>
-          <button class="mini-btn" id="btn-points-buy" style="margin-left:auto">＋ 買う</button>
-        </div>
         <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
@@ -1757,9 +1751,9 @@
         <div class="info-sheet">
           <div class="info-title" id="gift-sheet-title">🎁 ギフトを贈る</div>
           <div id="gift-balance" style="font-weight:800;margin-top:6px">残高 0pt</div>
+          <div id="gift-packs"></div>
           <div id="gift-list"></div>
           <div id="gift-present"></div>
-          <div id="gift-packs"></div>
           <div id="gift-frames"></div>
           <div id="gift-namefx"></div>
           <div id="gift-cardskins"></div>
@@ -8669,7 +8663,6 @@
     return lines.join('\n');
   }
   $('btn-gift-close').addEventListener('click', function () { $('gift-sheet').classList.add('hidden'); });
-  $('btn-points-buy').addEventListener('click', function () { openGift(null); });
   $('head-points').addEventListener('click', function () { openGift(null); });
   $('btn-gift-overlay-close').addEventListener('click', function () { $('gift-overlay').classList.add('hidden'); });
   $('btn-night-copy').addEventListener('click', function () {
