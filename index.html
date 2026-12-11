@@ -398,6 +398,9 @@
       .oji-cell.opened { background: transparent; border-color: transparent; cursor: default; opacity: 0; pointer-events: none; }
       .oji-cell.bomb { background: #5b1220; border-color: var(--red); }
       .oji-cell:active { transform: scale(.94); }
+      #oji-grid .oji-cell.opened { opacity: .5; background: var(--surface-2); border-color: var(--line); pointer-events: none; }
+      .oji-speech { margin-top: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.5; text-align: left; }
+      .oji-rant { margin-top: 10px; background: #fff8e6; color: #4a2c00; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; text-align: left; max-height: 38vh; overflow-y: auto; }
       .oji-overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(30,0,8,.72); }
       .oji-overlay.hidden { display: none; }
       .oji-zoom { font-size: 150px; line-height: 1.05; animation: ojiZoom .55s cubic-bezier(.2,1.6,.4,1); filter: drop-shadow(0 0 26px rgba(255,77,94,.8)); }
@@ -1157,7 +1160,7 @@
         </div>
         <div class="game-card" data-game="ojisan">
           <h3>👴 怒るおじさん</h3>
-          <p class="desc">おじさんの顔が並んでいます。この中に1人だけ「怒るおじさん」がいます。順番に1つずつタップして、怒るおじさんを引き当てた人が負け。ハズレの顔はセーフです。</p>
+          <p class="desc">おじさんが並んでいます。この中に1人だけ「怒るおじさん」がいます。順番に1つずつタップして、怒るおじさんを引き当てた人が負け。セーフのおじさんは一言しゃべるヨ。本物を引くと、長〜いおじさん説教が待っているゾ。</p>
           <div class="field"><label>おじさんの数</label>
             <div class="seg" id="oji-count-seg">
               <button data-oji-count="9" class="on">9</button><button data-oji-count="16">16</button><button data-oji-count="25">25</button><button data-oji-count="36">36</button>
@@ -1166,6 +1169,7 @@
           <button class="btn block" id="btn-oji-start">▶ スタート（全員に共有）</button>
           <button class="btn sub block hidden" id="btn-oji-end" style="margin-top:10px">やめる</button>
           <div id="oji-status" style="margin-top:12px;font-weight:700"></div>
+          <div id="oji-speech" class="oji-speech hidden"></div>
           <div id="oji-grid" class="oji-grid g9"></div>
           <div id="oji-stats" style="margin-top:12px"></div>
         </div>
@@ -1701,6 +1705,7 @@
           <div class="oji-zoom">😡</div>
           <div class="kc-text">怒るおじさん登場！</div>
           <div class="kc-count" id="oji-loser"></div>
+          <div class="oji-rant hidden" id="oji-rant"></div>
           <div class="kc-btns"><button class="btn sub" id="btn-oji-overlay-close">閉じる</button></div>
         </div>
       </div>
@@ -3156,6 +3161,7 @@
           showOjisanLose(ev.by);
         } else {
           O.opened[ev.idx] = 1;
+          O.lastLine = OJI_LINES[(ev.idx + O.turn) % OJI_LINES.length];
           O.turn++;
           if (remote) sndDrink();
         }
@@ -6837,8 +6843,31 @@
     openGame('pack');
   }
   /* ================= ojisan (angry ojisan roulette) ================= */
-  var OJI_FACES = ['👴', '🧔', '👨', '👨\u200d🦰', '👨\u200d🦱', '👨\u200d🦳', '👨\u200d🦲', '🧓', '👨\u200d🦯', '🧑\u200d🦲'];
+  var OJI_FACES = ['👴', '🧓', '👨\u200d🦲', '👨\u200d🦳', '🧔', '🥸', '👨\u200d🦰', '👨\u200d🦱', '😎', '🧑\u200d🦲', '👨', '👱\u200d♂️'];
   var OJI_SAFE = ['😌', '😆', '🥴', '😜', '😎', '🤪'];
+  var OJI_LINES = [
+    '「おじさんは怒ってないヨ？怒ってないカラネ😅💦」',
+    '「最近の若いモンは運がイイねぇ〜😌」',
+    '「酒は飲んでも、飲まれるなヨ。それが大人ダゾ🍺」',
+    '「ダジャレ言っちゃうヨ…『ふとんが吹っ飛んだ』…サムかったカナ🥶」',
+    '「昔はナ、この辺は全部畑だったんダヨ🌾」',
+    '「無理しないで、たまには早く寝なヨ〜🌙」',
+    '「おじさん構文って知ってるカナ？絵文字が多いのがポイントだゾ😄✨」',
+    '「その調子その調子！おじさん応援してるカラネ📣」',
+    '「セーフ！でも本物の怒るおじさんは、まだ潜んでるゾ…👀」',
+    '「健康第一！野菜もちゃんと食べるんダヨ🥦」',
+    '「いい飲みっぷりだネ〜、おじさんの若い頃みたいダヨ😌」',
+    '「お腹空いてナイ？おじさん、枝豆くらい奢っちゃうゾ🫛」',
+    '「LINEの返信は早い方がイイって、家族に怒られたヨ…📱💦」',
+    '「今日はツイてるネ！おじさんは宝くじ外れたケド😂」'
+  ];
+  var OJI_RANTS = [
+    '「😡ちょっと‼️おじさんは怒ってるゾ💢どうして誰もおじさんの話を最後まで聞かないのかナ⁉️昔はナ、年上をもっと敬ったもんダヨ…😤まぁイイ、今日のトコロは一杯飲んで忘れようジャないか🍺反省は明日からでイイからネ😅✨」',
+    '「😡コラコラコラ‼️おじさんの若い頃はナ、負けたら即一気飲みだったんダヨ🍺今はコンプライアンスとかでナ…ブツブツ…😤とにかく！罰ゲームはキッチリやるんダゾ、約束ダヨ‼️」',
+    '「😡待て待て待て〜‼️人の話は目を見て聞くんダヨ👀おじさんが新入社員の頃はナ、上司の説教は正座で2時間だったんダヨ…🧎まぁ今は令和だカラネ、説教は30秒で終わらせるヨ😅特別ダゾ✨」',
+    '「😡お〜い‼️聞いてるカナ⁉️おじさんの武勇伝はまだ3割しか話してナイんダヨ💦昔、カラオケで100点を出した事もあってナ…🎤まぁ今日はこの辺にしといてやるヨ、感謝しなサイ😤✨」',
+    '「😡ダメだダメだ‼️おじさんのLINEを見てみなサイ、絵文字の使い方からして若いモンとは違うんダヨ📱✨…って、怒ってる場合じゃなかったネ😅せっかくの飲み会ダ、楽しくいこうジャないか🍻カンパ〜イ‼️」'
+  ];
   var ojiCountSel = 9;
   function ojiTurnId() {
     var O = state.ojisan;
@@ -6865,8 +6894,13 @@
       var tid = ojiTurnId();
       $('oji-status').innerHTML = (tid === me.id ? '👉 あなたの番！ どれか1つタップ' : '👉 ' + esc(memberName(tid)) + ' さんの番') + '（残り ' + remain + ' 人）';
     }
+    var sp = $('oji-speech');
+    if (sp) {
+      if (O.lastLine) { sp.textContent = O.lastLine; sp.classList.remove('hidden'); }
+      else sp.classList.add('hidden');
+    }
     grid.innerHTML = O.faces.map(function (f, i) {
-      if (O.opened[i]) return '<button class="oji-cell opened" disabled></button>';
+      if (O.opened[i]) return '<button class="oji-cell opened" disabled>' + OJI_SAFE[i % OJI_SAFE.length] + '</button>';
       if (O.done && i === O.bomb) return '<button class="oji-cell bomb" disabled>😡</button>';
       return '<button class="oji-cell" data-oji-cell="' + i + '">' + f + '</button>';
     }).join('');
@@ -6881,6 +6915,9 @@
   }
   function showOjisanLose(loserId) {
     $('oji-loser').textContent = memberName(loserId) + ' さんの負け！';
+    var O = state.ojisan;
+    var rant = $('oji-rant');
+    if (rant && O) { rant.textContent = OJI_RANTS[O.bomb % OJI_RANTS.length]; rant.classList.remove('hidden'); }
     $('oji-overlay').classList.remove('hidden');
     sndGloom();
     if (navigator.vibrate) navigator.vibrate([120, 60, 200]);
