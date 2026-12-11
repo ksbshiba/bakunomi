@@ -555,6 +555,16 @@
       .fr-rainbow .fr-img { animation: frHueSlow 10s linear infinite; }
       @keyframes frShine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
       @keyframes frHueSlow { to { filter: hue-rotate(360deg); } }
+      .nfx { font-weight: 900; }
+      .nfx-sakura { background: linear-gradient(90deg, #ff5d8f, #ffb3c8, #ff5d8f); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: nfxSlide 4s linear infinite; }
+      .nfx-gold { background: linear-gradient(90deg, #b8860b, #ffd700, #fff6c9, #ffd700, #b8860b); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: nfxSlide 3s linear infinite; }
+      .nfx-rainbow { background: linear-gradient(90deg, #ff5d5d, #ffb84d, #f9e04d, #6bff8f, #4dc9ff, #b84dff, #ff5db4, #ff5d5d); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: nfxSlide 2.6s linear infinite; }
+      @keyframes nfxSlide { to { background-position: 200% 0; } }
+      .member.skin-sakura, .pvskin.skin-sakura { border: 2px solid #ff9ec4; background: linear-gradient(160deg, #fff5f9, #ffe9f2); box-shadow: 0 4px 14px rgba(255,93,143,.25); }
+      .member.skin-ice, .pvskin.skin-ice { border: 2px solid #7fd4ff; background: linear-gradient(160deg, #f4fbff, #e2f4ff); box-shadow: 0 4px 14px rgba(79,184,255,.25); }
+      .member.skin-gold, .pvskin.skin-gold { border: 2px solid #d4af37; background: linear-gradient(160deg, #fffbe8, #ffedb3); box-shadow: 0 4px 18px rgba(212,175,55,.45); }
+      .member.skin-fire, .pvskin.skin-fire { border: 2px solid #ff6b35; background: linear-gradient(160deg, #fff3e8, #ffd9c2); box-shadow: 0 4px 18px rgba(255,80,40,.4); }
+      .pvskin { border-radius: 12px; padding: 8px 10px; margin-right: 10px; display: inline-block; vertical-align: middle; font-weight: 800; font-size: 12.5px; }
       .fr-preview { margin-right: 10px; vertical-align: middle; }
       .fr-preview .avatar { width: 34px; height: 34px; font-size: 16px; }
       @keyframes frSway { from { transform: translate(-50%, -50%) rotate(-10deg); } to { transform: translate(-50%, -50%) rotate(12deg); } }
@@ -1736,6 +1746,8 @@
           <div id="gift-present"></div>
           <div id="gift-packs"></div>
           <div id="gift-frames"></div>
+          <div id="gift-namefx"></div>
+          <div id="gift-cardskins"></div>
           <div style="font-weight:800;margin:14px 0 4px">🔁 有料ポイントの引き継ぎ</div>
           <p class="keep-desc" style="color:var(--ink-soft);font-size:12px">機種変のときはコードで有料ポイントだけ移せます（無料ポイントは移せません）。</p>
           <button class="btn sub block" id="btn-points-code-show" style="margin-top:8px">📤 引き継ぎコードを表示</button>
@@ -2403,6 +2415,67 @@
     renderMemberGrid();
     if ($('gift-sheet') && !$('gift-sheet').classList.contains('hidden')) openGift(giftTarget);
   }
+  /* Name effects & card skins: paid-points cosmetics, device-local, synced like frames. */
+  var NAMEFX = {
+    sakura: { name: 'さくら名', pt: 300 },
+    gold: { name: 'キラキラ金名', pt: 500 },
+    rainbow: { name: 'レインボー名', pt: 800 }
+  };
+  var NAMEFX_ORDER = ['sakura', 'gold', 'rainbow'];
+  var CARDSKINS = {
+    sakura: { name: 'さくらカード', pt: 300 },
+    ice: { name: 'こおりカード', pt: 300 },
+    gold: { name: '黄金カード', pt: 500 },
+    fire: { name: 'ほのおカード', pt: 800 }
+  };
+  var CARDSKIN_ORDER = ['sakura', 'ice', 'gold', 'fire'];
+  function namefxLoad() { try { return JSON.parse(localStorage.getItem('bakunomi_namefx_v1')) || { owned: [], equip: '' }; } catch (e) { return { owned: [], equip: '' }; } }
+  function namefxSave(f) { try { localStorage.setItem('bakunomi_namefx_v1', JSON.stringify(f)); } catch (e) {} }
+  function myNameFx() { var f = namefxLoad(); return f.equip && NAMEFX[f.equip] ? f.equip : ''; }
+  function memberNameFx(id) { var m = state.members[id]; return (m && m.namefx && NAMEFX[m.namefx]) ? m.namefx : ''; }
+  function nameFxHtml(id, text) { var fx = memberNameFx(id); return fx ? '<span class="nfx nfx-' + fx + '">' + text + '</span>' : text; }
+  function buyNameFx(key) {
+    var fr = NAMEFX[key]; if (!fr) return;
+    var f = namefxLoad();
+    if (f.owned.indexOf(key) >= 0) { equipNameFx(key); return; }
+    if (!spendPaid(fr.pt)) { toast('有料ポイントが足りません（' + fr.pt + 'pt）。無料ポイントでは買えません'); return; }
+    f.owned.push(key);
+    namefxSave(f);
+    toast('✨ 「' + fr.name + '」を買いました！');
+    equipNameFx(key);
+  }
+  function equipNameFx(key) {
+    var f = namefxLoad();
+    f.equip = (key && f.owned.indexOf(key) >= 0) ? key : '';
+    namefxSave(f);
+    if (me && state.members && state.members[me.id]) state.members[me.id].namefx = f.equip;
+    publish({ t: 'namefx', fx: f.equip });
+    renderMemberGrid();
+    if ($('gift-sheet') && !$('gift-sheet').classList.contains('hidden')) openGift(giftTarget);
+  }
+  function cardskinLoad() { try { return JSON.parse(localStorage.getItem('bakunomi_cardskin_v1')) || { owned: [], equip: '' }; } catch (e) { return { owned: [], equip: '' }; } }
+  function cardskinSave(f) { try { localStorage.setItem('bakunomi_cardskin_v1', JSON.stringify(f)); } catch (e) {} }
+  function myCardSkin() { var f = cardskinLoad(); return f.equip && CARDSKINS[f.equip] ? f.equip : ''; }
+  function memberCardSkin(id) { var m = state.members[id]; return (m && m.cardskin && CARDSKINS[m.cardskin]) ? m.cardskin : ''; }
+  function buyCardSkin(key) {
+    var fr = CARDSKINS[key]; if (!fr) return;
+    var f = cardskinLoad();
+    if (f.owned.indexOf(key) >= 0) { equipCardSkin(key); return; }
+    if (!spendPaid(fr.pt)) { toast('有料ポイントが足りません（' + fr.pt + 'pt）。無料ポイントでは買えません'); return; }
+    f.owned.push(key);
+    cardskinSave(f);
+    toast('🪟 「' + fr.name + '」を買いました！');
+    equipCardSkin(key);
+  }
+  function equipCardSkin(key) {
+    var f = cardskinLoad();
+    f.equip = (key && f.owned.indexOf(key) >= 0) ? key : '';
+    cardskinSave(f);
+    if (me && state.members && state.members[me.id]) state.members[me.id].cardskin = f.equip;
+    publish({ t: 'cardskin', skin: f.equip });
+    renderMemberGrid();
+    if ($('gift-sheet') && !$('gift-sheet').classList.contains('hidden')) openGift(giftTarget);
+  }
   /* Gift items are paid with points and granted instantly in-app. */
   var GIFT_ITEMS = {
     bignice: { e: '⭐', name: '特大ないすぅ', pt: 100, desc: '大きな⭐と音で届く、特別なないすぅ（ランキングに金色で記録）' },
@@ -2475,6 +2548,33 @@
     });
     var offBtn = $('gift-frames').querySelector('[data-frame-off]');
     if (offBtn) offBtn.addEventListener('click', function () { equipFrame(''); });
+    var myNameDisp = esc(((state.members[me.id] || {}).name || 'あなた'));
+    var nf = namefxLoad();
+    $('gift-namefx').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">✨ 名前エフェクト（有料ポイントで購入・ずっと使える）</div>' + NAMEFX_ORDER.map(function (key) {
+      var fr = NAMEFX[key];
+      var owned = nf.owned.indexOf(key) >= 0;
+      var equipped = nf.equip === key;
+      var label = equipped ? '装備中 ✓' : owned ? '装備する' : (fr.pt + 'ptで買う');
+      return '<button class="btn sub block" data-namefx="' + key + '" style="margin-top:8px;text-align:left"><span class="nfx nfx-' + key + '" style="font-size:17px;margin-right:10px">' + myNameDisp + '</span><span style="vertical-align:middle">' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカードの名前が光ります</span></span></button>';
+    }).join('') + (nf.equip ? '<button class="btn sub block" data-namefx-off="1" style="margin-top:8px">名前エフェクトをはずす</button>' : '');
+    $('gift-namefx').querySelectorAll('[data-namefx]').forEach(function (b) {
+      b.addEventListener('click', function () { buyNameFx(b.getAttribute('data-namefx')); });
+    });
+    var nfOff = $('gift-namefx').querySelector('[data-namefx-off]');
+    if (nfOff) nfOff.addEventListener('click', function () { equipNameFx(''); });
+    var cs = cardskinLoad();
+    $('gift-cardskins').innerHTML = '<div style="font-weight:800;margin:14px 0 4px">🪟 カード枠（有料ポイントで購入・ずっと使える）</div>' + CARDSKIN_ORDER.map(function (key) {
+      var fr = CARDSKINS[key];
+      var owned = cs.owned.indexOf(key) >= 0;
+      var equipped = cs.equip === key;
+      var label = equipped ? '装備中 ✓' : owned ? '装備する' : (fr.pt + 'ptで買う');
+      return '<button class="btn sub block" data-cardskin="' + key + '" style="margin-top:8px;text-align:left"><span class="pvskin skin-' + key + '">' + myNameDisp + 'のカード</span><span style="vertical-align:middle">' + fr.name + ' ― ' + label + '<br><span style="font-size:12px;color:var(--ink-soft)">メンバーカード全体の枠と背景が変わります</span></span></button>';
+    }).join('') + (cs.equip ? '<button class="btn sub block" data-cardskin-off="1" style="margin-top:8px">カード枠をはずす</button>' : '');
+    $('gift-cardskins').querySelectorAll('[data-cardskin]').forEach(function (b) {
+      b.addEventListener('click', function () { buyCardSkin(b.getAttribute('data-cardskin')); });
+    });
+    var csOff = $('gift-cardskins').querySelector('[data-cardskin-off]');
+    if (csOff) csOff.addEventListener('click', function () { equipCardSkin(''); });
     $('gift-sheet').classList.remove('hidden');
   }
   function startGift(item) {
@@ -2753,7 +2853,7 @@
   function lobbyReplyTopic() { return TOPIC_PREFIX + 'lobby/' + room + '/' + (me ? me.id : 'anon'); }
   function joinRoomTopic() {
     client.subscribe(topic(), { qos: 0 }, function () {
-      publish({ t: 'join', member: Object.assign({}, me, { frame: myFrame() }) });
+      publish({ t: 'join', member: Object.assign({}, me, { frame: myFrame(), namefx: myNameFx(), cardskin: myCardSkin() }) });
       publish({ t: 'sync-req', from: me.id, reqId: uid() });
       everConnected = true;
     });
@@ -3159,6 +3259,16 @@
       case 'frame': {
         var fm = state.members[ev.from];
         if (fm) { fm.frame = (ev.frame && FRAMES[ev.frame]) ? ev.frame : ''; renderMemberGrid(); }
+        break;
+      }
+      case 'namefx': {
+        var nm = state.members[ev.from];
+        if (nm) { nm.namefx = (ev.fx && NAMEFX[ev.fx]) ? ev.fx : ''; renderMemberGrid(); }
+        break;
+      }
+      case 'cardskin': {
+        var cm2 = state.members[ev.from];
+        if (cm2) { cm2.cardskin = (ev.skin && CARDSKINS[ev.skin]) ? ev.skin : ''; renderMemberGrid(); }
         break;
       }
       case 'hostranks': {
@@ -4080,11 +4190,12 @@
       var kcal = kcalOf(id);
       var stage = alcStage(grams);
       var pct = Math.min(100, Math.round(grams / 80 * 100));
-      return '<div class="member' + (id === me.id ? ' me' : '') + '">' +
+      var skin = memberCardSkin(id);
+      return '<div class="member' + (id === me.id ? ' me' : '') + (skin ? ' skin-' + skin : '') + '">' +
         '<div class="m-top">' +
           frameWrapHtml(id, '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
             '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>') +
-          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + esc(m.name) + (id === me.id ? '（あなた）' : '') + '</div>' +
+          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + nameFxHtml(id, esc(m.name)) + (id === me.id ? '（あなた）' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
           ((state.resting && state.resting[id] > Date.now()) ? ' <span class="badge" style="background:#2b3a67;color:#cfe0ff">🛌 休憩中</span>' : '') +
@@ -6796,7 +6907,7 @@
     state = freshState();
     /* register myself locally right away: my card must appear even before
        (or without) a broker connection; the join event still goes out on connect */
-    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, frame: myFrame(), lastSeen: Date.now() };
+    state.members[me.id] = { id: me.id, name: me.name, alc: me.alc, gender: me.gender, joinedAt: me.joinedAt, frame: myFrame(), namefx: myNameFx(), cardskin: myCardSkin(), lastSeen: Date.now() };
     state.drinks[me.id] = [];
     if (pendingRestore && pendingRestore.room === pendingRoom) hydrateFromRecord(pendingRestore);
     state.seq = 1;
