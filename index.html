@@ -2137,6 +2137,15 @@
       </div>
     </div>
 
+    <!-- ============ NICE KEYBOARD (long-press quick picker) ============ -->
+    <div id="nice-kbd" class="hidden" style="position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--surface-2);border-top:2px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 34px rgba(0,0,0,.5)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+        <span id="nice-kbd-title" style="font-weight:800;font-size:14.5px">⭐ ないすぅ</span>
+        <button class="btn sub" id="btn-nice-kbd-close" style="padding:5px 14px">✕</button>
+      </div>
+      <div id="nice-kbd-keys" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+    </div>
+
     <!-- ============ CELEBRATE MODAL ============ -->
     <div class="modal-bg hidden" id="celebrate-modal">
       <div class="modal celebrate">
@@ -4523,9 +4532,7 @@
         if (lpTimer) clearTimeout(lpTimer);
         lpTimer = setTimeout(function () {
           lpFired = true; lpTimer = null;
-          var to = b.getAttribute('data-nice-for');
-          publish({ t: 'nice', from: me.id, to: to, tag: NICE_TAGS[0], ts: Date.now() });
-          toast('\u2B50 ' + memberName(to) + ' \u3055\u3093\u306B\u300C\u306A\u3044\u3059\u3045\uFF01\u300D\u3092\u9001\u308A\u307E\u3057\u305F\uFF08\u9577\u62BC\u3057\uFF1A' + NICE_TAGS[0] + '\uFF09', true);
+          openNiceKbd(b.getAttribute('data-nice-for'));
         }, 450);
       });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evn) {
@@ -5314,6 +5321,35 @@
     niceTarget = null;
   });
   $('btn-nice-cancel').addEventListener('click', function () { $('nice-modal').classList.add('hidden'); });
+
+  var niceKbdTarget = null;
+  function closeNiceKbd() {
+    var k = $('nice-kbd');
+    if (k) k.classList.add('hidden');
+    niceKbdTarget = null;
+  }
+  function openNiceKbd(id) {
+    niceKbdTarget = id;
+    $('nice-kbd-title').textContent = '⭐ ' + memberName(id) + ' さんにないすぅ！';
+    var box = $('nice-kbd-keys');
+    box.innerHTML = '';
+    NICE_TAGS.forEach(function (t, i) {
+      var b = document.createElement('button');
+      b.textContent = t;
+      b.style.cssText = 'padding:14px 6px;font-size:15.5px;font-weight:800;border-radius:12px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface);color:var(--ink);cursor:pointer' + (i === NICE_TAGS.length - 1 && NICE_TAGS.length % 2 === 1 ? ';grid-column:1 / -1' : '');
+      b.addEventListener('click', function () {
+        if (!niceKbdTarget) return;
+        var to = niceKbdTarget;
+        publish({ t: 'nice', from: me.id, to: to, tag: t, ts: Date.now() });
+        toast('⭐ ' + memberName(to) + ' さんに「ないすぅ！（' + t + '）」を送りました', true);
+        closeNiceKbd();
+      });
+      box.appendChild(b);
+    });
+    $('nice-kbd').classList.remove('hidden');
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  $('btn-nice-kbd-close').addEventListener('click', closeNiceKbd);
 
   /* ================= local voices (this device only) =================
      Two slots: 'kanpai' plays when a kanpai lands, 'nice' when someone
