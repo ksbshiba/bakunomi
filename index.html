@@ -304,6 +304,22 @@
       .tabbar button.center-tab.on { color: #fff; box-shadow: 0 0 32px rgba(255, 46, 136, .9), 0 8px 16px rgba(0, 0, 0, .45); }
       .wheel-wrap { position: relative; width: min(76vw, 290px); margin: 12px auto 4px; }
       #roulette-wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(255, 46, 136, .35)); }
+      #stickman { position: absolute; right: 2px; bottom: 0; width: 46px; height: 62px; z-index: 3; opacity: 0; transform: translateX(64px); pointer-events: none; }
+      #stickman line { stroke: #ffd166; stroke-width: 4.5; stroke-linecap: round; fill: none; }
+      #stickman .sm-head { fill: #ffd166; }
+      #stickman.walk { opacity: 1; transform: translateX(0); transition: transform .95s linear, opacity .15s; }
+      #stickman.push { transform: translateX(-9px) rotate(-10deg); transition: transform .16s ease-out; }
+      #stickman.leave { opacity: 0; transform: translateX(64px); transition: transform .7s linear, opacity .25s .5s; }
+      #stickman .leg-l, #stickman .leg-r, #stickman .arm-l, #stickman .arm-r { transform-box: view-box; }
+      #stickman .leg-l { transform-origin: 30px 44px; }
+      #stickman .leg-r { transform-origin: 30px 44px; }
+      #stickman .arm-l, #stickman .arm-r { transform-origin: 30px 27px; }
+      #stickman.walking .leg-l { animation: smLegA .17s ease-in-out infinite alternate; }
+      #stickman.walking .leg-r { animation: smLegB .17s ease-in-out infinite alternate; }
+      #stickman.walking .arm-l { animation: smLegB .17s ease-in-out infinite alternate; }
+      #stickman.push .arm-r { transform: rotate(-58deg); transition: transform .16s ease-out; }
+      @keyframes smLegA { from { transform: rotate(21deg); } to { transform: rotate(-21deg); } }
+      @keyframes smLegB { from { transform: rotate(-21deg); } to { transform: rotate(21deg); } }
       .wheel-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 2; color: var(--gold); font-size: 24px; text-shadow: 0 0 8px rgba(255, 214, 10, .8); }
       
       .shot-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
@@ -1166,10 +1182,11 @@
         </div>
         <div class="game-card" data-game="roulette">
           <h3>🎡 指名ルーレット</h3>
-          <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。ホイールが回って全員の画面で同じ人が当たります。</p>
+          <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。ホイールが回って全員の画面で同じ人が当たります。…と見せかけて、止まったあとに比率が変わったり、棒人間が歩いてきてずらしたりするフェイント入り！</p>
           <div class="wheel-wrap">
             <div class="wheel-pointer">▼</div>
             <svg id="roulette-wheel" viewBox="0 0 300 300" aria-label="指名ルーレット"></svg>
+            <svg id="stickman" viewBox="0 0 60 80" aria-hidden="true"><circle class="sm-head" cx="30" cy="11" r="7.5"/><line x1="30" y1="19" x2="30" y2="44"/><line class="arm-l" x1="30" y1="27" x2="17" y2="37"/><line class="arm-r" x1="30" y1="27" x2="43" y2="37"/><line class="leg-l" x1="30" y1="44" x2="21" y2="67"/><line class="leg-r" x1="30" y1="44" x2="39" y2="67"/></svg>
             <div class="wheel-center">🎡</div>
           </div>
           <div class="dice-result" id="roulette-result" style="font-size:22px"></div>
@@ -3624,7 +3641,7 @@
       case 'roulette': {
         rouletteFeed.unshift({ who: ev.by, picked: ev.picked, ts: ev.ts || Date.now() });
         rouletteFeed = rouletteFeed.slice(0, 8);
-        spinWheelTo(ev.picked);
+        spinWheelTo(ev.picked, ev.ts);
         state.seq++;
         break;
       }
@@ -4867,30 +4884,41 @@
     var ids = memberIdsSorted();
     wheelSig = ids.join(',');
     if (!ids.length) {
-      svg.innerHTML = '<circle cx="150" cy="150" r="146" fill="#23234a" stroke="#34345e" stroke-width="2"/><text x="150" y="155" fill="#a9a6cf" font-size="14" font-weight="700" text-anchor="middle">メンバーがいません</text>';
+      svg.innerHTML = '<circle cx="150" cy="150" r="146" fill="#23234a" stroke="#34345e" stroke-width="2"/><text x="150" y="155" fill="#a9a6cf" font-size="14" font-weight="700" text-anchor="middle">\u30e1\u30f3\u30d0\u30fc\u304c\u3044\u307e\u305b\u3093</text>';
       return;
     }
-    var n = ids.length, r = 146, step = 360 / n, parts = [];
+    drawWheel(null);
+  }
+  function drawWheel(weights) {
+    var svg = $('roulette-wheel');
+    if (!svg) return;
+    var ids = memberIdsSorted();
+    if (!ids.length) return;
+    var n = ids.length, r = 146, parts = [];
+    var tot = 0, w = ids.map(function (_, i) { var x = weights ? weights[i] : 1; tot += x; return x; });
+    var startA = -90;
     ids.forEach(function (id, i) {
+      var size = 360 * w[i] / tot;
       if (n === 1) {
         parts.push('<circle cx="150" cy="150" r="' + r + '" fill="' + avatarColor(id) + '" stroke="#0c0c1d" stroke-width="2"/>');
       } else {
-        var a0 = (-90 + i * step) * Math.PI / 180, a1 = (-90 + (i + 1) * step) * Math.PI / 180;
+        var a0 = startA * Math.PI / 180, a1 = (startA + size) * Math.PI / 180;
         var x0 = 150 + r * Math.cos(a0), y0 = 150 + r * Math.sin(a0), x1 = 150 + r * Math.cos(a1), y1 = 150 + r * Math.sin(a1);
-        parts.push('<path d="M150 150 L' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A' + r + ' ' + r + ' 0 ' + (step > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Z" fill="' + avatarColor(id) + '" stroke="#0c0c1d" stroke-width="2"/>');
+        parts.push('<path d="M150 150 L' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A' + r + ' ' + r + ' 0 ' + (size > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Z" fill="' + avatarColor(id) + '" stroke="#0c0c1d" stroke-width="2"/>');
       }
-      var am = (-90 + (i + 0.5) * step) * Math.PI / 180;
+      var amDeg = startA + size / 2, am = amDeg * Math.PI / 180;
       var tx = 150 + 94 * Math.cos(am), ty = 150 + 94 * Math.sin(am);
-      parts.push('<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="#ffffff" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(' + ((i + 0.5) * step).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')">' + esc((memberName(id) || '?').slice(0, 5)) + '</text>');
+      parts.push('<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="#ffffff" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(' + (amDeg + 90).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')">' + esc((memberName(id) || '?').slice(0, 5)) + '</text>');
+      startA += size;
     });
     svg.innerHTML = parts.join('');
   }
-  function spinWheelTo(pickedId) {
+  function spinWheelTo(pickedId, seed) {
     var svg = $('roulette-wheel');
     var ids = memberIdsSorted();
     var idx = ids.indexOf(pickedId);
     if (!svg || idx < 0 || wheelSpinning) {
-      $('roulette-result').textContent = '🎯 ' + memberName(pickedId) + ' さん！';
+      $('roulette-result').textContent = '\U0001f3af ' + memberName(pickedId) + ' \u3055\u3093\uff01';
       return;
     }
     if (ids.join(',') !== wheelSig) {
@@ -4900,31 +4928,134 @@
       svg.style.transform = 'rotate(0deg)';
     }
     wheelSpinning = true;
-    var step = 360 / ids.length;
-    var jitter = (Math.random() - 0.5) * Math.max(0, step - 14);
-    var targetMod = ((-(idx + 0.5) * step + jitter) % 360 + 360) % 360;
-    var curMod = ((wheelRotation % 360) + 360) % 360;
-    var advance = (targetMod - curMod + 360) % 360;
-    wheelRotation += 360 * 5 + advance;
-    $('roulette-result').textContent = '🌀 回転中…';
-    var btn = $('btn-roulette');
+    var sm = $('stickman');
+    if (sm) sm.classList.remove('walk', 'leave', 'push', 'walking');
+    var n = ids.length, step = 360 / n;
+    var res = $('roulette-result'), btn = $('btn-roulette');
     btn.disabled = true;
-    btn.textContent = '回転中…';
+    btn.textContent = '\u56de\u8ee2\u4e2d\u2026';
+    res.textContent = '\U0001f300 \u56de\u8ee2\u4e2d\u2026';
+    // deterministic fake-out plan from the shared event timestamp, so every
+    // screen fakes to the same neighbour(s) and reacts together
+    var s = ((seed || Date.now()) >>> 0) || 1;
+    function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+    var stops = [];
+    if (n >= 2) {
+      var dir = rnd() < 0.5 ? -1 : 1;
+      stops.push((idx + dir + n) % n);
+      if (n >= 3 && rnd() < 0.25) stops.push((idx - dir + n) % n); // double fake
+    }
+    var ones = ids.map(function () { return 1; });
+    var curW = ones.slice();
+    function morphTo(targetW, dur, done) {
+      var from = curW.slice(), t0 = performance.now();
+      function fr(t) {
+        var p = Math.min(1, (t - t0) / dur);
+        var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        curW = from.map(function (f, i) { return f + (targetW[i] - f) * e; });
+        drawWheel(curW);
+        if (p < 1) requestAnimationFrame(fr); else if (done) done();
+      }
+      requestAnimationFrame(fr);
+    }
+    function smWalkIn() {
+      if (!sm) return;
+      sm.classList.remove('leave', 'push');
+      sm.classList.add('walk', 'walking');
+      var tk = 0;
+      var tt = setInterval(function () { beep(440, .03, 0); if (++tk > 4) clearInterval(tt); }, 190);
+      setTimeout(function () { sm.classList.remove('walking'); }, 980);
+    }
+    function smPush() {
+      if (!sm) return;
+      sm.classList.add('push');
+      setTimeout(function () { sm.classList.remove('push'); }, 430);
+    }
+    function smLeave() {
+      if (!sm) return;
+      sm.classList.remove('push');
+      sm.classList.add('walking', 'leave');
+      setTimeout(function () { sm.classList.remove('walk', 'leave', 'walking'); }, 820);
+    }
+    function warpWeights(fromIdx, toIdx) {
+      var w = ones.slice();
+      w[fromIdx] = 0.35; w[toIdx] = 1.65;
+      return w;
+    }
+    function modFor(j, jit) {
+      var jm = (Math.random() - 0.5) * Math.max(0, step - 14) * (jit || 0);
+      return ((-(j + 0.5) * step + jm) % 360 + 360) % 360;
+    }
+    function rotateTo(rot, dur, ease) {
+      svg.style.transition = 'transform ' + dur + 's ' + ease;
+      svg.style.transform = 'rotate(' + rot + 'deg)';
+    }
     var ticks = 0;
     var tickTimer = setInterval(function () { beep(1300, .03, 0); if (++ticks > 26) clearInterval(tickTimer); }, 130);
-    requestAnimationFrame(function () {
-      svg.style.transition = 'transform 4.4s cubic-bezier(.1,.7,.08,1)';
-      svg.style.transform = 'rotate(' + wheelRotation + 'deg)';
-    });
-    setTimeout(function () {
+    // phase 1: the long spin, landing on the fake (or the winner if no fake)
+    var firstTarget = stops.length ? stops[0] : idx;
+    var tMod = modFor(firstTarget, 1);
+    var curMod = ((wheelRotation % 360) + 360) % 360;
+    wheelRotation += 360 * 5 + (tMod - curMod + 360) % 360;
+    requestAnimationFrame(function () { rotateTo(wheelRotation, 4.4, 'cubic-bezier(.1,.7,.08,1)'); });
+    function finishSpin() {
       clearInterval(tickTimer);
+      smLeave();
+      drawWheel(null);
+      curW = ones.slice();
       wheelSpinning = false;
-      $('roulette-result').textContent = '🎯 ' + memberName(pickedId) + ' さん！';
+      res.textContent = '\U0001f3af ' + memberName(pickedId) + ' \u3055\u3093\uff01';
       sndFanfare();
       if (navigator.vibrate) navigator.vibrate(80);
       btn.disabled = false;
-      btn.textContent = 'ルーレットを回す';
-    }, 4600);
+      btn.textContent = '\u30eb\u30fc\u30ec\u30c3\u30c8\u3092\u56de\u3059';
+    }
+    function flipTo(j, done) {
+      // shortest-path hop (often backwards): the "it flipped back!" move.
+      // Segments un-warp back to equal while it flips, then a small
+      // back-and-forth settle wobble before it rests.
+      morphTo(ones, 850, null);
+      var target = modFor(j, 0.4);
+      var cur = ((wheelRotation % 360) + 360) % 360;
+      var raw = (target - cur + 360) % 360;
+      var delta = raw > 180 ? raw - 360 : raw;
+      wheelRotation += delta;
+      res.textContent = '\U0001f643 \u304a\u3063\u3068\u2026\uff01\uff1f';
+      beep(520, .07, 0); beep(660, .07, .07); beep(790, .09, .14);
+      rotateTo(wheelRotation, 0.85, 'cubic-bezier(.25,1.45,.45,1)');
+      setTimeout(function () {
+        wheelRotation += 4;
+        rotateTo(wheelRotation, 0.16, 'ease-out');
+        setTimeout(function () {
+          wheelRotation -= 4;
+          rotateTo(wheelRotation, 0.2, 'ease-out');
+          setTimeout(done, 240);
+        }, 170);
+      }, 880);
+    }
+    var smIn = false;
+    function runStops(list, delay) {
+      if (!list.length) { finishSpin(); return; }
+      var j = list.shift();
+      var next = list.length ? list[0] : idx;
+      setTimeout(function () {
+        // fake landing: looks decided, short tada, let the room react
+        res.textContent = '\U0001f3af ' + memberName(ids[j]) + ' \u3055\u3093\uff01';
+        beep(784, .09, 0); beep(988, .13, .08);
+        if (navigator.vibrate) navigator.vibrate(40);
+        if (!smIn) { smIn = true; smWalkIn(); }
+        setTimeout(function () {
+          // the stopped segment deflates while the real winner's inflates,
+          // then the stickman shoves the wheel onto the real winner
+          morphTo(warpWeights(j, next), 800, function () {
+            smPush();
+            flipTo(next, function () { runStops(list, 320); });
+          });
+        }, 550);
+      }, delay);
+    }
+    if (stops.length) runStops(stops.slice(), 4600);
+    else setTimeout(finishSpin, 4600);
   }
 
   /* ================= nice modal ================= */
