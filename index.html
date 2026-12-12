@@ -629,6 +629,8 @@
         font-weight: 700; min-height: 50px; padding: 0 14px; font-size: 14px;
       }
       .nice-btn { color: var(--gold); }
+      .m-actions.sub-actions { margin-top: 8px; }
+      .m-actions.sub-actions .undo-btn, .m-actions.sub-actions .nice-btn { flex: 1; }
       .nice-count { font-size: 12.5px; color: var(--gold); font-weight: 800; }
 
       /* ---------- ranking ---------- */
@@ -4412,10 +4414,13 @@
         '<div class="alc-meter"><div style="width:' + pct + '%;background:' + stage.color + '"></div></div></div>' +
         '<div class="m-actions">' +
           '<button class="plus-btn" data-drink-for="' + id + '">＋1杯（' + esc(myDrink) + '）<span class="plus-sub">長押しで種類を選べる</span></button>' +
-          '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
-          (id !== me.id ? '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' : '') +
-          (id !== me.id ? '<button class="nice-btn" data-gift-for="' + id + '">🎁 ギフト</button>' : '') +
+          (id === me.id ? '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' : '') +
         '</div>' +
+        (id !== me.id ? '<div class="m-actions sub-actions">' +
+          '<button class="undo-btn" data-undo-for="' + id + '" aria-label="1杯もどす">−1</button>' +
+          '<button class="nice-btn" data-nice-for="' + id + '">⭐ ないすぅ</button>' +
+          '<button class="nice-btn" data-gift-for="' + id + '">🎁 ギフト</button>' +
+        '</div>' : '') +
         '</div>';
     }).join('');
     grid.querySelectorAll('[data-drink-for]').forEach(function (b) {
