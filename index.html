@@ -1041,6 +1041,11 @@
           </div>
         </div>
         <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn sub" id="btn-add-bot" style="flex:1">🤖 テストプレイヤーを追加</button>
+          <button class="btn sub hidden" id="btn-remove-bots" style="flex:1">🤖 テストを外す</button>
+        </div>
+        <p class="desc" id="bot-note">1人で試す時用。この端末の中だけのメンバーで、ルーレットやゲーム発生の人数に数えられます。本物のメンバーが参加すると自動で外れます。</p>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
@@ -2882,7 +2887,7 @@
     if (count >= 5) return '<span class="nice-star mid">⭐</span>';
     return '<span class="nice-star">⭐</span>';
   }
-  function isOnline(m) { return m && (Date.now() - (m.lastSeen || 0) < 50000); }
+  function isOnline(m) { return m && (m.bot || (Date.now() - (m.lastSeen || 0) < 50000)); }
 
   /* ================= MQTT ================= */
   var client = null, connected = false, everConnected = false, soloMode = false;
@@ -3062,6 +3067,7 @@
           }
         });
         if (remote && isNew && m.id !== me.id) toast('👋 ' + state.members[m.id].name + ' さんが参加しました');
+        if (remote && isNew && m.id !== me.id && botIds().length) { removeTestBots(true); toast('🤖 本物のメンバーが参加したのでテストプレイヤーを外しました'); }
         state.seq++;
         break;
       }
@@ -3873,9 +3879,169 @@
     });
   }
 
+  /* ============ test players (solo practice bots, this device only) ============ */
+  var BOT_NAMES = ['\u30c6\u30b9\u30c8\u305f\u308d\u3046', '\u30c6\u30b9\u30c8\u306f\u306a\u3053', '\u30c6\u30b9\u30c8\u3058\u308d\u3046'];
+  function botIds() { return Object.keys(state.members).filter(function (id) { return state.members[id].bot; }); }
+  function realMemberCount() { return Object.keys(state.members).filter(function (id) { return !state.members[id].bot; }).length; }
+  function addTestBot() {
+    if (realMemberCount() > 1) { toast('\u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u306f1\u4eba\u306e\u6642\u3060\u3051\u8ffd\u52a0\u3067\u304d\u307e\u3059'); return; }
+    var bots = botIds();
+    if (bots.length >= 3) { toast('\u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u306f3\u4eba\u307e\u3067'); return; }
+    var name = BOT_NAMES[bots.length];
+    var id = 'bot' + (bots.length + 1) + '_' + Math.random().toString(36).slice(2, 7);
+    state.members[id] = { id: id, name: name, alc: true, gender: bots.length % 2 ? 'f' : 'm', joinedAt: Date.now() + bots.length + 1, frame: '', lastSeen: Date.now(), bot: true };
+    state.drinks[id] = [];
+    state.seq++;
+    renderAll();
+    toast('\uD83E\uDD16 \u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u300c' + name + '\u300d\u304c\u53c2\u52a0\u3057\u307e\u3057\u305f\uff08\u3053\u306e\u7aef\u672b\u3060\u3051\uff09');
+  }
+  function removeTestBots(silent) {
+    var bots = botIds();
+    if (!bots.length) return;
+    bots.forEach(function (id) { delete state.members[id]; delete state.drinks[id]; });
+    state.seq++;
+    renderAll();
+    if (!silent) toast('\uD83E\uDD16 \u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u3092\u5916\u3057\u307e\u3057\u305f');
+  }
+  function renderBotBar() {
+    var add = $('btn-add-bot'), rem = $('btn-remove-bots');
+    if (!add || !rem) return;
+    var bots = botIds().length;
+    add.classList.toggle('hidden', realMemberCount() > 1 || bots >= 3);
+    rem.classList.toggle('hidden', bots === 0);
+    botTick();
+  }
+
+  /* ============ test-player auto-play: bots take their own turns ============ */
+  var botTimer = null, botLastKey = '', botSameCount = 0;
+  function isBot(id) { return !!(state && state.members && state.members[id] && state.members[id].bot); }
+  function botTick() {
+    if (botTimer) return;
+    if (!state || !state.members || !botIds().length) return;
+    var act = botNextAction();
+    if (!act) return;
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      try { act.fn(); } catch (e) {}
+      botTick();
+    }, act.wait || 1100);
+  }
+  function botKeyed(key, wait, fn) {
+    if (key === botLastKey) { botSameCount++; if (botSameCount > 3) return null; }
+    else { botLastKey = key; botSameCount = 0; }
+    return { key: key, wait: wait, fn: fn };
+  }
+  function botChinThrow(who) {
+    var dice = randomDiceFaces();
+    var res = chinchiroResult(dice);
+    var big = (dice[0] === dice[1] && dice[1] === dice[2]) || res.indexOf('\u30b7\u30b4\u30ed') === 0;
+    publish({ t: 'chinchiro', who: who, dice: dice, result: res, gogo: big, gx: '', fish: false, ts: Date.now() });
+  }
+  function botPlay101(G, actor) {
+    var hand = (G.hands[actor] || []).slice();
+    function drawN(n, giveUp) {
+      var t = g101Take(n);
+      publish({ t: 'g101draw', by: actor, cards: t.cards, deckAfter: t.deckAfter, discardsAfter: t.discardsAfter, giveUp: !!giveUp });
+    }
+    if (G.pending > 0) {
+      var sev = hand.filter(function (c) { return g101Rank(c) === '7'; })[0];
+      if (sev) { publish({ t: 'g101play', by: actor, card: sev }); return; }
+      if (hand.indexOf('SQ') >= 0) { publish({ t: 'g101play', by: actor, card: 'SQ' }); return; }
+      drawN(G.pending, true); return;
+    }
+    if (G.coverBy === actor) {
+      var t6 = g101Top(G);
+      var cov = hand.filter(function (c) { return g101Suit(c) === g101Suit(t6) || g101Rank(c) === '6'; })[0];
+      if (cov) { publish({ t: 'g101play', by: actor, card: cov }); return; }
+      drawN(1, false); return;
+    }
+    var legal = hand.filter(function (c) { return g101Legal(G, actor, c); });
+    if (!legal.length) { drawN(1, false); return; }
+    var nonQ = legal.filter(function (c) { return g101Rank(c) !== 'Q'; });
+    var card = nonQ[0] || legal[0];
+    if (g101Rank(card) === 'Q') {
+      var counts = {};
+      hand.forEach(function (c) { counts[g101Suit(c)] = (counts[g101Suit(c)] || 0) + 1; });
+      var suit = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+      publish({ t: 'g101play', by: actor, card: card, suit: suit });
+    } else publish({ t: 'g101play', by: actor, card: card });
+  }
+  function botNextAction() {
+    // word wolf: bots that have not voted pick a random other member
+    var W = state.ww;
+    if (W && W.phase !== 'done' && W.order) {
+      var voter = W.order.filter(function (id) { return isBot(id) && !W.votes[id]; })[0];
+      if (voter) return botKeyed('ww:' + voter + ':' + Object.keys(W.votes).length, 1000, function () {
+        var targets = W.order.filter(function (id) { return id !== voter; });
+        if (targets.length) publish({ t: 'wwvote', who: voter, target: targets[Math.floor(Math.random() * targets.length)] });
+      });
+    }
+    // 101: the bot whose turn (or cover) it is plays a legal card or draws
+    var G = state.g101;
+    if (G && G.phase === 'play') {
+      var actor = G.coverBy || G.order[G.turnIdx];
+      if (isBot(actor)) return botKeyed('g101:' + actor + ':' + G.turnIdx + ':' + (G.hands[actor] || []).length + ':' + G.pending + ':' + (G.coverBy || ''), 1200, function () { botPlay101(G, actor); });
+    }
+    // ojisan: the bot in turn taps a random unopened cell
+    var O = state.ojisan;
+    if (O && !O.done && O.order && O.order.length) {
+      var turnId = O.order[O.turn % O.order.length];
+      if (isBot(turnId)) return botKeyed('oji:' + turnId + ':' + Object.keys(O.opened).length, 1000, function () {
+        var closed = [];
+        for (var i = 0; i < O.count; i++) if (!O.opened[i]) closed.push(i);
+        if (closed.length) publish({ t: 'ojitap', idx: closed[Math.floor(Math.random() * closed.length)], by: turnId });
+      });
+    }
+    // wani-wani: the challenger bot taps a few teeth, sometimes bails out
+    var WG = state.wani;
+    if (WG && !WG.done && isBot(WG.challenger)) {
+      return botKeyed('wani:' + WG.challenger + ':' + Object.keys(WG.opened).length, 1100, function () {
+        var openedN = Object.keys(WG.opened).length;
+        if (openedN >= 2 && Math.random() < 0.45) { publish({ t: 'wanistop', by: WG.challenger }); return; }
+        var closed = [];
+        for (var i = 0; i < WG.count; i++) if (!WG.opened[i]) closed.push(i);
+        if (closed.length) publish({ t: 'wanitap', idx: closed[Math.floor(Math.random() * closed.length)], by: WG.challenger });
+      });
+    }
+    // shot roulette: a member bot in turn picks a random remaining glass
+    var SG = state.shot;
+    if (SG && !SG.winner && isBot(SG.turn)) {
+      return botKeyed('shot:' + SG.turn + ':' + SG.totalDrinks, 1300, function () {
+        var rest = [];
+        SG.glasses.forEach(function (v, i2) { if (v != null) rest.push(i2); });
+        if (!rest.length) return;
+        var ev = { t: 'shot-pick', by: SG.turn, idx: rest[Math.floor(Math.random() * rest.length)], ts: Date.now() };
+        if ((SG.hands[SG.turn] || []).length < SHOT_HAND_MAX) ev.draw = shotDrawCard();
+        publish(ev);
+      });
+    }
+    // chinchiro versus: pending decisions first, then the throw itself
+    var M = state.chin;
+    if (M && !M.done) {
+      if (M.pending && isBot(M.pending.who)) {
+        var who = M.pending.who, kind = M.pending.kind;
+        return botKeyed('chinp:' + who + ':' + (kind || 'chance') + ':' + M.attempt, 1500, function () {
+          if (kind === 'retry') {
+            if (Math.random() < 0.7) publish({ t: 'chinretry', who: who, ts: Date.now() });
+            else publish({ t: 'chinfold', who: who, ts: Date.now() });
+          } else if (Math.random() < 0.6) {
+            if (Math.random() < 0.5) { var d2 = randomDiceFaces(); publish({ t: 'chinchance', who: who, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() }); }
+            else publish({ t: 'chinchance', who: who, ok: false, ts: Date.now() });
+          } else publish({ t: 'chindecline', who: who, ts: Date.now() });
+        });
+      }
+      if (!M.pending && isBot(M.order[M.turn])) {
+        var tw = M.order[M.turn];
+        return botKeyed('chin:' + tw + ':' + M.turn + ':' + M.attempt + ':' + Object.keys(M.scores).length, 2300, function () { botChinThrow(tw); });
+      }
+    }
+    return null;
+  }
+
   function renderAll() {
     renderMembersHead(); renderGoal(); renderMemberGrid(); renderRankings(); renderHistory(); renderMenu(); renderGames();
     renderQrMenu(); renderClose(); renderChat(); renderEncounterSettings();
+    renderBotBar();
     if (window.renderSetlist) window.renderSetlist();
     if (window.renderYoiResults) window.renderYoiResults();
   }
@@ -4233,7 +4399,7 @@
         '<div class="m-top">' +
           frameWrapHtml(id, '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
             '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>') +
-          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + nameFxHtml(id, esc(m.name)) + (id === me.id ? '（あなた）' : '') + '</div>' +
+          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + nameFxHtml(id, esc(m.name)) + (id === me.id ? '（あなた）' : '') + (m.bot ? ' 🤖' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
           ((state.resting && state.resting[id] > Date.now()) ? ' <span class="badge" style="background:#2b3a67;color:#cfe0ff">🛌 休憩中</span>' : '') +
@@ -4927,7 +5093,7 @@
     var ids = memberIdsSorted();
     var idx = ids.indexOf(pickedId);
     if (!svg || idx < 0 || wheelSpinning) {
-      $('roulette-result').textContent = '\U0001f3af ' + memberName(pickedId) + ' \u3055\u3093\uff01';
+      $('roulette-result').textContent = '\uD83C\uDFAF ' + memberName(pickedId) + ' \u3055\u3093\uff01';
       return;
     }
     if (ids.join(',') !== wheelSig) {
@@ -4945,7 +5111,7 @@
     var res = $('roulette-result'), btn = $('btn-roulette');
     btn.disabled = true;
     btn.textContent = '\u56de\u8ee2\u4e2d\u2026';
-    res.textContent = '\U0001f300 \u56de\u8ee2\u4e2d\u2026';
+    res.textContent = '\uD83C\uDF00 \u56de\u8ee2\u4e2d\u2026';
     // deterministic fake-out plan from the shared event timestamp, so every
     // screen fakes to the same neighbour(s) and reacts together
     var s = ((seed || Date.now()) >>> 0) || 1;
@@ -5024,7 +5190,7 @@
       drawWheel(null);
       curW = ones.slice();
       wheelSpinning = false;
-      res.textContent = '\U0001f3af ' + memberName(pickedId) + ' \u3055\u3093\uff01';
+      res.textContent = '\uD83C\uDFAF ' + memberName(pickedId) + ' \u3055\u3093\uff01';
       sndFanfare();
       if (navigator.vibrate) navigator.vibrate(80);
       btn.disabled = false;
@@ -5040,7 +5206,7 @@
       var raw = (target - cur + 360) % 360;
       var delta = raw > 180 ? raw - 360 : raw;
       wheelRotation += delta;
-      res.textContent = '\U0001f643 \u304a\u3063\u3068\u2026\uff01\uff1f';
+      res.textContent = '\uD83D\uDE43 \u304a\u3063\u3068\u2026\uff01\uff1f';
       beep(520, .07, 0); beep(660, .07, .07); beep(790, .09, .14);
       rotateTo(wheelRotation, 0.85, 'cubic-bezier(.25,1.45,.45,1)');
       setTimeout(function () {
@@ -5060,7 +5226,7 @@
       var next = list.length ? list[0] : idx;
       setTimeout(function () {
         // fake landing: looks decided, short tada, let the room react
-        res.textContent = '\U0001f3af ' + memberName(ids[j]) + ' \u3055\u3093\uff01';
+        res.textContent = '\uD83C\uDFAF ' + memberName(ids[j]) + ' \u3055\u3093\uff01';
         beep(784, .09, 0); beep(988, .13, .08);
         if (navigator.vibrate) navigator.vibrate(40);
         if (!smIn) { smIn = true; smWalkIn(); }
@@ -5071,7 +5237,7 @@
             smPush();
             buildBackWheel();
             if (wf) wf.classList.add('flipped');
-            res.textContent = '\U0001f643 \u88cf\u5074\u304c\u672c\u7269\u2026\uff01\uff1f';
+            res.textContent = '\uD83D\uDE43 \u88cf\u5074\u304c\u672c\u7269\u2026\uff01\uff1f';
             beep(240, .08, 0); beep(360, .08, .07); beep(540, .08, .14); beep(760, .13, .21);
             if (navigator.vibrate) navigator.vibrate(60);
             setTimeout(finishSpin, 1080);
@@ -9210,6 +9376,8 @@
     openGame('rpg');
   });
   $('goal-bar').style.cursor = 'pointer';
+  $('btn-add-bot').addEventListener('click', addTestBot);
+  $('btn-remove-bots').addEventListener('click', function () { removeTestBots(false); });
   $('btn-drink-rpg').addEventListener('click', function () {
     var b = document.querySelector('#tabbar button[data-tab="game"]');
     if (b) b.click();
