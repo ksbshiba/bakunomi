@@ -1051,6 +1051,11 @@
             <button class="btn sub" id="btn-add-bot" style="flex:1">🍶 常連さんを呼ぶ</button>
             <button class="btn sub hidden" id="btn-remove-bots" style="flex:1">常連さんを帰す</button>
           </div>
+          <div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">
+            <p class="desc keep-desc" style="margin:0 0 2px">タロウ … 伝説の殺し屋。今は足を洗って静かに飲む。箸の構えだけ不穏</p>
+            <p class="desc keep-desc" style="margin:0 0 2px">ハナコ … 実は元国民的アイドル（センター）。正体は秘密。カラオケは本気を出さない</p>
+            <p class="desc keep-desc" style="margin:0">ジロウ … 実は大富豪で商店街の地主。熱燗しか飲まん</p>
+          </div>
         </div>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
@@ -3240,6 +3245,7 @@
         } else if (remote) {
           toast('⭐ ' + memberName(ev.to) + ' さんに ないすぅ！（' + ev.tag + '）');
         }
+        if (ev.from === me.id && state.members[ev.to] && state.members[ev.to].bot) botReactNice(ev.to);
         break;
       }
       case 'gift': {
@@ -3337,6 +3343,17 @@
         if (!state.kvotes) state.kvotes = {};
         if (ev.on) state.kvotes[ev.m] = ev.ts || Date.now(); else delete state.kvotes[ev.m];
         state.seq++;
+        if (ev.on && ev.m === me.id) {
+          botIds().forEach(function (bid, i) {
+            setTimeout(function () {
+              if (state.members[bid] && state.kvotes && !state.kvotes[bid]) publish({ t: 'kvote', m: bid, on: true, ts: Date.now() });
+            }, 500 + i * 500);
+          });
+        }
+        if (ev.on && state.members[ev.m] && state.members[ev.m].bot && typeof kanpaiVoters === 'function') {
+          var kvn = kanpaiVoters().length, ktn = Object.keys(state.members).length || 1;
+          if (kvn * 4 >= ktn * 3) publish({ t: 'kanpai' });
+        }
         break;
       }
       case 'kanpai': {
@@ -3348,6 +3365,20 @@
         playVoice('kanpai');
         if (remote) sndKanpai();
         showKanpaiCelebration();
+        botIds().forEach(function (bid, i) {
+          setTimeout(function () {
+            var bm = state.members[bid];
+            if (!bm) return;
+            publish({ t: 'drink', m: bid, d: BOT_DRINKS[bm.chara || 0] || '\u30d3\u30fc\u30eb', ts: Date.now() });
+          }, 700 + i * 450);
+        });
+        if (botIds().length && Math.random() < 0.5) {
+          var kbb = botIds()[Math.floor(Math.random() * botIds().length)];
+          setTimeout(function () {
+            var bm2 = state.members[kbb];
+            if (bm2) toast('\uD83C\uDF76 ' + bm2.name + '\uFF1A\u300C' + (BOT_KANPAI_LINES[bm2.chara || 0] || '') + '\u300D', true);
+          }, 1500);
+        }
         break;
       }
       case 'chinchiro': {
@@ -3832,7 +3863,30 @@
   }
 
   /* ============ counter regulars (solo drinking companions, this device only) ============ */
-  var BOT_NAMES = ['\u5e38\u9023\u306e\u305f\u308d\u3046', '\u5e38\u9023\u306e\u306f\u306a\u3053', '\u5e38\u9023\u306e\u3058\u308d\u3046'];
+  var BOT_NAMES = ['\u30bf\u30ed\u30a6', '\u30cf\u30ca\u30b3', '\u30b8\u30ed\u30a6'];
+  var BOT_TITLES = ['\u4f1d\u8aac\u306e\u6bba\u3057\u5c4b', '\u5b9f\u306f\u5143\u56fd\u6c11\u7684\u30a2\u30a4\u30c9\u30eb', '\u5b9f\u306f\u5927\u5bcc\u8c6a'];
+  var BOT_DRINKS = ['\u713c\u914e', '\u30ab\u30af\u30c6\u30eb', '\u65e5\u672c\u9152'];
+  var BOT_NICE_LINES = [
+    ['\u2026\u3075\u3063\u3001\u60aa\u304f\u306a\u3044', '\u793c\u306f\u8a00\u308f\u3093\u3002\u2026\u3042\u308a\u304c\u3068\u3046', '\u305d\u306e\u8abf\u5b50\u3067\u98f2\u3081'],
+    ['\u3048\u3078\u3078\u3001\u3042\u308a\u304c\u3068\u3046\uFF01', '\u30d5\u30a1\u30f3\u30b5\u2026\u3061\u3083\u3046\u3061\u3083\u3046\u3001\u3042\u308a\u304c\u3068\u3046\uFF01', '\u30bb\u30f3\u30bf\u30fc\u306e\u7b11\u9854\u3001\u30b5\u30fc\u30d3\u30b9\u3057\u3068\u304f\u306d'],
+    ['\u304a\u3046\u3001\u6c17\u306b\u5165\u3063\u305f\uFF01', '\u30ef\u30b7\u306e\u5962\u308a\u3084\u3001\u9060\u616e\u3059\u306a', '\u3053\u306e\u5e97\u3001\u30ef\u30b7\u304c\u8cb7\u3044\u53d6\u3063\u305f\u308b\u308f']
+  ];
+  var BOT_KANPAI_LINES = ['\u2026\u4e7e\u676f', '\u304b\u3093\u3071\u30fc\u3044\uFF01', '\u304a\u3046\u3001\u4e7e\u676f\u3084\uFF01'];
+  function botReactNice(botId) {
+    var m = state.members[botId];
+    if (!m) return;
+    var lines = BOT_NICE_LINES[m.chara || 0] || BOT_NICE_LINES[0];
+    setTimeout(function () {
+      if (!state.members[botId]) return;
+      toast('\uD83C\uDF76 ' + m.name + '\uFF1A\u300C' + lines[Math.floor(Math.random() * lines.length)] + '\u300D', true);
+      if (Math.random() < 0.35) {
+        setTimeout(function () {
+          if (!state.members[botId]) return;
+          publish({ t: 'nice', from: botId, to: me.id, tag: NICE_TAGS[Math.floor(Math.random() * NICE_TAGS.length)], ts: Date.now() });
+        }, 900);
+      }
+    }, 800);
+  }
   function botIds() { return Object.keys(state.members).filter(function (id) { return state.members[id].bot; }); }
   function realMemberCount() { return Object.keys(state.members).filter(function (id) { return !state.members[id].bot; }).length; }
   function addTestBot() {
@@ -3841,11 +3895,11 @@
     if (bots.length >= 3) { toast('\u5e38\u9023\u3055\u3093\u306f3\u4eba\u307e\u3067'); return; }
     var name = BOT_NAMES[bots.length];
     var id = 'bot' + (bots.length + 1) + '_' + Math.random().toString(36).slice(2, 7);
-    state.members[id] = { id: id, name: name, alc: true, gender: bots.length % 2 ? 'f' : 'm', joinedAt: Date.now() + bots.length + 1, frame: '', lastSeen: Date.now(), bot: true };
+    state.members[id] = { id: id, name: name, alc: true, gender: bots.length % 2 ? 'f' : 'm', joinedAt: Date.now() + bots.length + 1, frame: '', lastSeen: Date.now(), bot: true, chara: bots.length };
     state.drinks[id] = [];
     state.seq++;
     renderAll();
-    toast('\uD83C\uDF76 \u5e38\u9023\u3055\u3093\u300c' + name + '\u300d\u304c\u30ab\u30a6\u30f3\u30bf\u30fc\u306b\u5ea7\u308a\u307e\u3057\u305f');
+    toast('\uD83C\uDF76 ' + BOT_TITLES[bots.length] + '\u300c' + name + '\u300d\u304c\u30ab\u30a6\u30f3\u30bf\u30fc\u306b\u5ea7\u308a\u307e\u3057\u305f');
   }
   function removeTestBots(silent) {
     var bots = botIds();
