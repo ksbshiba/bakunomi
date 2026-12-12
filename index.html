@@ -1046,16 +1046,17 @@
         <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
         <div class="card" id="solo-card" style="margin-bottom:12px">
           <h3>🍶 1人飲み</h3>
-          <p class="desc keep-desc" style="margin-bottom:10px">常連さんを呼ぶと、カウンターに座ってルーレットや対戦ゲームの相手をしてくれます。この端末の中だけのメンバーで、本物のお客さんが参加すると自動で帰ります。</p>
           <div style="display:flex;gap:8px">
             <button class="btn sub" id="btn-add-bot" style="flex:1">🍶 常連さんを呼ぶ</button>
             <button class="btn sub hidden" id="btn-remove-bots" style="flex:1">常連さんを帰す</button>
           </div>
-          <div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">
+          <details style="margin-top:8px">
+            <summary style="font-size:13px;color:var(--ink-soft);cursor:pointer">常連さんについて・名鑑</summary>
+            <p class="desc keep-desc" style="margin:8px 0 6px">常連さんを呼ぶと、カウンターに座ってルーレットや対戦ゲームの相手をしてくれます。この端末の中だけのメンバーで、本物のお客さんが参加すると自動で帰ります。</p>
             <p class="desc keep-desc" style="margin:0 0 2px">タロウ … 伝説の殺し屋。今は足を洗って静かに飲む。箸の構えだけ不穏</p>
             <p class="desc keep-desc" style="margin:0 0 2px">ハナコ … 実は元国民的アイドル（センター）。正体は秘密。カラオケは本気を出さない</p>
             <p class="desc keep-desc" style="margin:0">ジロウ … 実は大富豪で商店街の地主。熱燗しか飲まん</p>
-          </div>
+          </details>
         </div>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
@@ -3778,6 +3779,58 @@
         state.seq++;
         break;
       }
+      case 'kokon': {
+        var kb2 = $('kokon-box');
+        if (kb2) kb2.textContent = String(ev.text || '');
+        break;
+      }
+      case 'omakase': {
+        playOmakaseFx(ev.game, ev.by === me.id);
+        break;
+      }
+      case 'packopen': {
+        playPackFx(ev.game, ev.by === me.id);
+        break;
+      }
+      case 'packwin': {
+        toast('🏆 ' + memberName(ev.by) + ' さんの勝ち！', true);
+        sndFanfare();
+        break;
+      }
+      case 'encounter-config': {
+        state.encounterOff = ev.off || {};
+        state.encounterEnabled = ev.enabled !== false;
+        renderEncounterSettings();
+        break;
+      }
+      case 'encounter': {
+        currentEncounter = { id: ev.eid || ((ev.by || '') + '-' + (ev.ts || 0)), game: ev.game, mode: ev.mode, picked: false, cleared: false };
+        lastEncounterAt = ev.ts || Date.now();
+        playEncounterFx(ev.game, ev.mode, ev.by === me.id);
+        break;
+      }
+      case 'encounter-pick': {
+        if (!currentEncounter || currentEncounter.id !== ev.enc || currentEncounter.picked) break;
+        currentEncounter.picked = true;
+        if (encounterTimer) { clearTimeout(encounterTimer); encounterTimer = null; }
+        var cov3 = $('encounter-choice');
+        if (cov3) cov3.classList.add('hidden');
+        openEncounterGame(ev.game, currentEncounter.mode);
+        break;
+      }
+      case 'encounter-clear': {
+        if (!currentEncounter || currentEncounter.id !== ev.enc || currentEncounter.cleared) break;
+        currentEncounter.cleared = true;
+        var bn4 = $('encounter-banner');
+        if (bn4) bn4.classList.add('hidden');
+        var nmen = Object.keys(state.members).length || 1;
+        state.goalBoost = (state.goalBoost || 0) + nmen * 3;
+        toast('🤝 協力成功！ボスにボーナス ' + (nmen * 3) + ' ダメージ！', true);
+        sndFanfare();
+        checkGoal();
+        currentEncounter = null;
+        break;
+      }
       case 'sync-req': {
         if (ev.from !== me.id) scheduleSnapshot(ev.reqId);
         return;
@@ -4916,10 +4969,14 @@
       var sk0 = $('btn-chin-skip'); if (sk0) sk0.classList.add('hidden');
       lastChinNotifyKey = '';
       throwBtn.disabled = false;
+      throwBtn.classList.remove('hidden');
+      startBtn.classList.add('sub');
       if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
       return;
     }
     endBtn.classList.remove('hidden');
+    throwBtn.classList.remove('hidden');
+    startBtn.classList.add('sub');
     var sk1 = $('btn-chin-skip'); if (sk1) sk1.classList.toggle('hidden', !!M.done);
     startBtn.textContent = '🔁 最初から対戦しなおす';
     sc.innerHTML = '<ul class="feed">' + M.order.map(function (id, i) {
@@ -4933,8 +4990,8 @@
       box.classList.remove('turn-now');
       var win = chinWinner(M);
       box.innerHTML = win ? '🏆 <b>' + esc(memberName(win)) + '</b> さんの勝ち！' : '😇 全員負け（引き分け）';
-      throwBtn.disabled = false;
-      if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
+      throwBtn.classList.add('hidden');
+      startBtn.classList.remove('sub');
     } else if (M.pending) {
       box.textContent = memberName(M.pending.who) + ' さんが、もう一回振るか考え中…';
       throwBtn.disabled = true;
@@ -8070,7 +8127,8 @@
     if (Object.keys(state.members).length < 2) { toast('ゲーム発生は2人以上で使えるよ'); return; }
     if (state.closed) { toast('お開き後は発生しません'); return; }
     if (state.encounterEnabled === false) { toast('ゲーム発生がオフになってるよ（設定でオンにしてね）'); return; }
-    if (currentGameId) { toast('ゲーム中は発生しません'); return; }
+    if (currentGameId && currentGameId !== 'rpg') { toast('ゲーム中は発生しません'); return; }
+    if (currentEncounter && !currentEncounter.picked) { toast('ゲームを選んでね'); return; }
     var now = Date.now();
     lastEncounterAt = now;
     var pool = encounterPool();
