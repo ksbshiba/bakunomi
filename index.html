@@ -4650,7 +4650,9 @@
         sndFanfare();
         setTimeout(function () {
           tumbleDice(ev.chance.dice, 40, function () {
-            showHandFx(ev.chance.dice, ev.chance.result, who, function () {
+            var cd2 = ev.chance.dice.slice().sort(function (a, b) { return a - b; });
+            var cBig = (cd2[0] === cd2[1] && cd2[1] === cd2[2]) || cd2.join(',') === '4,5,6';
+            showHandFx(ev.chance.dice, ev.chance.result, who, cBig, '', function () {
               res.classList.remove('big');
               fxPlaying = false;
             });
