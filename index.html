@@ -1044,11 +1044,14 @@
           </div>
         </div>
         <button class="btn sub block hidden" id="btn-drink-goal-cta" style="margin-bottom:12px">🎯 目標を決めてみる（ばくののみRPG）→</button>
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <button class="btn sub" id="btn-add-bot" style="flex:1">🤖 テストプレイヤーを追加</button>
-          <button class="btn sub hidden" id="btn-remove-bots" style="flex:1">🤖 テストを外す</button>
+        <div class="card" id="solo-card" style="margin-bottom:12px">
+          <h3>🍶 1人飲み</h3>
+          <p class="desc keep-desc" style="margin-bottom:10px">常連さんを呼ぶと、カウンターに座ってルーレットや対戦ゲームの相手をしてくれます。この端末の中だけのメンバーで、本物のお客さんが参加すると自動で帰ります。</p>
+          <div style="display:flex;gap:8px">
+            <button class="btn sub" id="btn-add-bot" style="flex:1">🍶 常連さんを呼ぶ</button>
+            <button class="btn sub hidden" id="btn-remove-bots" style="flex:1">常連さんを帰す</button>
+          </div>
         </div>
-        <p class="desc" id="bot-note">1人で試す時用。この端末の中だけのメンバーで、ルーレットやゲーム発生の人数に数えられます。本物のメンバーが参加すると自動で外れます。</p>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
         <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
@@ -3056,7 +3059,7 @@
           }
         });
         if (remote && isNew && m.id !== me.id) toast('👋 ' + state.members[m.id].name + ' さんが参加しました');
-        if (remote && isNew && m.id !== me.id && botIds().length) { removeTestBots(true); toast('🤖 本物のメンバーが参加したのでテストプレイヤーを外しました'); }
+        if (remote && isNew && m.id !== me.id && botIds().length) { removeTestBots(true); toast('🍶 本物のお客さんが来たので、常連さんは帰りました'); }
         state.seq++;
         break;
       }
@@ -3828,21 +3831,21 @@
     });
   }
 
-  /* ============ test players (solo practice bots, this device only) ============ */
-  var BOT_NAMES = ['\u30c6\u30b9\u30c8\u305f\u308d\u3046', '\u30c6\u30b9\u30c8\u306f\u306a\u3053', '\u30c6\u30b9\u30c8\u3058\u308d\u3046'];
+  /* ============ counter regulars (solo drinking companions, this device only) ============ */
+  var BOT_NAMES = ['\u5e38\u9023\u306e\u305f\u308d\u3046', '\u5e38\u9023\u306e\u306f\u306a\u3053', '\u5e38\u9023\u306e\u3058\u308d\u3046'];
   function botIds() { return Object.keys(state.members).filter(function (id) { return state.members[id].bot; }); }
   function realMemberCount() { return Object.keys(state.members).filter(function (id) { return !state.members[id].bot; }).length; }
   function addTestBot() {
-    if (realMemberCount() > 1) { toast('\u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u306f1\u4eba\u306e\u6642\u3060\u3051\u8ffd\u52a0\u3067\u304d\u307e\u3059'); return; }
+    if (realMemberCount() > 1) { toast('\u5e38\u9023\u3055\u3093\u306f1\u4eba\u306e\u6642\u3060\u3051\u547c\u3079\u307e\u3059'); return; }
     var bots = botIds();
-    if (bots.length >= 3) { toast('\u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u306f3\u4eba\u307e\u3067'); return; }
+    if (bots.length >= 3) { toast('\u5e38\u9023\u3055\u3093\u306f3\u4eba\u307e\u3067'); return; }
     var name = BOT_NAMES[bots.length];
     var id = 'bot' + (bots.length + 1) + '_' + Math.random().toString(36).slice(2, 7);
     state.members[id] = { id: id, name: name, alc: true, gender: bots.length % 2 ? 'f' : 'm', joinedAt: Date.now() + bots.length + 1, frame: '', lastSeen: Date.now(), bot: true };
     state.drinks[id] = [];
     state.seq++;
     renderAll();
-    toast('\uD83E\uDD16 \u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u300c' + name + '\u300d\u304c\u53c2\u52a0\u3057\u307e\u3057\u305f\uff08\u3053\u306e\u7aef\u672b\u3060\u3051\uff09');
+    toast('\uD83C\uDF76 \u5e38\u9023\u3055\u3093\u300c' + name + '\u300d\u304c\u30ab\u30a6\u30f3\u30bf\u30fc\u306b\u5ea7\u308a\u307e\u3057\u305f');
   }
   function removeTestBots(silent) {
     var bots = botIds();
@@ -3850,18 +3853,20 @@
     bots.forEach(function (id) { delete state.members[id]; delete state.drinks[id]; });
     state.seq++;
     renderAll();
-    if (!silent) toast('\uD83E\uDD16 \u30c6\u30b9\u30c8\u30d7\u30ec\u30a4\u30e4\u30fc\u3092\u5916\u3057\u307e\u3057\u305f');
+    if (!silent) toast('\uD83C\uDF76 \u5e38\u9023\u3055\u3093\u306f\u5e30\u308a\u307e\u3057\u305f');
   }
   function renderBotBar() {
     var add = $('btn-add-bot'), rem = $('btn-remove-bots');
     if (!add || !rem) return;
+    var soloCard = $('solo-card');
+    if (soloCard) soloCard.classList.toggle('hidden', realMemberCount() > 1);
     var bots = botIds().length;
     add.classList.toggle('hidden', realMemberCount() > 1 || bots >= 3);
     rem.classList.toggle('hidden', bots === 0);
     botTick();
   }
 
-  /* ============ test-player auto-play: bots take their own turns ============ */
+  /* ============ regulars auto-play: bots take their own turns ============ */
   var botTimer = null, botLastKey = '', botSameCount = 0;
   function isBot(id) { return !!(state && state.members && state.members[id] && state.members[id].bot); }
   function botTick() {
@@ -4343,7 +4348,7 @@
         '<div class="m-top">' +
           frameWrapHtml(id, '<div class="avatar" style="background:' + avatarColor(id) + '">' + esc((m.name || '?').slice(0, 1)) +
             '<span class="online' + (isOnline(m) ? '' : ' off') + '"></span></div>') +
-          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + nameFxHtml(id, esc(m.name)) + (id === me.id ? '（あなた）' : '') + (m.bot ? ' 🤖' : '') + '</div>' +
+          '<div style="min-width:0"><div class="m-name">' + (crownHolder() === id ? '👑 ' : '') + nameFxHtml(id, esc(m.name)) + (id === me.id ? '（あなた）' : '') + (m.bot ? ' 🍶' : '') + '</div>' +
           '<div class="m-sub"><span class="badge' + (m.alc ? '' : ' nonalc') + '">' + (m.alc ? 'お酒' : 'ノンアル') + '</span>' +
           (m.gender ? ' <span class="badge ' + (m.gender === 'm' ? 'gm' : 'gf') + '">' + (m.gender === 'm' ? '男性' : '女性') + '</span>' : '') +
           ((state.resting && state.resting[id] > Date.now()) ? ' <span class="badge" style="background:#2b3a67;color:#cfe0ff">🛌 休憩中</span>' : '') +
