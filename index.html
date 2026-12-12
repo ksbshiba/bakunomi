@@ -1059,7 +1059,7 @@
         </div>
         <div class="member-grid" id="member-grid"></div>
         <div style="text-align:right"><button type="button" class="rpg-link" id="btn-drink-rpg">⚔️ ばくののみRPGへ →</button></div>
-        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。飲んでいると、たまに「🎲 ゲーム発生！」でミニゲームが始まります（⚔️対戦／🤝協力モード）。発生したら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、「⚔️ ばくののみRPG」画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。乾杯の直後・撮影中・お開き後は発生しません。写真は「📸 アルバム」タブに集まります。</p>
+        <p class="footer-note">自分のカードの「＋1杯」で記録。人の分も押してあげられます（その人の画面にも即反映）。「＋1杯」を長押しすると円形メニューが開きます。「✏️ 入力」から追加したドリンクは、部屋のみんなのメニューにも反映されます。ミニゲームは「⚔️ ばくののみRPG」画面のボタンからいつでも始められます（⚔️対戦／🤝協力モード）。始めたら、その場で遊ぶゲームをみんなで選べます（15秒で自動決定）。出るゲームの種類は、同じ画面の「🎲 ゲーム発生の設定」で宴ごとに変えられます。写真は「📸 アルバム」タブに集まります。</p>
       </section>
 
       <!-- TAB: games -->
@@ -1111,8 +1111,8 @@
         </div>
         <h3 style="margin-top:18px">🎲 ゲーム発生</h3>
         <div class="card" style="margin-top:0">
-          <p class="desc keep-desc" style="margin-bottom:10px">飲んでいると、たまにランダムでミニゲームが発生します（⚔️対戦／🤝協力）。下のボタンで今すぐ発生させることもできます。出るゲームは下の設定で選べます（部屋で共有）。</p>
-          <button class="btn block" id="btn-rpg-encounter">🎲 ランダムでゲーム発生！</button>
+          <p class="desc keep-desc" style="margin-bottom:10px">ミニゲームは下のボタンからいつでも始められます（⚔️対戦／🤝協力）。飲んでる途中で勝手に始まることはありません。出るゲームは下の設定で選べます（部屋で共有）。</p>
+          <button class="btn block" id="btn-rpg-encounter">🎲 ミニゲームをはじめる！</button>
           <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
             <button class="btn sub block" id="btn-enc-settings-toggle" aria-expanded="false">🎲 ゲーム発生の設定（部屋で共有）<span id="enc-settings-state" style="float:right">開く ▽</span></button>
             <div id="enc-settings-body" class="hidden" style="margin-top:12px">
@@ -2979,7 +2979,6 @@
       try { client.publish(topic(), JSON.stringify(ev)); } catch (e) { /* ignore */ }
     }
     if (ev.t !== 'snap' && ev.t !== 'sync-req') handleEvent(ev, false);
-    maybeEncounter(ev);
   }
 
   /* Random encounter: adding a drink can trigger a mini game for the whole
@@ -8035,7 +8034,7 @@
     if (!ov || !nm) { showEncounterChoice(gameId, mode, isMine); return; }
     if (omakaseTimer) { clearInterval(omakaseTimer); omakaseTimer = null; }
     ov.classList.remove('hidden');
-    sb.textContent = '🎲 ゲーム発生！（飲んでたら出てきた）';
+    sb.textContent = '🎲 ゲーム発生！';
     var started = Date.now();
     omakaseTimer = setInterval(function () {
       var el = Date.now() - started;
