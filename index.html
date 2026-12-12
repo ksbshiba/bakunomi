@@ -1156,29 +1156,15 @@
         </div>
         <div class="game-card" data-game="chinchiro">
           <h3>🎲 脳汁チンチロ</h3>
-          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。当たる投げは必ず長押し中にペカッと先に光るので、光った瞬間に確定が分かります。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりが来る投げでは、サイコロが転がる間に画面が暗転したり魚群が流れたりする予告が出て、止まる直前にスッと消えます。ピンゾロなどの特大当たりでは花火と紙吹雪の祝福映像が流れます。役なしのときは「どんどんどんチャンス」に挑むかどうか自分で選べます（成功で振りなおし、失敗でションベン）。結果は全員に流れます。</p>
+          <p class="desc">ボタンを長押しするとパワーが溜まってサイコロがぐるぐる。離すと3つのサイコロがバラバラに止まります。ゾロ目・シゴロはペカッと光る大当たり演出。たまに光る「GOGO！」ランプは、その投げがゾロ目かシゴロで確定する激アツ状態。当たる投げは必ず長押し中にペカッと先に光るので、光った瞬間に確定が分かります。まれに点滅したり虹が流れたりするプレミア点灯もあって、全画面フラッシュの超プレミアもごくまれに出ます。大当たりが来る投げでは、サイコロが転がる間に画面が暗転したり魚群が流れたりする予告が出て、止まる直前にスッと消えます。ピンゾロなどの特大当たりでは花火と紙吹雪の祝福映像が流れます。結果は全員に流れます。</p>
           <div class="dice-row" id="dice-row"><span><img class="dice-img" src="img/dice/dice-1.jpg" alt="1"></span><span><img class="dice-img" src="img/dice/dice-2.jpg" alt="2"></span><span><img class="dice-img" src="img/dice/dice-3.jpg" alt="3"></span></div>
           <div id="chin-gogo" class="chin-gogo"><b>GOGO!</b><span>✦ CHANCE ✦ ゾロ目かシゴロ確定！</span></div>
           <div class="dice-result" id="dice-result"></div>
           <div class="power-wrap"><span class="power-label">パワー</span><div class="power-bar"><div id="power-fill"></div></div></div>
           <button class="btn block" id="btn-chinchiro">長押しで振る！</button>
           <div class="chin-match">
-            <div class="chin-choice hidden" id="chin-free-choice">
-              <p style="margin:0 0 8px">目なしだった…<b>どんどんどんチャンスに挑む？</b>（成功すれば振りなおし、失敗するとションベン）</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn" id="btn-free-chance">🥁 挑む！</button>
-                <button class="btn sub" id="btn-free-decline">やめとく</button>
-              </div>
-            </div>
             <div class="chin-status" id="chin-status"></div>
             <div id="chin-scores"></div>
-            <div class="chin-choice hidden" id="chin-choice">
-              <p style="margin:0 0 8px">3回目で決まらなかった…<b>どんどんどんチャンス</b>に挑む？（50%で振りなおし、50%でションベン）</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn" id="btn-chin-chance">🥁 挑む！</button>
-                <button class="btn sub" id="btn-chin-decline">やめとく（負け確定）</button>
-              </div>
-            </div>
             <div class="chin-choice hidden" id="chin-retry">
               <p style="margin:0 0 8px">目なしだった…<b>もう一回振る？</b>（あと<span id="chin-retry-left">2</span>回振れます）</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3362,8 +3348,6 @@
         break;
       }
       case 'chinchiro': {
-        var fcb = $('chin-free-choice');
-        if (fcb) fcb.classList.add('hidden');
         var cfin = chinchiroFinal(ev);
         if (!state.chinStats) state.chinStats = {};
         var cst = state.chinStats[ev.who] || { best: 0, label: '', peka: 0 };
@@ -3391,44 +3375,6 @@
         state.chin = null;
         renderGames();
         scheduleSave();
-        state.seq++;
-        break;
-      }
-      case 'freechance': {
-        var ffin = ev.ok ? { dice: ev.dice, result: ev.result } : { dice: ev.dice, result: 'ションベン' };
-        chinchiroFeed.unshift({ who: ev.who, dice: ffin.dice, result: ffin.result, ts: ev.ts || Date.now() });
-        chinchiroFeed = chinchiroFeed.slice(0, 8);
-        fxPlaying = true;
-        playChanceFx({ who: ev.who, chance: ev.ok ? { ok: true, dice: ev.dice, result: ev.result } : { ok: false } }, memberName(ev.who));
-        renderGames();
-        state.seq++;
-        break;
-      }
-      case 'chinchance': {
-        var M = state.chin;
-        if (M && M.pending && M.pending.who === ev.who) {
-          var pend = M.pending;
-          M.pending = null;
-          fxPlaying = true;
-          playChanceFx({ who: ev.who, chance: ev.ok ? { ok: true, dice: ev.dice, result: ev.result } : { ok: false } }, memberName(ev.who));
-          if (ev.ok) chinRecord(M, ev.who, ev.dice, ev.result);
-          else chinRecord(M, ev.who, pend.dice, 'ションベン！');
-          chinAdvance(M);
-          renderGames();
-          scheduleSave();
-        }
-        state.seq++;
-        break;
-      }
-      case 'chindecline': {
-        var M2 = state.chin;
-        if (M2 && M2.pending && M2.pending.who === ev.who) {
-          chinRecord(M2, ev.who, M2.pending.dice, M2.pending.result);
-          M2.pending = null;
-          chinAdvance(M2);
-          renderGames();
-          scheduleSave();
-        }
         state.seq++;
         break;
       }
@@ -4023,14 +3969,9 @@
     if (M && !M.done) {
       if (M.pending && isBot(M.pending.who)) {
         var who = M.pending.who, kind = M.pending.kind;
-        return botKeyed('chinp:' + who + ':' + (kind || 'chance') + ':' + M.attempt, 1500, function () {
-          if (kind === 'retry') {
-            if (Math.random() < 0.7) publish({ t: 'chinretry', who: who, ts: Date.now() });
-            else publish({ t: 'chinfold', who: who, ts: Date.now() });
-          } else if (Math.random() < 0.6) {
-            if (Math.random() < 0.5) { var d2 = randomDiceFaces(); publish({ t: 'chinchance', who: who, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() }); }
-            else publish({ t: 'chinchance', who: who, ok: false, ts: Date.now() });
-          } else publish({ t: 'chindecline', who: who, ts: Date.now() });
+        return botKeyed('chinp:' + who + ':' + M.attempt, 1500, function () {
+          if (Math.random() < 0.7) publish({ t: 'chinretry', who: who, ts: Date.now() });
+          else publish({ t: 'chinfold', who: who, ts: Date.now() });
         });
       }
       if (!M.pending && isBot(M.order[M.turn])) {
@@ -4683,17 +4624,12 @@
     if (d[1] === d[2]) return d[0] + ' の目';
     return '役なし';
   }
-  /* Chinchiro presentation: the thrower pre-computes the whole script
-     (dice, hand, and the don-don-don chance outcome when the hand is
-     役なし) and publishes it as one event; every client then plays the
-     same animation — dice tumbling at different speeds and stopping one
-     by one, a peka flash for big hands, and the chance sequence. */
+  /* Chinchiro presentation: the throw is decided at press time and
+     published as one event; every client then plays the same animation
+     — dice tumbling at different speeds and stopping one by one, with
+     a peka flash for big hands. */
   var fxPlaying = false;
   function chinchiroFinal(ev) {
-    if (ev.chance) {
-      if (ev.chance.ok) return { dice: ev.chance.dice, result: ev.chance.result };
-      return { dice: ev.dice, result: 'ションベン！（どんぶりから飛び出した）' };
-    }
     return { dice: ev.dice, result: ev.result };
   }
   function setDiceRow(dice) {
@@ -4832,57 +4768,9 @@
     res.textContent = who + ' が振った！';
     tumbleDice(ev.dice, ev.power || 0, function () {
       showHandFx(ev.dice, ev.result, who, ev.gogo, ev.gx, function () {
-        if (!ev.chance) { fxPlaying = false; maybeShowFreeChoice(ev); return; }
-        playChanceFx(ev, who);
+        fxPlaying = false;
       });
     });
-  }
-  /* Free play only: after a 役なし roll, the thrower (and only the
-     thrower) is offered the don-don-don chance. Nothing happens
-     automatically. Match mode has its own choice flow in state.chin. */
-  function maybeShowFreeChoice(ev) {
-    var box = $('chin-free-choice');
-    if (!box) return;
-    var inMatch = state.chin && !state.chin.done;
-    if (ev.result === '役なし' && !inMatch && ev.who === me.id) box.classList.remove('hidden');
-    else box.classList.add('hidden');
-  }
-  function playChanceFx(ev, who) {
-    var res = $('dice-result');
-    res.classList.add('big');
-    var beats = 0;
-    sndDon();
-    res.textContent = '🥁 どん！';
-    var donTimer = setInterval(function () {
-      beats++;
-      if (beats < 3) {
-        sndDon();
-        res.textContent = '🥁 ' + 'どん！'.repeat(beats + 1);
-        return;
-      }
-      clearInterval(donTimer);
-      if (ev.chance.ok) {
-        res.textContent = '✨ チャンス成功！振りなおし！';
-        sndFanfare();
-        setTimeout(function () {
-          tumbleDice(ev.chance.dice, 40, function () {
-            var cd2 = ev.chance.dice.slice().sort(function (a, b) { return a - b; });
-            var cBig = (cd2[0] === cd2[1] && cd2[1] === cd2[2]) || cd2.join(',') === '4,5,6';
-            showHandFx(ev.chance.dice, ev.chance.result, who, cBig, '', function () {
-              res.classList.remove('big');
-              fxPlaying = false;
-            });
-          });
-        }, 700);
-      } else {
-        res.textContent = '💥 ションベン！どんぶりから飛び出した…';
-        sndCrack();
-        if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
-        flyOutDice();
-        res.classList.remove('big');
-        fxPlaying = false;
-      }
-    }, 480);
   }
   /* Chinchiro match mode: turn-based, up to 3 rolls per player. A hand
      ends the turn; 役なし rolls again; on the 3rd roll a loss lets the
@@ -4922,7 +4810,7 @@
     if (!isHifumi && !isYakunashi) { chinRecord(M, ev.who, ev.dice, res); chinAdvance(M); }
     else if (isHifumi && M.attempt < 3) { chinRecord(M, ev.who, ev.dice, res); chinAdvance(M); }
     else if (isYakunashi && M.attempt < 3) { M.pending = { who: ev.who, kind: 'retry', dice: ev.dice, result: res }; }
-    else { M.pending = { who: ev.who, dice: ev.dice, result: res }; }
+    else { chinRecord(M, ev.who, ev.dice, res); chinAdvance(M); }
     renderGames();
     scheduleSave();
   }
@@ -4936,7 +4824,7 @@
   }
   var lastChinNotifyKey = '';
   function renderChinMatch() {
-    var box = $('chin-status'), sc = $('chin-scores'), ch = $('chin-choice');
+    var box = $('chin-status'), sc = $('chin-scores');
     var startBtn = $('btn-chin-start'), endBtn = $('btn-chin-end'), throwBtn = $('btn-chinchiro');
     if (!box || !throwBtn) return;
     var M = state.chin;
@@ -4951,7 +4839,6 @@
       box.classList.remove('turn-now');
       var ids0 = memberIdsSorted();
       sc.innerHTML = ids0.length ? '<ul class="feed"><li>参加者（' + ids0.length + '人）：' + ids0.map(function (id) { return esc(memberName(id)); }).join('・') + '</li></ul>' : '';
-      ch.classList.add('hidden');
       startBtn.textContent = '🏁 みんなで対戦スタート';
       endBtn.classList.add('hidden');
       var sk0 = $('btn-chin-skip'); if (sk0) sk0.classList.add('hidden');
@@ -4974,20 +4861,14 @@
       box.classList.remove('turn-now');
       var win = chinWinner(M);
       box.innerHTML = win ? '🏆 <b>' + esc(memberName(win)) + '</b> さんの勝ち！' : '😇 全員負け（引き分け）';
-      ch.classList.add('hidden');
       throwBtn.disabled = false;
       if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = '長押しで振る！';
     } else if (M.pending) {
-      var isRetryP = M.pending.kind === 'retry';
-      box.textContent = isRetryP
-        ? memberName(M.pending.who) + ' さんが、もう一回振るか考え中…'
-        : memberName(M.pending.who) + ' さんが、どんどんどんチャンスに挑むか考え中…';
-      if (M.pending.who === me.id && !isRetryP) ch.classList.remove('hidden'); else ch.classList.add('hidden');
+      box.textContent = memberName(M.pending.who) + ' さんが、もう一回振るか考え中…';
       throwBtn.disabled = true;
-      throwBtn.textContent = isRetryP ? 'どうするか選んでね' : 'チャンスを選んでね';
+      throwBtn.textContent = 'どうするか選んでね';
     } else {
       box.textContent = '👉 ' + memberName(M.order[M.turn]) + ' さんの番（' + (M.turn + 1) + '人目／' + M.order.length + '人・' + M.attempt + '回目／3回）';
-      ch.classList.add('hidden');
       var myTurn = M.order[M.turn] === me.id;
       throwBtn.disabled = !myTurn;
       if (typeof chinchiroSpin === 'undefined' || !chinchiroSpin) throwBtn.textContent = myTurn ? '長押しで振る！（' + M.attempt + '回目）' : memberName(M.order[M.turn]) + ' さんの番です';
@@ -8839,9 +8720,9 @@
     toast('🎥 動画をアルバムに投稿しました（この端末だけ）');
   });
   /* chinchiro: hold the button to charge power while the dice spin;
-     release to throw. The whole script (including the don-don-don
-     chance on 役なし) is computed here and published as one event, so
-     every client plays the same animation via playChinchiroFx. */
+     release to throw. The throw is decided at press time and published
+     as one event, so every client plays the same animation via
+     playChinchiroFx. */
   var chinchiroSpin = null, chinchiroSpinStartedAt = 0, powerTimer = null, powerValue = 0;
   var chinGogo = false;
   var chinGogoPre = false;
@@ -8899,11 +8780,6 @@
     chinDice = null;
     var result = chinchiroResult(dice);
     var ev = { t: 'chinchiro', who: me.id, dice: dice, result: result, gogo: chinGogoPre, gx: chinGogoFx, fish: chinGogo && (chinGogoFx === 'premium' || Math.random() < 0.5), power: powerValue, ts: Date.now() };
-    var Mm2 = state.chin;
-    var inMatch = Mm2 && !Mm2.done && Mm2.order[Mm2.turn] === me.id;
-    /* No automatic chance: on a free-play 役なし the thrower is shown a
-       choice box after the animation (see maybeShowFreeChoice). */
-    if (result === '役なし' && !inMatch) freeChoiceDice = dice;
     publish(ev);
     chinGogo = false;
     var gg1 = $('chin-gogo');
@@ -8924,34 +8800,6 @@
     var Ms = state.chin;
     if (!Ms || Ms.done) return;
     publish({ t: 'chinskip', by: me.id, who: Ms.order[Ms.turn], ts: Date.now() });
-  });
-  var freeChoiceDice = null;
-  $('btn-free-chance').addEventListener('click', function () {
-    $('chin-free-choice').classList.add('hidden');
-    if (Math.random() < 0.5) {
-      var d2 = randomDiceFaces();
-      publish({ t: 'freechance', who: me.id, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() });
-    } else {
-      publish({ t: 'freechance', who: me.id, ok: false, dice: freeChoiceDice || [1, 2, 3], ts: Date.now() });
-    }
-  });
-  $('btn-free-decline').addEventListener('click', function () {
-    $('chin-free-choice').classList.add('hidden');
-  });
-  $('btn-chin-chance').addEventListener('click', function () {
-    var M = state.chin;
-    if (!M || !M.pending || M.pending.who !== me.id) return;
-    if (Math.random() < 0.5) {
-      var d2 = randomDiceFaces();
-      publish({ t: 'chinchance', who: me.id, ok: true, dice: d2, result: chinchiroResult(d2), ts: Date.now() });
-    } else {
-      publish({ t: 'chinchance', who: me.id, ok: false, ts: Date.now() });
-    }
-  });
-  $('btn-chin-decline').addEventListener('click', function () {
-    var M = state.chin;
-    if (!M || !M.pending || M.pending.who !== me.id) return;
-    publish({ t: 'chindecline', who: me.id, ts: Date.now() });
   });
   $('btn-chin-retry').addEventListener('click', function () {
     var M = state.chin;
