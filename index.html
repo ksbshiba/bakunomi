@@ -304,6 +304,12 @@
       .tabbar button.center-tab.on { color: #fff; box-shadow: 0 0 32px rgba(255, 46, 136, .9), 0 8px 16px rgba(0, 0, 0, .45); }
       .wheel-wrap { position: relative; width: min(76vw, 290px); margin: 12px auto 4px; }
       #roulette-wheel { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(255, 46, 136, .35)); }
+      .wheel-wrap { perspective: 900px; }
+      .wheel-flip { position: relative; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.3,.7,.3,1); }
+      .wheel-flip.flipped { transform: rotateY(180deg); }
+      #roulette-wheel { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+      .wheel-back { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+      #roulette-wheel-back { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(255, 214, 10, .5)); }
       #stickman { position: absolute; right: 2px; bottom: 0; width: 46px; height: 62px; z-index: 3; opacity: 0; transform: translateX(64px); pointer-events: none; }
       #stickman line { stroke: #ffd166; stroke-width: 4.5; stroke-linecap: round; fill: none; }
       #stickman .sm-head { fill: #ffd166; }
@@ -1182,10 +1188,13 @@
         </div>
         <div class="game-card" data-game="roulette">
           <h3>🎡 指名ルーレット</h3>
-          <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。ホイールが回って全員の画面で同じ人が当たります。…と見せかけて、止まったあとに比率が変わったり、棒人間が歩いてきてずらしたりするフェイント入り！</p>
+          <p class="desc">次に一杯いく人・次の曲を歌う人をランダム指名。ホイールが回って全員の画面で同じ人が当たります。…と見せかけて、止まったあとに比率が変わったり、棒人間がずらしたり、裏返って本物が出たりするフェイント入り！</p>
           <div class="wheel-wrap">
             <div class="wheel-pointer">▼</div>
-            <svg id="roulette-wheel" viewBox="0 0 300 300" aria-label="指名ルーレット"></svg>
+            <div class="wheel-flip" id="wheel-flip">
+              <svg id="roulette-wheel" viewBox="0 0 300 300" aria-label="指名ルーレット"></svg>
+              <div class="wheel-back"><svg id="roulette-wheel-back" viewBox="0 0 300 300" aria-hidden="true"></svg></div>
+            </div>
             <svg id="stickman" viewBox="0 0 60 80" aria-hidden="true"><circle class="sm-head" cx="30" cy="11" r="7.5"/><line x1="30" y1="19" x2="30" y2="44"/><line class="arm-l" x1="30" y1="27" x2="17" y2="37"/><line class="arm-r" x1="30" y1="27" x2="43" y2="37"/><line class="leg-l" x1="30" y1="44" x2="21" y2="67"/><line class="leg-r" x1="30" y1="44" x2="39" y2="67"/></svg>
             <div class="wheel-center">🎡</div>
           </div>
@@ -4889,8 +4898,8 @@
     }
     drawWheel(null);
   }
-  function drawWheel(weights) {
-    var svg = $('roulette-wheel');
+  function drawWheel(weights) { drawWheelInto($('roulette-wheel'), weights); }
+  function drawWheelInto(svg, weights) {
     if (!svg) return;
     var ids = memberIdsSorted();
     if (!ids.length) return;
@@ -4930,6 +4939,8 @@
     wheelSpinning = true;
     var sm = $('stickman');
     if (sm) sm.classList.remove('walk', 'leave', 'push', 'walking');
+    var wf = $('wheel-flip');
+    if (wf) { wf.style.transition = 'none'; wf.classList.remove('flipped'); void wf.offsetWidth; wf.style.transition = ''; }
     var n = ids.length, step = 360 / n;
     var res = $('roulette-result'), btn = $('btn-roulette');
     btn.disabled = true;
@@ -4940,10 +4951,12 @@
     var s = ((seed || Date.now()) >>> 0) || 1;
     function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
     var stops = [];
+    var patternFlip = false;
     if (n >= 2) {
       var dir = rnd() < 0.5 ? -1 : 1;
       stops.push((idx + dir + n) % n);
-      if (n >= 3 && rnd() < 0.25) stops.push((idx - dir + n) % n); // double fake
+      patternFlip = rnd() < 0.45; // the front is a lie: the real wheel is on the back
+      if (!patternFlip && n >= 3 && rnd() < 0.25) stops.push((idx - dir + n) % n); // double fake
     }
     var ones = ids.map(function () { return 1; });
     var curW = ones.slice();
@@ -4957,6 +4970,13 @@
         if (p < 1) requestAnimationFrame(fr); else if (done) done();
       }
       requestAnimationFrame(fr);
+    }
+    function buildBackWheel() {
+      var back = $('roulette-wheel-back');
+      if (!back) return;
+      drawWheelInto(back, null);
+      back.style.transition = 'none';
+      back.style.transform = 'rotate(' + modFor(idx, 0) + 'deg)';
     }
     function smWalkIn() {
       if (!sm) return;
@@ -5045,6 +5065,18 @@
         if (navigator.vibrate) navigator.vibrate(40);
         if (!smIn) { smIn = true; smWalkIn(); }
         setTimeout(function () {
+          if (patternFlip) {
+            // the front wheel was a lie: flip the whole wheel over and the
+            // back face already has the real winner under the pointer
+            smPush();
+            buildBackWheel();
+            if (wf) wf.classList.add('flipped');
+            res.textContent = '\U0001f643 \u88cf\u5074\u304c\u672c\u7269\u2026\uff01\uff1f';
+            beep(240, .08, 0); beep(360, .08, .07); beep(540, .08, .14); beep(760, .13, .21);
+            if (navigator.vibrate) navigator.vibrate(60);
+            setTimeout(finishSpin, 1080);
+            return;
+          }
           // the stopped segment deflates while the real winner's inflates,
           // then the stickman shoves the wheel onto the real winner
           morphTo(warpWeights(j, next), 800, function () {
